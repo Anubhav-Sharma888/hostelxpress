@@ -78,8 +78,8 @@ export default function Overview() {
           <Heading style={{fontFamily:'JakartaExtraBold',fontSize:28,lineHeight:35,letterSpacing:-.7}}>Gate 2 <T style={{fontSize:28,color:C.orange}}>→</T> Your Hostel Room</Heading>
           <T style={{fontSize:14,lineHeight:21,color:C.muted}}>Food parcel, heavy laundry, or courier package waiting at main security? Let our autonomous campus rover bring it straight to your dormitory porch.</T>
         </View>
-        <View style={{height:144,borderRadius:12,overflow:'hidden',backgroundColor:C.pale}}>
-          <Image source={require('../../assets/stitch-nov17/hostelxpress_home_active_orders-1.jpg')} style={{width:'100%',height:'100%'}} resizeMode="cover" accessibilityLabel="Campus delivery rover illustration"/>
+        <View style={{height:188,borderRadius:18,overflow:'hidden',backgroundColor:'#ECEAE4',borderWidth:1,borderColor:'#E5E4DF'}}>
+          <Image source={require('../../assets/rover-studio/rover-daylight.png')} style={{width:'100%',height:'100%'}} resizeMode="cover" accessibilityLabel="Campus delivery rover illustration"/>
           <View style={{position:'absolute',bottom:0,left:0,right:0,padding:10,backgroundColor:'#213145B8',flexDirection:'row',justifyContent:'space-between',gap:4}}>
             <T style={{fontFamily:'DMSansBold',fontSize:11,color:C.white}}>▣ Campus Rover Network</T>
             <T style={{fontSize:10,color:C.white}}>Locker Protected</T>
