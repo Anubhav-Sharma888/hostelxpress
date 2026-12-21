@@ -2,9 +2,9 @@ import React, {useState} from 'react';
 import {Pressable, TextInput, useWindowDimensions, View} from 'react-native';
 import {router, useLocalSearchParams} from 'expo-router';
 import {AUTH_MODE} from '../api';
-import {DEFAULT_HOSTEL, hostelName, isCampusHostel} from '../campus';
+import {DEFAULT_HOSTEL, HOSTELS, hostelName, isCampusHostel} from '../campus';
 import {HostelPicker} from '../components/HostelPicker';
-import {COLORS as C} from '../model';
+import {COLORS as C, isActive} from '../model';
 import {useApp} from '../state';
 import {Button, Card, common, ErrorNotice, Heading, Icon, Label, PageTitle, Pill, T} from '../ui';
 
@@ -21,6 +21,8 @@ export default function Profile() {
   const [saved, setSaved] = useState(false);
 
   const completedCount = orders.filter(order => order.status === 'Completed').length;
+  const activeCount = orders.filter(isActive).length;
+  const envLabel = session?.mode === 'qa-preview' ? 'Offline QA Preview' : session?.mode === 'demo' ? 'Local Demo Mode' : 'Campus Live';
 
   async function save() {
     if (busy || !name.trim() || !isCampusHostel(hostel)) return;
@@ -46,87 +48,59 @@ export default function Profile() {
   }
 
   return (
-    <View style={{gap: 20}}>
+    <View style={{gap: 18}}>
       <PageTitle
-        eyebrow="Campus Profile Settings"
+        eyebrow="Account"
         title="Right at home."
-        description="Your profile, verified hostel room, telemetry impact, and rover dispatch presets."
+        description="Manage your campus hostel drop-off preset and session settings."
       />
 
-      <View style={{flexDirection: desktop ? 'row' : 'column', gap: 20, alignItems: 'flex-start'}}>
-        <View style={{flex: desktop ? 1.4 : undefined, width: '100%', gap: 18}}>
-          {/* Stitch Profile Header Card */}
-          <Card style={{padding: 20, gap: 18, borderRadius: 16}}>
+      <View style={{flexDirection: desktop ? 'row' : 'column', gap: 18, alignItems: 'flex-start'}}>
+        <View style={{flex: desktop ? 1.4 : undefined, width: '100%', gap: 16}}>
+          <Card style={{gap: 18}}>
             <View style={common.between}>
-              <View style={{flexDirection: 'row', alignItems: 'center', gap: 14}}>
-                <View style={{position: 'relative'}}>
-                  <View style={{width: 60, height: 60, borderRadius: 16, backgroundColor: C.lavender, borderWidth: 2, borderColor: '#C7C3FE', alignItems: 'center', justifyContent: 'center'}}>
-                    <T style={{fontFamily: 'ManropeBold', fontSize: 24, color: C.primary}}>
-                      {user?.name.slice(0, 1).toUpperCase()}
-                    </T>
-                  </View>
-                  <View style={{position: 'absolute', bottom: -3, right: -3, width: 20, height: 20, borderRadius: 10, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.white}}>
-                    <Icon name="checkmark" size={12} color={C.onLime} />
-                  </View>
-                </View>
-                <View style={{flex: 1, minWidth: 0}}>
-                  <Heading style={{fontSize: 20, lineHeight: 28, letterSpacing: -0.4}}>{user?.name}</Heading>
-                  <T style={{fontSize: 11, color: C.muted}}>Student ID: 2022-CS-084</T>
-                  <T style={{fontSize: 10, color: C.primary, marginTop: 1}}>
-                    {user?.hostel_block ? hostelName(user.hostel_block) + ' resident' : 'Hostel not configured'}
+              <View style={{flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1}}>
+                <View style={{width: 54, height: 54, borderRadius: 27, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center'}}>
+                  <T style={{fontFamily: 'ManropeBold', fontSize: 20, color: C.white}}>
+                    {user?.name.slice(0, 1).toUpperCase() || 'S'}
                   </T>
                 </View>
-              </View>
-              <View style={{backgroundColor: '#E5F0D0', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5}}>
-                <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: C.lime}} />
-                <T style={{fontSize: 10, fontFamily: 'DMSansBold', color: C.primary, letterSpacing: 0.6}}>SYNC OK</T>
+                <View style={{flex: 1, minWidth: 0, gap: 2}}>
+                  <Heading style={{fontSize: 20, lineHeight: 26}}>{user?.name || 'Student'}</Heading>
+                  <T style={{fontSize: 12, color: C.teal, fontFamily: 'DMSansBold'}}>
+                    {user?.hostel_block ? hostelName(user.hostel_block) : 'Hostel not configured'}
+                  </T>
+                  <T style={{fontSize: 11, color: C.muted}}>{envLabel}</T>
+                </View>
               </View>
             </View>
 
-            {/* Stitch Campus Mobility Impact Ticker */}
-            <View style={{backgroundColor: C.dark, borderRadius: 12, padding: 16, gap: 10}}>
-              <View style={common.between}>
-                <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
-                  <Icon name="flash" size={14} color={C.lime} />
-                  <Label style={{color: '#ACF847', letterSpacing: 1.1, fontSize: 10}}>Campus Rover Telemetry</Label>
+            <View style={{flexDirection: 'row', gap: 10}}>
+              {[{value: String(completedCount), label: 'Completed'},
+                {value: String(activeCount), label: 'Active'},
+                {value: String(HOSTELS.length), label: 'Hostels'}].map(stat => (
+                <View key={stat.label} style={{flex: 1, backgroundColor: C.pale, borderRadius: 16, padding: 14, alignItems: 'center', gap: 2}}>
+                  <T style={{fontFamily: 'ManropeBold', fontSize: 22, lineHeight: 28}}>{stat.value}</T>
+                  <T style={{fontSize: 11, color: C.muted}}>{stat.label}</T>
                 </View>
-                <T style={{fontSize: 10, color: '#C4C1FB'}}>Semester Total</T>
-              </View>
-              <View style={{flexDirection: 'row', gap: 10, paddingTop: 4}}>
-                <View style={{flex: 1}}>
-                  <T style={{fontFamily: 'ManropeBold', fontSize: 24, lineHeight: 30, color: C.lime}}>{completedCount}</T>
-                  <T style={{fontSize: 10, color: '#EDF0FF', marginTop: 2}}>Safe Handoffs</T>
-                </View>
-                <View style={{flex: 1}}>
-                  <T style={{fontFamily: 'ManropeBold', fontSize: 24, lineHeight: 30, color: '#EDF0FF'}}>0</T>
-                  <T style={{fontSize: 10, color: '#EDF0FF', marginTop: 2}}>Loss Events</T>
-                </View>
-                <View style={{flex: 1}}>
-                  <T style={{fontFamily: 'ManropeBold', fontSize: 24, lineHeight: 30, color: C.orange}}>42m</T>
-                  <T style={{fontSize: 10, color: '#EDF0FF', marginTop: 2}}>Saved vs Gate 2</T>
-                </View>
-              </View>
+              ))}
             </View>
 
             {saved && !editing && (
-              <View>
-                <Pill tone="green" icon="checkmark-circle-outline">Profile saved successfully</Pill>
-              </View>
+              <Pill tone="green" icon="checkmark-circle-outline">Profile saved successfully</Pill>
             )}
 
-            {/* Drop Dock Preset Section */}
             <View style={{borderTopWidth: 1, borderTopColor: C.line, paddingTop: 16, gap: 14}}>
               <View style={common.between}>
-                <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-                  <Icon name="business-outline" size={20} color={C.primary} />
-                  <Heading style={{fontSize: 18, lineHeight: 26}}>Drop Dock Preset</Heading>
-                </View>
+                <Heading style={{fontSize: 17, lineHeight: 23}}>Drop-off Preset</Heading>
                 {!editing && (
                   <Button
                     small
                     variant="secondary"
                     icon="create-outline"
                     onPress={() => {
+                      setName(user?.name || '');
+                      setHostel(user?.hostel_block || DEFAULT_HOSTEL);
                       setSaved(false);
                       setError(null);
                       setEditing(true);
@@ -142,7 +116,7 @@ export default function Profile() {
               {editing ? (
                 <View style={{gap: 16}}>
                   <View>
-                    <Label style={{fontSize: 10, letterSpacing: 0.8, color: C.muted}}>Student Name</Label>
+                    <Label>Student Name</Label>
                     <TextInput
                       testID="profile-name-input"
                       accessibilityLabel="Your name"
@@ -153,7 +127,7 @@ export default function Profile() {
                       maxLength={120}
                       returnKeyType="done"
                       onSubmitEditing={() => void save()}
-                      style={[common.input, {marginTop: 6}]}
+                      style={[common.input, {marginTop: 6, backgroundColor: C.white}]}
                     />
                   </View>
                   <HostelPicker hostel={hostel} setHostel={setHostel} note="Choose your current campus hostel." />
@@ -176,20 +150,20 @@ export default function Profile() {
                   </View>
                 </View>
               ) : (
-                <View style={{backgroundColor: C.pale, borderRadius: 10, padding: 14, gap: 10}}>
+                <View style={{backgroundColor: C.pale, borderRadius: 16, padding: 14, gap: 10}}>
                   <View style={common.between}>
-                    <T style={{fontSize: 12, color: C.muted}}>Default Destination Drop</T>
+                    <T style={{fontSize: 12, color: C.muted}}>Default hostel</T>
                     <T style={{fontFamily: 'DMSansBold', fontSize: 13, flex: 1, textAlign: 'right'}}>
-                      {user?.hostel_block ? hostelName(user.hostel_block) + ' porch' : 'Not configured'}
+                      {user?.hostel_block ? hostelName(user.hostel_block) : 'Not configured'}
                     </T>
                   </View>
                   <View style={common.between}>
-                    <T style={{fontSize: 12, color: C.muted}}>Autonomous Pickup Hub</T>
+                    <T style={{fontSize: 12, color: C.muted}}>Pickup hub</T>
                     <T style={{fontFamily: 'DMSansBold', fontSize: 13}}>Gate 2 Security Deck</T>
                   </View>
                   <View style={common.between}>
                     <T style={{fontSize: 12, color: C.muted}}>Environment</T>
-                    <Pill tone="orange">{session?.mode === 'demo' ? 'Local Demo Mode' : 'Campus Live'}</Pill>
+                    <Pill tone={session?.mode === 'real' ? 'green' : 'orange'}>{envLabel}</Pill>
                   </View>
                 </View>
               )}
@@ -202,35 +176,31 @@ export default function Profile() {
                 onPress={() => router.push('/help')}
                 style={{minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8}}
               >
-                <Icon name="help-circle-outline" size={18} color={C.primary} />
-                <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.primary}}>Help & Support Desk</T>
+                <Icon name="help-circle-outline" size={18} color={C.ink} />
+                <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: C.ink}}>Help &amp; Support</T>
               </Pressable>
-              <Button variant="ghost" icon="log-out-outline" onPress={signOut} accessibilityLabel="Sign out">
+              <Button small variant="ghost" icon="log-out-outline" onPress={signOut} accessibilityLabel="Sign out">
                 Sign out
               </Button>
             </View>
           </Card>
         </View>
 
-        {/* Stitch Curfew & Privacy Sidebar Cards */}
-        <View style={{flex: desktop ? 1 : undefined, width: '100%', gap: 16}}>
-          <Card style={{gap: 12, backgroundColor: C.dark, borderColor: '#293349', padding: 20, borderRadius: 16}}>
+        <View style={{flex: desktop ? 1 : undefined, width: '100%', gap: 14}}>
+          <Card style={{gap: 10, backgroundColor: C.dark, borderColor: '#26292E'}}>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
-              <Icon name="moon" size={24} color={C.orange} />
-              <Heading style={{fontSize: 18, lineHeight: 24, color: '#FFFFFF'}}>Curfew Operating Policy</Heading>
+              <Icon name="moon" size={20} color={C.orange} />
+              <Heading style={{fontSize: 17, lineHeight: 23, color: C.white}}>Curfew Operating Policy</Heading>
             </View>
-            <T style={{fontSize: 12, lineHeight: 19, color: '#C4C1FB'}}>
-              Rover dispatches between 1:30 AM and 6:00 AM follow campus curfew safety protocols. Delivery to hostel main porch drop points only.
+            <T style={{fontSize: 12, lineHeight: 19, color: '#9CA3AF'}}>
+              Rover dispatches between 1:30 AM and 6:00 AM follow campus curfew safety protocols. Delivery is to hostel main porch drop points only.
             </T>
-            <View style={{backgroundColor: '#20293A', borderRadius: 8, padding: 10, marginTop: 4}}>
-              <T style={{fontSize: 11, color: C.lime, fontFamily: 'DMSansBold'}}>✓ Autonomous fleet operating 24/7</T>
-            </View>
           </Card>
 
-          <Card style={{gap: 12, backgroundColor: C.white, borderRadius: 16, padding: 20}}>
+          <Card style={{gap: 10}}>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
-              <Icon name="shield-checkmark-outline" size={22} color={C.primary} />
-              <Heading style={{fontSize: 17, lineHeight: 24}}>Privacy & Session Security</Heading>
+              <Icon name="shield-checkmark-outline" size={20} color={C.ink} />
+              <Heading style={{fontSize: 17, lineHeight: 23}}>Privacy &amp; Session Security</Heading>
             </View>
             <T style={{fontSize: 12, lineHeight: 19, color: C.muted}}>
               {AUTH_MODE === 'demo'

@@ -1,45 +1,40 @@
 import React from 'react';
-import {View} from 'react-native';
-import Svg, {Circle, Line, Path, Rect, Text as SvgText} from 'react-native-svg';
+import {Image, View} from 'react-native';
 import type {OrderStatus} from '../api';
 import {DEFAULT_HOSTEL, hostelName} from '../campus';
+import {COLORS as C} from '../model';
 import {Icon, T} from '../ui';
 
 export function CampusMap({status, hostel = DEFAULT_HOSTEL, rover}: {status?: OrderStatus; hostel?: string; rover?: string}) {
   const arrived = status && ['Arrived', 'Paid', 'Completed'].includes(status);
-  const position = arrived ? {x: 306, y: 65} : status === 'Transit' ? {x: 201, y: 120} : {x: 42, y: 191};
-  return <View style={{gap: 12}}>
-    <View style={{backgroundColor: '#E5EEFF', borderRadius: 10, overflow: 'hidden'}}>
-      <Svg width="100%" height={205} viewBox="0 0 350 240" accessibilityLabel="Illustrative route map">
-        <Rect width={350} height={240} fill="#E5EEFF" />
-        {Array.from({length: 19}, (_, x) => Array.from({length: 13}, (_, y) =>
-          <Circle key={x + '-' + y} cx={x * 19} cy={y * 19} r={.8} fill="#9DAFCB" />))}
-        <Path d="M42 191 C85 192 90 139 145 135 S208 127 233 103 S276 71 306 65"
-          fill="none" stroke="#CCDCF5" strokeWidth={10} strokeLinecap="round" />
-        <Path d="M42 191 C85 192 90 139 145 135 S208 127 233 103 S276 71 306 65"
-          fill="none" stroke="#FF5E00" strokeWidth={5} strokeLinecap="round" />
-        <Circle cx={42} cy={191} r={13} fill="#565E74" />
-        <Rect x={35} y={185} width={14} height={10} rx={2} fill="#FFFFFF" />
-        <Circle cx={306} cy={65} r={15} fill="#2DA498" />
-        <Circle cx={306} cy={63} r={5} fill="none" stroke="#005049" strokeWidth={2} />
-        <Line x1={306} y1={68} x2={306} y2={73} stroke="#005049" strokeWidth={2} />
-        <Circle cx={position.x} cy={position.y} r={18} fill="#FF5E00" />
-        <Rect x={position.x - 9} y={position.y - 6} width={18} height={13} rx={3} fill="#FFFFFF" />
-        <Circle cx={position.x - 4} cy={position.y} r={1.6} fill="#FF5E00" />
-        <Circle cx={position.x + 4} cy={position.y} r={1.6} fill="#FF5E00" />
-        {rover && <>
-          <Rect x={position.x - 44} y={position.y - 34} width={88} height={18} rx={9} fill="#213145" />
-          <SvgText x={position.x} y={position.y - 21} fontFamily="sans-serif" textAnchor="middle" fontSize={9} fontWeight="600" fill="#FFFFFF">{rover}</SvgText>
-        </>}
-        <SvgText x={41} y={220} fontFamily="sans-serif" textAnchor="middle" fontSize={11} fontWeight="600" fill="#0B1C30">Gate 2</SvgText>
-        <SvgText x={190} y={151} fontFamily="sans-serif" textAnchor="middle" fontSize={10} fill="#565E74">Academic Ring</SvgText>
-      </Svg>
-      <T style={{fontSize: 12, color: '#0B1C30', textAlign: 'right', paddingHorizontal: 12, paddingBottom: 10}}>{hostelName(hostel)}</T>
+  const stageLabel = arrived ? 'At ' + hostelName(hostel) : status === 'Transit' ? 'En route to ' + hostelName(hostel) : 'Loading at Gate 2 Hub';
+  return <View style={{gap: 10}}>
+    <View style={{borderRadius: 18, overflow: 'hidden', backgroundColor: C.stone, borderWidth: 1, borderColor: C.line}}>
+      <Image
+        source={require('../../assets/rover-studio/campus-map-daylight.png')}
+        style={{width: '100%', height: 220}}
+        resizeMode="cover"
+        accessibilityLabel="Illustrative daylight 3D campus route map"
+      />
+      <View style={{position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8}}>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFFEB', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999}}>
+          <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: arrived ? C.teal : C.orange}} />
+          <T style={{fontFamily: 'DMSansBold', fontSize: 11, color: C.ink}}>{stageLabel}</T>
+        </View>
+        {rover && <View style={{backgroundColor: '#131518E6', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999}}>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 10, color: C.white}}>{rover}</T>
+        </View>}
+      </View>
+      <View style={{backgroundColor: C.white, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.line}}>
+        <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.ink}}>Gate 2 Hub</T>
+        <Icon name="arrow-forward-outline" size={14} color={C.orange} />
+        <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.ink}}>{hostelName(hostel)}</T>
+      </View>
     </View>
     <View style={{flexDirection: 'row', gap: 7, alignItems: 'flex-start'}}>
-      <Icon name="information-circle-outline" size={16} color="#565E74" />
-      <T style={{flex: 1, color: '#565E74', fontSize: 12, lineHeight: 18}}>
-        Illustrative route map · Position reflects delivery stage. Subject to pedestrian path clearance.
+      <Icon name="information-circle-outline" size={15} color={C.muted} />
+      <T style={{flex: 1, color: C.muted, fontSize: 11, lineHeight: 17}}>
+        Illustrative 3D campus map · Stage indicator reflects order status, not live turn-by-turn satellite routing.
       </T>
     </View>
   </View>;

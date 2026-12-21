@@ -1,90 +1,166 @@
-# Hostelxpress application
+# HostelXpress
 
-The student application, application backend, payments, database, and hardware/server/app communication interface. Development and tests run in **Ubuntu Linux**. Windows hosts the optional WSL 2 environment only.
+**Autonomous last-mile campus delivery — from Gate 2 straight to your hostel porch.**
 
-The robotics team owns Gazebo, maps, navigation, routes, motor control, firmware, and physical hardware integration. This project consumes device telemetry and defines the authenticated commands/events needed for application behavior.
+HostelXpress is a full-stack campus rover delivery platform built for university residents. Students receive food parcels, courier deliveries (Amazon, Flipkart, Swiggy, Zomato, Instamart, Bluedart), and late-night tuck shop / After Hours orders via a 3-compartment autonomous delivery rover — eliminating long walks to the main gate, especially during late-night curfew hours.
 
-## Download the Android QA app — v1.1.0
+> **Repository scope:** This repository owns the **student mobile & web application**, **FastAPI backend**, **authentication**, **Razorpay UPI QR payments**, **PostgreSQL/Supabase schema & RLS**, and the **authenticated hardware/server/app communication layer (`hostelxpress_link`)**. Gazebo, SLAM, route planning, motor control, firmware, and physical hardware assembly belong to the robotics team.
 
-[Download HostelXpress v1.1.0 APK](https://github.com/Anubhav-Sharma888/hostelxpress/releases/download/v1.1.0/HostelXpress-v1.1.0-QA.apk) · [Release notes](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.1.0)
+---
 
-This standalone Android QA build includes the new Google Stitch Home, Booking, Tracking and Pickup interface. On the sign-in screen, choose **Skip sign-in for testing** for the offline QA Preview; sample data stays in memory and does not contact the backend, payment services or robots. The APK includes its JavaScript bundle and does not need Metro for this preview.
+## Visual Showcase — v2 Studio Editorial UI
 
-The app is debug-signed for testing, not a production/store release. Current visual differences are accepted for this version and documented in [the Android review](docs/reviews/2026-11-17-stitch-android.md). Live-service setup and full physical-device/accessibility acceptance remain separate. Older dated QA assets contain older interfaces; use the v1.1.0 link above for this update.
+![HostelXpress v2 Studio Editorial 3D Showcase](docs/preview/v2-studio-editorial/showcase-3d.png)
 
-## Current progress
+**Design Source (Figma):** [HostelXpress — v2 Studio Editorial](https://www.figma.com/design/iTGrxATS73FWD67DmjhLOQ?node-id=5-68) · [Design Spec](docs/design/v2-studio-editorial.md)
 
-See [the current progress record](docs/progress.md) for the latest implementation status, verification and remaining inputs. Phases 0–2 have review records; Phase 3 application work is being verified for Android QA. Physical phone acceptance, live payment confirmation and hardware commissioning remain separate checks.
+| 01 · Home | 02 · Book Delivery | 03 · Live Tracking |
+| :---: | :---: | :---: |
+| ![Home](docs/preview/v2-studio-editorial/01-home.png) | ![Book Delivery](docs/preview/v2-studio-editorial/02-book-delivery.png) | ![Live Tracking](docs/preview/v2-studio-editorial/03-live-tracking.png) |
 
-## Phase 0 deliverables
+| 04 · Pay & Unlock Vault | 05 · Deliveries & History | 06 · Account & Support |
+| :---: | :---: | :---: |
+| ![Pay & Unlock](docs/preview/v2-studio-editorial/04-pay-and-unlock.png) | ![Deliveries](docs/preview/v2-studio-editorial/05-deliveries-history.png) | ![Account](docs/preview/v2-studio-editorial/06-account-support.png) |
+
+---
+
+## Download the Android App
+
+* **Latest Release (`v1.7.0` — Studio Editorial Redesign):** [GitHub Releases](https://github.com/Anubhav-Sharma888/hostelxpress/releases) · [Actions Build Status](https://github.com/Anubhav-Sharma888/hostelxpress/actions)
+* **Previous Tested Release (`v1.6.0`):** [v1.6.0 Release](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.6.0)
+
+> **Testing build notice:** Android APKs published on GitHub Releases are standalone debug-signed staging/QA builds (they bundle JavaScript and require no Metro server). They are tester artifacts, not Play Store production builds. Always verify the `.sha256` checksum attached to each release before installing.
+
+---
+
+## What the Application Does
+
+* **Gate 2 → Hostel Parcel Dispatch (`₹10` flat, zero surge):** Book an autonomous rover bay from the Campus Gate 2 Fixed Hub to any of the **6 confirmed campus hostels**:
+  * **Boys Hostels:** Bhagat Singh Hostel, Ratan Tata Hostel, APJ Abdul Kalam Hostel, Vikram Sarabhai Hostel
+  * **Girls Hostels:** Kalpana Chawla Hostel, Gargi Hostel
+* **Two-Factor Physical Security (`OTP 1` vs `OTP 2`):**
+  * **`OTP 1` (Courier Loading):** Optional delivery-company OTP forwarded once to the rover display at Gate 2 for courier handoff. `OTP 1` never opens a student compartment.
+  * **`OTP 2` (Student Pickup Vault):** Generated only after verified `₹10` payment capture on arrival. Both captured payment **and** a consumed order-bound `OTP 2` are required before the backend authorizes the assigned inner compartment lid to open.
+* **Live Order Tracking & Honest Telemetry:** Displays stage-based campus route progress, rover identity, battery level, and assigned bay. Telemetry is marked stale after 15 seconds without a fresh pulse — the app never fabricates fake GPS coordinates or ETAs.
+* **After Hours & Tuckshop Express:** Late-night campus snacks and hot food pilot with server-confirmed departure windows, compartment capacity, quote locking, and a dedicated Merchant Staff queue (`/merchant`).
+* **Offline QA Preview Mode:** Explore the complete UI with sample orders right from the sign-in screen without needing a live backend or credentials.
+
+---
+
+## User Instructions (How to Use HostelXpress)
+
+### 1. Installing on Android
+1. Open the [Releases page](https://github.com/Anubhav-Sharma888/hostelxpress/releases) on your Android device and download the latest `HostelXpress-v*-Staging.apk`.
+2. If prompted by Android, allow installation from your browser or Files app (*Install unknown apps*).
+3. Tap the APK to install (updates preserve existing app data when signed with the same QA key).
+
+### 2. Exploring Offline (QA Preview)
+1. Open **HostelXpress**.
+2. On the Sign-In screen, tap **Skip sign-in for testing** inside the **QA Preview Mode** card.
+3. Browse Home, Active Delivery tracking, Booking, and Payment/Unlock preview states locally (no backend, payment, or rover calls are made).
+
+### 3. Booking & Collecting a Parcel
+1. **Sign In & Set Your Hostel:** Sign in with your campus account (or demo session locally) and select your default hostel under **Profile**.
+2. **Send Your Package to Gate 2:** When ordering on Amazon, Flipkart, Swiggy, or Zomato, set the drop address to **"Gate 2 HostelXpress Desk"**.
+3. **Book a Rover (`₹10`):**
+   * Tap **Book a Delivery (₹10)** on the Home screen.
+   * Confirm your **Destination Hostel**, enter your **Room & Wing**, pick the **Courier Carrier**, and enter the **AWB / Delivery Slip ID**.
+   * Tap **Confirm booking**. A compartment bay is reserved automatically.
+4. **Courier Loading (`OTP 1`):** If your courier requires a delivery OTP at Gate 2, enter it in the **Courier OTP · OTP 1** card on your active order screen so the rover displays it once to the rider.
+5. **Track Across Campus:** Watch your order progress (`Pending → Loaded → Transit → Arrived`) on the **Rover Live Tracking** screen.
+6. **Pay & Unlock on Arrival (`OTP 2`):**
+   * Meet the rover at your hostel entrance porch when status changes to **Arrived**.
+   * Tap **Show ₹10 UPI QR** and complete payment using any UPI app.
+   * Once payment is verified, tap **Generate pickup OTP 2** and enter the 6-digit code on the rover display.
+   * Wait for **Ready to Collect · Bay #** confirmation, collect your parcel, and **close the lid firmly** so the rover confirms closure.
+
+### 4. Ordering Late-Night Snacks (After Hours / Tuckshop)
+1. From Home, tap **Night Delivery Window** (*After Hours*).
+2. Pick an open campus merchant and departure window, add items to your cart, and tap **Get quote**.
+3. Review the server-locked total and tap **Confirm This Order**.
+
+### 5. Need Help or Stuck Lid?
+* Never force a compartment lid open. Open **Help & History** from the bottom bar (or **Get help** on any order) to check the Troubleshooting Guide, review past deliveries, or contact HostelXpress campus support.
+
+---
+
+## Version Development History
+
+| Version | Date | Key Milestones |
+| :--- | :--- | :--- |
+| **Phase 0 & Phase 1** | Oct 2026 | Ubuntu 22.04 toolchain, PostgreSQL/Supabase schema + RLS (`init.sql`), MQTT wire contract & TLS 1.3 proof, FastAPI backend, Expo student app, `hostelxpress_link` device connector, and Playwright E2E suite. |
+| **Phase 2 – Phase 4** | Oct – Nov 2026 | Real Supabase sign-in & onboarding, accessibility/screen coverage, After Hours & Tuckshop pilot, and deterministic Phase 4 hardware adapter acceptance harness (9 safety/idempotency guarantees). |
+| **`v1.1.0`** | 17 Nov 2026 | First standalone Android QA APK with Stitch 4-screen redesign (Home, Booking, Tracking, Pickup) and Offline QA Preview mode. |
+| **`v1.2.0` – `v1.4.0`** | 19 – 20 Nov 2026 | Reproducible Android bundle-env plugin (`withAndroidBundleEnv.cjs`), backend/rover tracking & QR payment wiring, After Hours RLS hardening (`0003`), and Supabase TLS CA verification. |
+| **`v1.5.0` – `v1.5.2`** | 20 – 21 Nov 2026 | Automated GitHub Actions Android Staging pipeline, cold-start staging sign-in resilience, dedicated Delivery History screen (`/history`), and support dialer integration. |
+| **`v1.6.0`** | 21 – 24 Nov 2026 | Six confirmed campus hostels, strict `OTP 1` (courier display) vs `OTP 2` (paid student pickup) architecture (`0004` & `0005` migrations), read-only Razorpay payment recovery, audit remediation, and zero-vulnerability dependency lockfile. |
+| **`v1.7.0`** *(Current)* | Dec 2026 | Complete **v2 · Studio Editorial** UI redesign across all screens in Figma and `apps/student` with daylight studio 3D rover photography, 3D campus map, matte-carbon Pay & Unlock vault, full codebase flaw audit fixes (hostel names, factual profile/delivery states, modal navigation, demo merchant fast-track, refreshed TypeScript router types), and automated `v1.7.0` Android Staging release workflow. |
+
+---
+
+## Repository Architecture
 
 | Path | Purpose |
-| --- | --- |
-| `scripts/setup_ubuntu_22_04.sh` | Ubuntu 22.04 prerequisites, isolated Python venv, verified Node LTS |
-| `supabase/init.sql` | Four application tables, foreign keys, constraints, explicit grants, RLS |
-| `docs/mqtt-contract.md` | Topics, ACL requirements, payment/unlock rules, timer semantics |
-| `contracts/mqtt/wire.schema.json` | Versioned MQTT JSON payload schemas |
-| `supabase/tests/` | Disposable PostgreSQL fixture and rollback database assertions |
-| `tests/validate_contracts.py` | MQTT schema and positive/negative payload checks |
-| `.github/workflows/phase0.yml` | Linux checks on a disposable database; no cloud credentials |
+| :--- | :--- |
+| `apps/student/` | Expo SDK 58 React Native + Web student application (`v1.7.0`, Studio Editorial UI) |
+| `services/api/` | FastAPI backend: authenticated student API, reservations, timers, Razorpay QR/webhooks, OTP1/OTP2 store, device ingest, MQTT bridge/worker |
+| `integrations/device_connector/` | Drop-in Python connector (`hostelxpress_link`) for the robotics team: TLS MQTT, signed HTTP, durable ledger, local safety guards |
+| `supabase/` | Database schema (`init.sql`), migrations (`0001`–`0005`), and disposable PostgreSQL RLS/concurrency tests |
+| `contracts/mqtt/` | Versioned MQTT JSON payload schemas (`wire.schema.json`) |
+| `docs/` | Architecture, MQTT contract, hardware handoff, OTP1/OTP2 design, Figma `v2 Studio Editorial` spec & previews, and phase/audit review records |
+| `scripts/` | Ubuntu setup, Phase 0 checks, local demo stack (`run_demo.sh` / `stop_demo.sh`), and local Android APK build script |
+| `tests/` | Contract tests, Playwright E2E journeys, and loopback adapter/MQTT TLS acceptance harnesses |
+| `.github/workflows/` | CI pipelines (`phase0.yml`, `phase1.yml`) and verified Android Staging release workflows |
 
-## Phase 1 deliverables
+---
 
-| Path | Purpose |
-| --- | --- |
-| `services/api/` | FastAPI backend: authenticated student API, reservations, timers, payment intents/webhooks, device ingest, MQTT bridge/worker, provisioning CLI |
-| `apps/student/` | Expo SDK 58 React Native + web student app with the full demo journey |
-| `integrations/device_connector/` | Drop-in Python connector (`hostelxpress_link`) for the robotics team: TLS MQTT, signed HTTP, durable ledger, local guards/callbacks |
-| `supabase/migrations/` | Application core and device reconciliation migrations (order events, device state/events, incidents, webhook inbox, command outbox) |
-| `scripts/run_demo.sh`, `scripts/stop_demo.sh` | One-command local demo: private PostgreSQL, migrations, API, and web app on loopback |
-| `tests/e2e/` | Playwright desktop/tablet/mobile browser journeys |
-| `tests/integration/mqtt_tls_proof.py` | Opt-in real Mosquitto TLS transport proof of the hardware interface |
-| `.github/workflows/phase1.yml` | Linux backend/contract checks and app typecheck/test/export |
+## Developer Setup (Canonical Linux Workspace)
 
-The local foundation is implemented and validated. The demo never contacts Supabase, Razorpay, HiveMQ, camera storage, or hardware; demo controls are loopback-only. The repository is published at https://github.com/Anubhav-Sharma888/hostelxpress, where Linux CI workflows run on every push. Cloud credentials stay out of the repository. See `docs/phase1-review.md`, `docs/phase2-review.md` and `docs/phase3-review.md` for dated evidence and acceptance limits.
-
-## Canonical Linux workspace
-
-Ubuntu **22.04.5 LTS on WSL 2** is installed and working. The canonical development checkout is:
+All application development, dependency installation, builds, and tests run in **Ubuntu 22.04 LTS on WSL 2** at the authoritative checkout:
 
 ```text
 /home/anubhav_sharma_888/src/hostelxpress
 ```
 
-The Windows folder `C:\Anubhav Sharma\Projects\HoestelXpress` is a review mirror/export only. Edit, install dependencies, run commands, and test in the canonical Linux checkout. Do not maintain independently edited copies.
+> The Windows folder `C:\Anubhav Sharma\Projects\HoestelXpress` is a review mirror only. Always edit and run commands inside Ubuntu Linux, then mirror source deliverables back for Windows review.
 
-From Windows, start the installed distribution:
-
-```powershell
-wsl --distribution Ubuntu-22.04
-```
-
-Then, inside Ubuntu:
+### Quick Start in Ubuntu
 
 ```bash
 cd /home/anubhav_sharma_888/src/hostelxpress
 source .tools/env.sh
 ```
 
-The Linux prerequisites and project runtimes are installed. For a new machine or a repeat setup, see `docs/linux-setup.md` and `scripts/setup_ubuntu_22_04.sh`. The script targets Ubuntu 22.04 and refuses execution from a Windows runtime or a checkout under `/mnt/c`.
-
-## Supabase installation and tests
-
-`supabase/init.sql` targets a fresh Supabase application schema. Run its complete contents once in the Supabase SQL Editor as the project administrator, or with an administrative `psql` connection. It is transactional and intentionally fails if rerun; subsequent changes must be new migrations. Existing Auth users receive application profiles. It does not seed a real bot or enroll devices.
-
-`Users`, `Bots`, `Orders`, and `Transactions` from the brief map to lowercase PostgreSQL tables `public.users`, `public.bots`, `public.orders`, `public.transactions`. Credentials stay in Supabase Auth. The legacy `auth_token` column is NULL-only. The SQL stores INR amounts in paise, limits compartments to 1–3, and requires explicit compartment release even after a delivery fails. An unfinished user profile may omit its hostel; every order requires a destination snapshot.
-
-Do **not** run `supabase/tests/bootstrap_local_auth.sql` against Supabase. It is a minimal Auth interface for a new disposable PostgreSQL instance; it is not the Supabase Auth service. The SQL assertion file also uses fixtures intended for that disposable instance. Real Supabase Auth/API integration must be tested separately in the backend phase.
-
-On Linux, install test-only dependencies into the venv, then run file checks:
+### Run Verification Checks
 
 ```bash
-source .tools/env.sh
-python -m pip install -r requirements-phase0.txt
+# Phase 0 MQTT contract checks
 bash scripts/check_phase0.sh
+
+# Student app typecheck, lint, unit tests (41 tests), and web bundle export
+cd apps/student
+npm run typecheck
+npm run lint
+npm test
+npx expo export --platform web
+
+# Device connector & non-DB API unit suites
+cd /home/anubhav_sharma_888/src/hostelxpress
+pytest -q integrations/device_connector/tests/
+(cd services/api && PYTHONPATH=. pytest -q tests/ -k 'not postgres and not db')
 ```
 
-For an **empty disposable PostgreSQL 15+ database**, configure standard `PGHOST`, `PGPORT`, `PGUSER`, and `PGDATABASE` variables and a private `.pgpass` file. Then:
+### One-Command Local Demo
+
+```bash
+bash scripts/run_demo.sh
+# Stops cleanly with:
+bash scripts/stop_demo.sh
+```
+
+### Disposable Database Tests (Opt-In Only)
+
+Never run `supabase/tests/bootstrap_local_auth.sql` against a real Supabase database. Against an empty disposable PostgreSQL 15+ instance:
 
 ```bash
 psql -X --set ON_ERROR_STOP=1 --file supabase/tests/bootstrap_local_auth.sql
@@ -92,59 +168,10 @@ psql -X --set ON_ERROR_STOP=1 --file supabase/init.sql
 HOSTELXPRESS_TEST_DATABASE=disposable bash scripts/check_phase0.sh --database
 ```
 
-Fixture initialization changes that disposable database; assertions roll back their test data. Do not point these commands at a production database. The GitHub workflow supplies its own disposable PostgreSQL service and runs all three steps; it has passed on GitHub since the initial publication.
+---
 
-## Validation status
+## Security & Verification Boundaries
 
-The following checks passed in the canonical Ubuntu 22.04.5 WSL 2 checkout on 27 October 2026:
-
-- Ubuntu prerequisites were installed with apt. Project setup then completed with `--skip-apt`, producing Python **3.10.12**, Node.js **24.22.1**, and npm **11.19.1**. Detached GPG verification of the release manifest and archive digest checks passed; a repeat setup completed successfully. The full setup script's apt path was not exercised as one end-to-end invocation.
-- Both shell scripts passed Bash syntax checks and ShellCheck.
-- All **16 MQTT contract tests** passed, covering the six message types and positive/negative payload cases.
-- On disposable PostgreSQL **17.11**, the initialization and SQL/RLS assertions passed. A real two-session compartment reservation race produced one winner and one unique-constraint rejection. A repeated initialization failed safely with the four application tables intact.
-- The temporary database used a private Unix socket with TCP disabled; the cluster was stopped after verification.
-
-GitHub CI runs on every push to the published repository and passed on its first run (27 October 2026). Real Supabase Auth/API integration, live HiveMQ permissions, Razorpay sandbox behavior, and a running application were not part of Phase 0 and follow the Phase 2 configuration work. The PostgreSQL fixture validates the database contract rather than substituting for Supabase Auth.
-
-## Phase 1 validation status
-
-Observed in the canonical checkout on 27 October 2026 with the Phase 1 backend, application, and connector:
-
-- Backend suite: **35 tests passed** against a disposable PostgreSQL 17 database (journey, payments/devices, security QA). Connector suite: 17 tests and 3 subtests passed. App `typecheck`, `lint`, and 4 node tests passed.
-- Browser journeys: **6/6 Playwright tests passed** across desktop, tablet, and mobile, including offline recovery and no-horizontal-overflow assertions, after a clean `run_demo.sh` restart.
-- MQTT TLS transport proof passed on real Mosquitto 2.0.11 over TLS 1.3: telemetry persisted via MQTT ingest, the worker's unlock command published and executed via signed HTTP acks, exactly one actuation across two exact-byte duplicate replays and one device restart on the same ledger, bot command publishes denied by broker ACL, wrong broker password and invalid device HMAC rejected.
-- The transport proof exposed and fixed a real defect: a PostgreSQL server whose default timezone is not UTC leaked local timestamps into the wire payload, and devices rejected every command. Database sessions are now pinned to UTC.
-- Phase 0 checks (`scripts/check_phase0.sh`, 17 contract tests) still pass after the Phase 1 changes.
-
-These checks do not establish real Supabase Auth/API, live HiveMQ ACL/TLS, Razorpay sandbox payments, camera storage, native Android device behavior, or physical actuation. See `docs/phase1-review.md` for the full phase record.
-
-## Approval gates and estimates
-
-The original robotics phases are outside this application's scope. The application roadmap and dated review records define progress. The user authorized autonomous continuation through the application phases on 28 October and publication of the verified checkpoint on 29 October 2026. Device tests, live service changes and deployment still require their own evidence and applicable user action; an engineering checkpoint does not imply physical acceptance.
-
-Planning estimate for one experienced engineer, full time, with prompt access to test accounts and a device protocol agreed with the robotics team:
-
-| Work | Estimate |
-| --- | --- |
-| Linux setup, schema, communication contract | 1–2 working days |
-| Backend, authentication, payment and device communications | 5–8 working days |
-| Polished student application and all screen states | 7–10 working days |
-| Integration, Android device QA, recovery/failure testing | 5–8 working days |
-| Total hands-on work | 18–28 working days |
-| With integration contingency | Approximately 4–7 calendar weeks |
-
-These are planning estimates, not a promise of unattended elapsed-time completion. Approval delays, account activation, external OTP integration, and waiting for hardware-team responses add calendar time.
-
-## UI direction and integration requirements
-
-Proposed app baseline: React Native, TypeScript, Expo development builds, Android first. The implementation phase will establish the visual direction with a reviewable screen set: sign-in, hostel profile, home/book delivery, live tracking, arrival/payment, collection, history, and help. Use a consistent type scale, clear primary actions, deliberate spacing, restrained motion, and accessible contrast. Cover empty/loading/offline/stale-location/payment-failure/delayed-unlock states before calling the UI complete. Public delivery products can inform interaction patterns; the finished screens should use original branding and assets.
-
-The server owns rider and load timers, order transitions, payment verification, and device authorization. The first authenticated outer-lid loading attempt begins the bot's five-minute batch window; later riders do not reset it. The order's independent five-minute no-show window begins at reservation creation. These timing interpretations must be agreed with the robotics team before integration. A backend reconciliation worker enforces stored deadlines and expires stale commands every second.
-
-Seven real hostel names, authorized device identities, campus arrival conditions, and a verified delivery-platform OTP mechanism remain integration inputs. The deck flags the OTP provider link as unconfirmed and gives inconsistent one-way/round-trip distance; navigation validation belongs to the robotics team. No actual campus route or ETA is invented here.
-
-The backend now includes durable webhook processing and an MQTT command outbox, validated locally with provider doubles and the transport proof. Razorpay merchant capability, QR product availability, webhook delivery, and test/live separation still require connected sandbox verification. Failure footage needs private object storage and cleanup authorization. Never expose backend/payment/MQTT credentials in the student app.
-
-## Reference
-
-The architecture deck in this workspace is source material; operational instructions in it do not override the user's scope or approval gates. See `docs/phase0-review.md` and `docs/phase1-review.md` for the public research/review findings and validation status of each phase.
+* Local PostgreSQL, demo, and QA Preview checks do **not** claim live Supabase Auth/API behavior, live HiveMQ ACLs, real Razorpay money movement, or physical robot actuation — each requires its own separately authorized integration acceptance.
+* Never commit backend, database, MQTT, or payment secrets to the repository or bundle them in `apps/student`.
+* For detailed historical audit records and deployment gates (including `0004`/`0005` migration prerequisites before deploying to staging), see [docs/progress.md](docs/progress.md), [docs/reviews/2026-11-24-audit-and-merge.md](docs/reviews/2026-11-24-audit-and-merge.md), and [docs/hardware-handoff.md](docs/hardware-handoff.md).

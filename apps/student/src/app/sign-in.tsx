@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View} from 'react-native';
+import {Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View} from 'react-native';
 import {router} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AUTH_MODE} from '../api';
@@ -9,7 +9,7 @@ import {HostelPicker} from '../components/HostelPicker';
 import {Wordmark} from '../components/AppShell';
 import {COLORS as C} from '../model';
 import {useApp} from '../state';
-import {Button, common, ErrorNotice, Heading, Icon, Label, T} from '../ui';
+import {Button, Card, common, ErrorNotice, Heading, Icon, Label, T} from '../ui';
 
 function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: string) => void}) {
   const {signIn} = useApp();
@@ -17,13 +17,13 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(targetName = name, targetHostel = hostel) {
+  async function submit(targetName = name, targetHostel = hostel, nextRoute: '/' | '/merchant' = '/') {
     if (busy || !targetName.trim()) return;
     setBusy(true);
     setError(null);
     try {
       await signIn(targetName.trim(), targetHostel);
-      router.replace('/');
+      router.replace(nextRoute as never);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -34,7 +34,7 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
   return (
     <View style={{gap: 16}}>
       <View>
-        <Label style={{fontSize: 10, letterSpacing: 0.8, color: C.muted}}>Student Name</Label>
+        <Label>Student Name</Label>
         <TextInput
           testID="name-input"
           accessibilityLabel="Your name"
@@ -44,96 +44,71 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
           onChangeText={setName}
           maxLength={80}
           returnKeyType="next"
-          style={[common.input, {marginTop: 6}]}
+          style={[common.input, {marginTop: 6, backgroundColor: C.white}]}
         />
       </View>
       <HostelPicker hostel={hostel} setHostel={setHostel} note="Choose your hostel drop-off point." />
       {error && <ErrorNotice message={error} />}
       <Button
         variant="primary"
-        icon="flash-outline"
+        icon="arrow-forward-outline"
         onPress={() => void submit()}
         loading={busy}
         disabled={!name.trim()}
         testID="sign-in-submit"
         accessibilityLabel="Sign in to Mission Console"
       >
-        Sign In to Mission Console
+        Continue to HostelXpress
       </Button>
 
-      {/* Stitch Demo Fast-Track Card */}
-      <View style={{marginTop: 8, padding: 14, borderRadius: 12, backgroundColor: C.lavender, borderWidth: 1, borderColor: '#DCE2F7', gap: 10}}>
+      <View style={{marginTop: 4, padding: 14, borderRadius: 16, backgroundColor: C.pale, gap: 10}}>
         <View style={common.between}>
-          <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
-            <Icon name="speedometer-outline" size={18} color="#9D4300" />
-            <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: C.ink}}>Demo Fast-Track</T>
-          </View>
-          <View style={{paddingHorizontal: 8, paddingVertical: 2, borderRadius: 20, backgroundColor: C.peach}}>
-            <T style={{fontFamily: 'DMSansBold', fontSize: 9, color: '#7C3300', letterSpacing: 0.5}}>INSTANT ROLE SWITCH</T>
-          </View>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 13}}>Quick Demo Access</T>
+          <T style={{fontSize: 10, fontFamily: 'DMSansBold', color: C.orange}}>LOCAL DEMO</T>
         </View>
-        <T style={{fontSize: 11, lineHeight: 16, color: C.muted}}>
-          Bypass standard authentication to test telemetry, delivery compartments, and merchant dispatch nodes.
-        </T>
-        <View style={{gap: 8, marginTop: 2}}>
-          {/* Student Fast-Track Button */}
+        <View style={{gap: 8}}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Fast track as Student Alex"
-            onPress={() => void submit('Alex Rivers', 'ratan-tata')}
+            disabled={busy}
+            onPress={() => void submit('Alex Rivers', 'ratan-tata', '/')}
             style={({pressed}) => [{
-              minHeight: 48,
-              padding: 10,
-              borderRadius: 8,
-              backgroundColor: C.white,
-              borderWidth: 1,
-              borderColor: C.line,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              opacity: pressed ? 0.8 : 1,
+              minHeight: 48, padding: 12, borderRadius: 12, backgroundColor: C.white,
+              borderWidth: 1, borderColor: C.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: pressed ? 0.8 : 1,
             }]}
           >
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
-              <View style={{width: 32, height: 32, borderRadius: 16, backgroundColor: '#D8D4FF', alignItems: 'center', justifyContent: 'center'}}>
-                <Icon name="person" size={17} color={C.primary} />
+              <View style={{width: 32, height: 32, borderRadius: 16, backgroundColor: C.pale, alignItems: 'center', justifyContent: 'center'}}>
+                <Icon name="person-outline" size={16} color={C.ink} />
               </View>
               <View>
-                <T style={{fontFamily: 'DMSansBold', fontSize: 12}}>Student</T>
+                <T style={{fontFamily: 'DMSansBold', fontSize: 12}}>Student Demo</T>
                 <T style={{fontSize: 10, color: C.muted}}>Alex · {hostelName('ratan-tata')}</T>
               </View>
             </View>
-            <Icon name="flash" size={16} color={C.lime} />
+            <Icon name="chevron-forward-outline" size={16} color={C.muted} />
           </Pressable>
 
-          {/* Merchant Staff Fast-Track Button */}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Fast track as Merchant Domino's"
-            onPress={() => router.push('/merchant' as never)}
+            disabled={busy}
+            onPress={() => void submit('Merchant Staff', 'ratan-tata', '/merchant')}
             style={({pressed}) => [{
-              minHeight: 48,
-              padding: 10,
-              borderRadius: 8,
-              backgroundColor: C.white,
-              borderWidth: 1,
-              borderColor: C.line,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              opacity: pressed ? 0.8 : 1,
+              minHeight: 48, padding: 12, borderRadius: 12, backgroundColor: C.white,
+              borderWidth: 1, borderColor: C.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: pressed ? 0.8 : 1,
             }]}
           >
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
               <View style={{width: 32, height: 32, borderRadius: 16, backgroundColor: C.peach, alignItems: 'center', justifyContent: 'center'}}>
-                <Icon name="storefront-outline" size={17} color="#9D4300" />
+                <Icon name="storefront-outline" size={16} color={C.orange} />
               </View>
               <View>
                 <T style={{fontFamily: 'DMSansBold', fontSize: 12}}>Merchant Staff</T>
-                <T style={{fontSize: 10, color: C.muted}}>Domino&apos;s Campus Hub</T>
+                <T style={{fontSize: 10, color: C.muted}}>Open Campus Merchant Queue</T>
               </View>
             </View>
-            <Icon name="flash" size={16} color={C.lime} />
+            <Icon name="chevron-forward-outline" size={16} color={C.muted} />
           </Pressable>
         </View>
       </View>
@@ -169,7 +144,7 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
     <View style={{gap: 16}}>
       {create && (
         <View>
-          <Label style={{fontSize: 10, letterSpacing: 0.8, color: C.muted}}>Your name</Label>
+          <Label>Your name</Label>
           <TextInput
             testID="name-input"
             accessibilityLabel="Your name"
@@ -179,12 +154,12 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
             onChangeText={setName}
             maxLength={80}
             returnKeyType="next"
-            style={[common.input, {marginTop: 6}]}
+            style={[common.input, {marginTop: 6, backgroundColor: C.white}]}
           />
         </View>
       )}
       <View>
-        <Label style={{fontSize: 10, letterSpacing: 0.8, color: C.muted}}>Campus Email</Label>
+        <Label>Campus Email</Label>
         <TextInput
           testID="email-input"
           accessibilityLabel="Email"
@@ -196,13 +171,13 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
           onChangeText={setEmail}
           maxLength={254}
           returnKeyType="next"
-          placeholder="e.g. alex.tagoreb@campus.edu"
+          placeholder="name@campus.edu"
           placeholderTextColor={C.muted}
-          style={[common.input, {marginTop: 6}]}
+          style={[common.input, {marginTop: 6, backgroundColor: C.white}]}
         />
       </View>
       <View>
-        <Label style={{fontSize: 10, letterSpacing: 0.8, color: C.muted}}>Password</Label>
+        <Label>Password</Label>
         <TextInput
           testID="password-input"
           accessibilityLabel="Password"
@@ -215,21 +190,21 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
           returnKeyType="go"
           returnKeyLabel={create ? 'Create account' : 'Sign in'}
           onSubmitEditing={() => void submit()}
-          style={[common.input, {marginTop: 6}]}
+          style={[common.input, {marginTop: 6, backgroundColor: C.white}]}
         />
       </View>
       {create && <HostelPicker hostel={hostel} setHostel={setHostel} note="Choose one of the six campus hostels." />}
       {error && <ErrorNotice message={error} />}
       <Button
         variant="primary"
-        icon="flash-outline"
+        icon="arrow-forward-outline"
         onPress={() => void submit()}
         loading={busy}
         disabled={!email.trim() || !password || (create && !name.trim())}
         testID={create ? 'sign-up-submit' : 'sign-in-submit'}
         accessibilityLabel={create ? 'Create account' : busy ? 'Signing in' : 'Sign in'}
       >
-        {create ? 'Create Mission Account' : busy ? 'Signing in…' : 'Sign In to Mission Console'}
+        {create ? 'Create Account' : busy ? 'Signing in…' : 'Sign In'}
       </Button>
       <Pressable
         accessibilityRole="link"
@@ -239,10 +214,10 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
           setCreate(!create);
           setError(null);
         }}
-        style={{alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center'}}
+        style={{alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center'}}
       >
-        <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.primary}}>
-          {create ? 'Already registered? Sign in' : 'New student? Register hostel room'}
+        <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: C.ink}}>
+          {create ? 'Already registered? Sign in' : 'New student? Create an account'}
         </T>
       </Pressable>
     </View>
@@ -256,50 +231,41 @@ export default function SignIn() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{flex: 1, backgroundColor: C.canvas}}>
-      {/* Stitch Deep Indigo Header */}
-      <View style={{paddingTop: insets.top, minHeight: 64 + insets.top, paddingHorizontal: 20, backgroundColor: C.dark, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
-        <Wordmark light small subtitle="CAMPUS ROVER LOGISTICS" />
-        <View style={{backgroundColor: '#1E293B', borderRadius: 20, paddingVertical: 5, paddingHorizontal: 10, flexDirection: 'row', gap: 6, alignItems: 'center', borderWidth: 1, borderColor: '#334155'}}>
-          <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: C.lime}} />
-          <T style={{fontSize: 9, lineHeight: 15, color: '#ACF847', fontFamily: 'DMSansBold', letterSpacing: 0.8}}>GATE 2 LIVE</T>
+      <View style={{paddingTop: insets.top, minHeight: 64 + insets.top, paddingHorizontal: 20, backgroundColor: C.canvas, borderBottomWidth: 1, borderBottomColor: C.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+        <Wordmark small subtitle="Gate 2 Campus Hub" />
+        <View style={{backgroundColor: C.white, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10, flexDirection: 'row', gap: 6, alignItems: 'center', borderWidth: 1, borderColor: C.line}}>
+          <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: C.teal}} />
+          <T style={{fontSize: 10, color: C.ink, fontFamily: 'DMSansBold'}}>6 Hostels</T>
         </View>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow: 1, padding: 20, paddingTop: 16, paddingBottom: 28 + insets.bottom, alignItems: 'center'}}>
-        <View style={{width: '100%', maxWidth: 448, gap: 20}}>
-          {/* Stitch Hero Section */}
-          <View style={{alignItems: 'center', gap: 10, paddingVertical: 8}}>
-            <View style={{width: 56, height: 56, borderRadius: 16, backgroundColor: C.dark, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.15, shadowRadius: 8}}>
-              <Icon name="flash" size={32} color={C.lime} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow: 1, padding: 20, paddingBottom: 32 + insets.bottom, alignItems: 'center'}}>
+        <View style={{width: '100%', maxWidth: 448, gap: 18}}>
+          <Card style={{padding: 0, overflow: 'hidden'}}>
+            <View style={{height: 168, backgroundColor: C.stone, overflow: 'hidden'}}>
+              <Image source={require('../../assets/rover-studio/rover-daylight.png')} style={{width: '100%', height: '115%', marginTop: '-5%'}} resizeMode="cover" accessibilityLabel="HostelXpress autonomous delivery rover"/>
             </View>
-            <Heading style={{fontSize: 24, lineHeight: 32, letterSpacing: -0.6, textAlign: 'center', color: C.ink}}>
-              Autonomous Gate 2 Deliveries.
-            </Heading>
-            <T style={{fontSize: 13, lineHeight: 20, color: C.muted, textAlign: 'center', maxWidth: 360}}>
-              Food, parcels, and essentials for the six campus hostels.
-            </T>
-          </View>
-
-          {/* Stitch Primary Card */}
-          <View style={{padding: 22, borderRadius: 16, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, gap: 20, shadowColor: '#141B2B', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.05, shadowRadius: 10}}>
-            <View style={{gap: 4}}>
-              <Heading style={{fontSize: 20, lineHeight: 27, letterSpacing: -0.4}}>Campus Sign In</Heading>
-              <T style={{fontSize: 12, lineHeight: 18, color: C.muted}}>
-                {AUTH_MODE === 'demo' ? 'Enter university name or demo fast-track' : 'Enter university credentials or demo fast-track'}
+            <View style={{padding: 20, gap: 4}}>
+              <Heading style={{fontSize: 24, lineHeight: 30}}>Gate 2 to your hostel.</Heading>
+              <T style={{fontSize: 13, lineHeight: 19, color: C.muted}}>
+                {AUTH_MODE === 'demo' ? 'Sign in with a name or use quick demo access below.' : 'Sign in with your campus account to book and track rover deliveries.'}
               </T>
             </View>
+          </Card>
+
+          <Card style={{gap: 18}}>
             {QA_PREVIEW && (
-              <View style={{padding: 14, borderRadius: 12, backgroundColor: C.dark, borderWidth: 1, borderColor: C.dark, gap: 8}}>
-                <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-                  <Icon name="construct-outline" size={17} color={C.lime} />
-                  <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: C.lime}}>QA PREVIEW</T>
-                  <T style={{fontSize: 10, color: '#CBD5E1'}}>offline · no backend calls</T>
+              <View style={{padding: 16, borderRadius: 16, backgroundColor: C.dark, gap: 10}}>
+                <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+                  <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.white}}>QA Preview Mode</T>
+                  <T style={{fontSize: 10, color: '#9CA3AF'}}>Offline · No backend calls</T>
                 </View>
-                <T style={{fontSize: 11, lineHeight: 16, color: '#CBD5E1'}}>
-                  Preview the app with sample data. No account or backend connection is needed.
+                <T style={{fontSize: 12, lineHeight: 17, color: '#D1D5DB'}}>
+                  Explore the app with local sample orders without signing in.
                 </T>
                 <Button
-                  variant="secondary"
+                  variant="orange"
+                  small
                   icon="play-skip-forward-outline"
                   onPress={() => {
                     enterQaPreview();
@@ -313,13 +279,12 @@ export default function SignIn() {
               </View>
             )}
             {AUTH_MODE === 'real' ? <RealForm hostel={hostel} setHostel={setHostel} /> : <DemoForm hostel={hostel} setHostel={setHostel} />}
-          </View>
+          </Card>
 
-          {/* Curfew Operating Policy Pill */}
-          <View style={{alignSelf: 'center', backgroundColor: '#E1E8FD', borderRadius: 24, paddingHorizontal: 16, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 8}}>
-            <Icon name="moon-outline" color="#9D4300" size={16} />
-            <T style={{fontSize: 11, lineHeight: 16, color: C.ink, fontFamily: 'DMSansMedium'}}>
-              Curfew Operating Policy <T style={{fontFamily: 'DMSansBold', color: '#9D4300'}}>(1:30 AM - 6:00 AM)</T>
+          <View style={{alignSelf: 'center', backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8}}>
+            <Icon name="moon-outline" color={C.orange} size={15} />
+            <T style={{fontSize: 11, color: C.muted}}>
+              Curfew porch drop-off policy <T style={{fontFamily: 'DMSansBold', color: C.ink}}>(1:30 AM – 6:00 AM)</T>
             </T>
           </View>
         </View>

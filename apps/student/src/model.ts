@@ -1,12 +1,12 @@
 import type {Bot, DemoAction, Order, OrderStatus, PickupState, Session} from './api';
 
-// Google Stitch export, 17 November 2026: orange actions, navy text, lavender surfaces.
+// HostelXpress v2 Studio Editorial palette: warm alabaster, matte carbon ink, terracotta accent.
 export const COLORS = {
-  ink:'#0B1C30', muted:'#565E74', forest:'#0B1C30', dark:'#0B1C30',
-  mint:'#D3EDE9', primary:'#A63B00', lime:'#FF5E00', onLime:'#FFFFFF',
-  lavender:'#DAE2FD', orange:'#FF5E00', peach:'#FFDBCE',
-  canvas:'#F8F9FF', white:'#FFFFFF', line:'#DCE9FF', danger:'#BA1A1A',
-  pale:'#EFF4FF', teal:'#006A61',
+  ink:'#111315', muted:'#5F656D', forest:'#111315', dark:'#131518',
+  mint:'#E6F4EC', primary:'#E8501A', lime:'#111315', onLime:'#FFFFFF',
+  lavender:'#F0EFEA', orange:'#E8501A', peach:'#FCEAE2',
+  canvas:'#F7F7F5', white:'#FFFFFF', line:'#E6E5E0', danger:'#DC2626',
+  pale:'#F3F2EE', teal:'#15803D', stone:'#ECEAE4',
 };
 export const STATUS_COPY: Record<OrderStatus, {label: string; title: string; description: string}> = {
   Pending: {label: 'Awaiting rider', title: 'A little closer to your door.', description: 'Your compartment is reserved. Waiting for the rider to load your parcel at Gate 2.'},
