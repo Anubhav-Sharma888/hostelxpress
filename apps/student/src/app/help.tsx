@@ -2,8 +2,9 @@ import React, {useState} from 'react';
 import {Linking, Pressable, View} from 'react-native';
 import {router} from 'expo-router';
 import {AUTH_MODE} from '../api';
+import {SurfaceGradient} from '../components/SurfaceGradient';
 import {COLORS as C} from '../model';
-import {Card, Heading, Icon, Label, PageTitle, T} from '../ui';
+import {Card, Heading, Icon, Mono, PageTitle, T} from '../ui';
 
 const supportPhone = process.env.EXPO_PUBLIC_SUPPORT_PHONE?.trim() ?? '';
 const hasSupportPhone = /^\+[1-9]\d{7,14}$/.test(supportPhone);
@@ -67,68 +68,171 @@ export default function Help() {
             void Linking.openURL('tel:' + supportPhone).catch(() => setDialError(true));
           }}
           style={({pressed}) => ({
-            flex: 1, minWidth: 230, borderRadius: 22, backgroundColor: C.dark,
-            padding: 20, gap: 12, opacity: pressed ? 0.85 : 1,
+            flex: 1,
+            minWidth: 230,
+            borderRadius: 20,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: C.hairline,
+            opacity: !hasSupportPhone ? 0.72 : pressed ? 0.85 : 1,
           })}
         >
-          <View style={{width: 40, height: 40, borderRadius: 12, backgroundColor: '#1E2126', alignItems: 'center', justifyContent: 'center'}}>
-            <Icon name="call" size={20} color={C.orange} />
-          </View>
-          <View>
-            <Heading style={{fontSize: 17, lineHeight: 23, color: C.white}}>HostelXpress support</Heading>
-            <T style={{fontSize: 12, color: '#9CA3AF', marginTop: 2}}>
-              {hasSupportPhone ? supportPhone : 'Support phone unavailable in this build'}
-            </T>
-            {dialError && <T accessibilityRole="alert" style={{fontSize: 12, color: '#FDBA74'}}>Open your phone app to call this number.</T>}
-          </View>
+          <SurfaceGradient
+            from="#1A1513"
+            to={C.surface}
+            radialAccent={C.orange}
+            radialOpacity={0.18}
+            style={{padding: 20, gap: 14, flex: 1}}
+          >
+            <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+              <View
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 13,
+                  backgroundColor: C.peach,
+                  borderWidth: 1,
+                  borderColor: '#FF551F55',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name="call" size={20} color={C.orange} />
+              </View>
+              <Mono style={{fontSize: 9, letterSpacing: 1.1, color: hasSupportPhone ? C.teal : C.muted}}>
+                {hasSupportPhone ? 'DIRECT LINE' : 'CONFIG PENDING'}
+              </Mono>
+            </View>
+            <View style={{gap: 4}}>
+              <Heading style={{fontSize: 17, lineHeight: 23, color: C.ink}}>HostelXpress support</Heading>
+              <Mono style={{fontSize: 11, color: C.muted}}>
+                {hasSupportPhone ? supportPhone : 'Support phone unavailable in this build'}
+              </Mono>
+              {dialError && (
+                <T accessibilityRole="alert" style={{fontSize: 12, color: C.amber, marginTop: 4}}>
+                  Open your phone app to call this number.
+                </T>
+              )}
+            </View>
+          </SurfaceGradient>
         </Pressable>
+
         <Pressable
           accessibilityRole="link"
           onPress={() => router.push('/history')}
           style={({pressed}) => ({
-            flex: 1, minWidth: 230, borderRadius: 22, backgroundColor: C.white, borderWidth: 1, borderColor: C.line,
-            padding: 20, gap: 12, opacity: pressed ? 0.85 : 1,
+            flex: 1,
+            minWidth: 230,
+            borderRadius: 20,
+            backgroundColor: C.surface,
+            borderWidth: 1,
+            borderColor: C.line,
+            padding: 20,
+            gap: 14,
+            opacity: pressed ? 0.85 : 1,
           })}
         >
-          <View style={{width: 40, height: 40, borderRadius: 12, backgroundColor: C.pale, alignItems: 'center', justifyContent: 'center'}}>
-            <Icon name="receipt-outline" size={20} color={C.ink} />
+          <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+            <View
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 13,
+                backgroundColor: C.surfaceRaised,
+                borderWidth: 1,
+                borderColor: C.hairline,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon name="receipt-outline" size={20} color={C.ink} />
+            </View>
+            <Icon name="arrow-forward-outline" size={18} color={C.muted} />
           </View>
-          <View>
-            <Heading style={{fontSize: 17, lineHeight: 23}}>Delivery history</Heading>
-            <T style={{fontSize: 12, color: C.muted, marginTop: 2}}>Review completed and failed deliveries.</T>
+          <View style={{gap: 4}}>
+            <Heading style={{fontSize: 17, lineHeight: 23, color: C.ink}}>Delivery history</Heading>
+            <T style={{fontSize: 12, color: C.muted}}>Review completed and failed deliveries.</T>
           </View>
         </Pressable>
       </View>
 
       <View style={{gap: 10}}>
-        <Label style={{marginLeft: 4}}>Troubleshooting Guide</Label>
-        <Card style={{padding: 0, overflow: 'hidden'}}>
-          {items.map((item, i) => (
-            <View key={item.q}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{expanded: open === i}}
-                aria-expanded={open === i}
-                accessibilityLabel={item.q}
-                onPress={() => setOpen(open === i ? null : i)}
-                style={{padding: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 54}}
-              >
-                <View style={{flex: 1, minWidth: 0, gap: 4}}>
-                  <Label style={{fontSize: 9, color: C.orange}}>{item.tag}</Label>
-                  <T style={{fontFamily: 'DMSansBold', fontSize: 14, lineHeight: 20}}>{item.q}</T>
-                </View>
-                <Icon name={open === i ? 'chevron-up-outline' : 'chevron-down-outline'} size={18} color={C.muted} />
-              </Pressable>
-              {open === i && (
-                <View style={{paddingHorizontal: 18, paddingBottom: 18}}>
-                  <T style={{color: C.muted, fontSize: 13, lineHeight: 21}}>
-                    {AUTH_MODE === 'real' && item.aReal ? item.aReal : item.a}
-                  </T>
-                </View>
-              )}
-              {i < items.length - 1 && <View style={{height: 1, backgroundColor: C.line, marginLeft: 18}} />}
-            </View>
-          ))}
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4}}>
+          <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: C.orange}} />
+          <Mono style={{fontSize: 10, letterSpacing: 1.3, color: C.muted}}>
+            INTERLOCK &amp; TELEMETRY FAQ
+          </Mono>
+        </View>
+        <Card style={{padding: 0, overflow: 'hidden', backgroundColor: C.surface, borderColor: C.line}}>
+          {items.map((item, i) => {
+            const expanded = open === i;
+            return (
+              <View key={item.q}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{expanded}}
+                  aria-expanded={expanded}
+                  accessibilityLabel={item.q}
+                  onPress={() => setOpen(expanded ? null : i)}
+                  style={({pressed}) => ({
+                    padding: 18,
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 12,
+                    minHeight: 58,
+                    backgroundColor: expanded ? C.surfaceRaised : 'transparent',
+                    opacity: pressed ? 0.85 : 1,
+                  })}
+                >
+                  <View style={{flex: 1, minWidth: 0, gap: 4}}>
+                    <Mono style={{fontSize: 9, letterSpacing: 1.2, color: C.orange}}>{item.tag}</Mono>
+                    <T style={{fontFamily: 'DMSansBold', fontSize: 14, lineHeight: 20, color: C.ink}}>
+                      {item.q}
+                    </T>
+                  </View>
+                  <View
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 14,
+                      backgroundColor: C.surfaceDeep,
+                      borderWidth: 1,
+                      borderColor: expanded ? C.orange : C.line,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icon
+                      name={expanded ? 'chevron-up-outline' : 'chevron-down-outline'}
+                      size={16}
+                      color={expanded ? C.orange : C.muted}
+                    />
+                  </View>
+                </Pressable>
+                {expanded && (
+                  <View style={{paddingHorizontal: 18, paddingBottom: 18, paddingTop: 4, backgroundColor: C.surfaceRaised}}>
+                    <View
+                      style={{
+                        backgroundColor: C.surfaceDeep,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: C.line,
+                        borderLeftWidth: 2,
+                        borderLeftColor: C.orange,
+                        padding: 14,
+                      }}
+                    >
+                      <T style={{color: '#C5CCD8', fontSize: 13, lineHeight: 21}}>
+                        {AUTH_MODE === 'real' && item.aReal ? item.aReal : item.a}
+                      </T>
+                    </View>
+                  </View>
+                )}
+                {i < items.length - 1 && <View style={{height: 1, backgroundColor: C.line}} />}
+              </View>
+            );
+          })}
         </Card>
       </View>
     </View>

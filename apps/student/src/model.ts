@@ -1,12 +1,36 @@
 import type {Bot, DemoAction, Order, OrderStatus, PickupState, Session} from './api';
 
-// HostelXpress v2 Studio Editorial palette: warm alabaster, matte carbon ink, terracotta accent.
+// HostelXpress v2 Direction B — Machined Obsidian Cockpit palette.
 export const COLORS = {
-  ink:'#111315', muted:'#5F656D', forest:'#111315', dark:'#131518',
-  mint:'#E6F4EC', primary:'#E8501A', lime:'#111315', onLime:'#FFFFFF',
-  lavender:'#F0EFEA', orange:'#E8501A', peach:'#FCEAE2',
-  canvas:'#F7F7F5', white:'#FFFFFF', line:'#E6E5E0', danger:'#DC2626',
-  pale:'#F3F2EE', teal:'#15803D', stone:'#ECEAE4',
+  // Core semantic tokens (all existing keys preserved)
+  ink: '#F4F6F9',
+  muted: '#8B94A3',
+  forest: '#10B981',
+  dark: '#0C0F14',
+  mint: '#0F2920',
+  primary: '#FF551F',
+  lime: '#FF551F',
+  onLime: '#FFFFFF',
+  lavender: '#171B22',
+  orange: '#FF551F',
+  peach: '#2A1610',
+  canvas: '#090B0E',
+  white: '#111419',
+  line: '#252A33',
+  danger: '#EF4444',
+  pale: '#14181F',
+  teal: '#10B981',
+  stone: '#171B22',
+  // Additive Direction B cockpit tokens
+  surface: '#111419',
+  surfaceRaised: '#171B22',
+  surfaceDeep: '#0C0F14',
+  hairline: '#2E3542',
+  amber: '#F59E0B',
+  glowOrange: '#FF551F33',
+  glowEmerald: '#10B98133',
+  hudBg: '#111419EB',
+  pureWhite: '#FFFFFF',
 };
 export const STATUS_COPY: Record<OrderStatus, {label: string; title: string; description: string}> = {
   Pending: {label: 'Awaiting rider', title: 'A little closer to your door.', description: 'Your compartment is reserved. Waiting for the rider to load your parcel at Gate 2.'},

@@ -1,11 +1,24 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Image, Pressable, View} from 'react-native';
 import {useLocalSearchParams, useRouter} from 'expo-router';
+import {SurfaceGradient} from '../components/SurfaceGradient';
+import {TelemetryOrb} from '../components/TelemetryOrb';
 import {COLORS as C, formatAmount} from '../model';
-import {getItems, getMerchants, payOrder, placeOrder, postQuote, PilotItem, PilotMerchant, PilotQuote, PilotSchedule} from '../pilot';
+import {COCKPIT} from '../motion';
+import {
+  getItems,
+  getMerchants,
+  payOrder,
+  placeOrder,
+  postQuote,
+  PilotItem,
+  PilotMerchant,
+  PilotQuote,
+  PilotSchedule,
+} from '../pilot';
 import {useApp} from '../state';
 import {hostelName} from '../campus';
-import {Button, Card, ErrorNotice, Heading, Icon, Label, Loading, PageTitle, Pill, T} from '../ui';
+import {Button, Card, ErrorNotice, Heading, Icon, Label, Loading, Mono, PageTitle, Pill, T} from '../ui';
 
 const QUOTE_VALID_MS = 10 * 60 * 1000; // the server rejects orders on expired quotes
 
@@ -32,15 +45,22 @@ export default function TuckShop() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
-    getMerchants(token).then(data => {
-      setSchedule(data.schedule);
-      const target = data.merchants.find(entry => entry.merchant_id === params.merchant_id) || data.merchants[0];
-      setMerchant(target);
-      if (target) {
-        getItems(token, target.merchant_id).then(catalogue => setItems(catalogue.items)).catch((err: Error) => setError(err.message));
-      }
-    }).catch((err: Error) => setError(err.message)).finally(() => setLoading(false));
+    getMerchants(token)
+      .then(data => {
+        setSchedule(data.schedule);
+        const target =
+          data.merchants.find(entry => entry.merchant_id === params.merchant_id) || data.merchants[0];
+        setMerchant(target);
+        if (target) {
+          getItems(token, target.merchant_id)
+            .then(catalogue => setItems(catalogue.items))
+            .catch((err: Error) => setError(err.message));
+        }
+      })
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false));
   }, [token, params.merchant_id]);
+
   useEffect(() => {
     if (!token) return;
     const timer = setInterval(() => setTick(value => value + 1), 1000);
@@ -48,11 +68,22 @@ export default function TuckShop() {
     return () => clearInterval(timer);
   }, [token, load]);
 
-  const cartLines = useMemo(() => Object.entries(cart).filter(([, quantity]) => quantity > 0)
-    .map(([item_id, quantity]) => ({item_id, quantity})), [cart]);
+  const cartLines = useMemo(
+    () =>
+      Object.entries(cart)
+        .filter(([, quantity]) => quantity > 0)
+        .map(([item_id, quantity]) => ({item_id, quantity})),
+    [cart],
+  );
+
   // A stored quote only matches the exact cart it was quoted for: any cart
   // (or merchant/departure) change invalidates it and requires a new quote.
-  const cartFingerprint = JSON.stringify(cartLines) + '|' + (merchant?.merchant_id ?? '') + '|' + (merchant?.departures[0]?.departure_id ?? '');
+  const cartFingerprint =
+    JSON.stringify(cartLines) +
+    '|' +
+    (merchant?.merchant_id ?? '') +
+    '|' +
+    (merchant?.departures[0]?.departure_id ?? '');
   const [quotedFingerprint, setQuotedFingerprint] = useState<string | null>(null);
   // Staleness is derived, not stored: a changed cart fingerprint invalidates
   // the stored quote on the next render without an effect.
@@ -63,7 +94,8 @@ export default function TuckShop() {
     const item = items.find(entry => entry.item_id === line.item_id);
     return sum + (item ? item.price_paise * line.quantity : 0);
   }, 0);
-  const feePreview = merchant?.kind === 'hot_food' ? schedule?.hot_food_fee_paise : schedule?.tuck_fee_paise;
+  const feePreview =
+    merchant?.kind === 'hot_food' ? schedule?.hot_food_fee_paise : schedule?.tuck_fee_paise;
 
   // Step one: request a quote. This NEVER places an order — it only shows the
   // server's exact fee, total, and expiry for explicit confirmation.
@@ -71,7 +103,11 @@ export default function TuckShop() {
     if (!merchant || !cartLines.length) return;
     setBusy(true);
     try {
-      const fresh = await postQuote(token, {merchant_id: merchant.merchant_id, departure_id: merchant.departures[0].departure_id, items: cartLines});
+      const fresh = await postQuote(token, {
+        merchant_id: merchant.merchant_id,
+        departure_id: merchant.departures[0].departure_id,
+        items: cartLines,
+      });
       setQuote(fresh);
       setQuotedFingerprint(cartFingerprint);
       setQuoteTick(tick);
@@ -100,115 +136,500 @@ export default function TuckShop() {
     }
   }, [merchant, quote, quoteValid, token]);
 
-  if (!session) return <Card style={{padding: 22}}><T>Sign in to order from the After Hours pilot.</T></Card>;
-  if (session.mode === 'qa-preview') return <Card style={{padding: 22, gap: 10}}>
-    <T style={{fontFamily: 'ManropeBold', fontSize: 16}}>QA Preview · ordering unavailable</T>
-    <T style={{fontSize: 13, color: C.muted}}>Tuck Shop quotes and departures come from the backend, which the offline QA preview does not reach. Exit preview and sign in to order for real.</T>
-  </Card>;
-  if (loading) return <Loading label="Opening the shop…" />;
-  if (!merchant) return <ErrorNotice message="No merchant is configured for this pilot yet." retry={() => void load()} />;
-  const departure = merchant.departures[0];
-  return <View style={{gap: 20}}>
-    <PageTitle eyebrow={merchant.kind === 'hot_food' ? 'After-hours hot food' : 'Tuck Shop Express'} title={merchant.name}
-      description={`Batched delivery to ${hostelName(departure?.hostel_block ?? merchant.hostel_block)}.`}
-      action={merchant.insulated_bay ? <Pill tone="green" icon="albums-outline">{merchant.insulated_bay + ' · Insulated'}</Pill> : undefined} />
-    <Card style={{backgroundColor: C.dark, borderColor: C.dark, padding: 0, overflow: 'hidden'}}>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: 18, padding: 20}}>
-        <View style={{flex: 1, gap: 9}}>
-          <Label style={{color: '#9CA3AF'}}>YOUR CAMPUS COUNTER</Label>
-          <Heading style={{fontSize: 25, lineHeight: 33, color: '#FFFFFF'}}>{merchant.kind === 'hot_food' ? 'Something warm.\nSomewhere close.' : 'Your late-night\nstudy essentials.'}</Heading>
-          <T style={{fontSize: 12, lineHeight: 19, color: '#D1D5DB'}}>Browse, get your quote, then confirm your order.</T>
-        </View>
-        <Image source={merchant.kind === 'hot_food' ? require('../../assets/stitch/wraps.jpg') : require('../../assets/stitch/essentials.jpg')}
-          accessibilityLabel="Illustrative shop photo" style={{width: 94, height: 130, borderRadius: 16}} />
-      </View>
-    </Card>
-    {error && <ErrorNotice message={error} retry={() => { setError(null); }} />}
-    {placedId ? <Card style={{padding: 24, gap: 10, alignItems: 'center'}}>
-      <Icon name="checkmark-circle" size={34} />
-      <T style={{fontFamily: 'ManropeBold', fontSize: 19}}>Order placed.</T>
-      <T style={{fontSize: 13, color: C.muted, textAlign: 'center'}}>The merchant will accept it for the {departure?.window_start.slice(11, 16)} departure. Track it from After Hours.</T>
-      {paidFor === placedId ? <T style={{fontSize: 13, color: C.muted}}>Payment confirmed · waiting for the merchant.</T>
-        : <Button variant="orange" icon="card-outline" loading={busy} onPress={() => {
-            setBusy(true);
-            payOrder(token, placedId).then(() => setPaidFor(placedId)).catch((err: Error) => setError(err.message)).finally(() => setBusy(false));
-          }}>Simulate payment</Button>}
-      <Button variant="secondary" icon="moon-outline" onPress={() => router.push('/afterhours' as never)}>After Hours home</Button>
-      <Button variant="secondary" onPress={() => { setPlacedId(null); setCart({}); setQuote(null); }}>Order something else</Button>
-    </Card> : <>
-      {departure && <Card style={{padding: 20, gap: 9, backgroundColor: C.lavender, borderColor: C.lavender}}>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-          <Icon name="time-outline" size={16} />
-          <T style={{fontFamily: 'DMSansBold', fontSize: 13}}>Departure {departure.window_start.slice(11, 16)}–{departure.window_end.slice(11, 16)} to {hostelName(departure.hostel_block)}</T>
-        </View>
-        <View style={{flexDirection: 'row', gap: 10}}>
-          <View style={{flex: 1, padding: 14, borderRadius: 10, backgroundColor: C.white, gap: 7}}>
-            <Label>DEPARTURE WINDOW</Label><T style={{fontFamily: 'ManropeBold', fontSize: 20, lineHeight: 28}}>{departure.window_start.slice(11, 16)}</T>
-            <T style={{fontSize: 11, color: C.muted}}>Closes {departure.window_end.slice(11, 16)}</T>
-          </View>
-          <View style={{flex: 1, padding: 14, borderRadius: 10, backgroundColor: C.white, gap: 7}}>
-            <Label>AVAILABLE SLOTS</Label><T style={{fontFamily: 'ManropeBold', fontSize: 20, lineHeight: 28}}>{departure.remaining} / {departure.capacity}</T>
-            <T style={{fontSize: 11, color: C.muted}}>Server-confirmed capacity</T>
-          </View>
-        </View>
-        <T style={{fontSize: 12, color: C.muted}}>{departure.remaining}/{departure.capacity} compartments left in this window. Cutoff closes when the window is full.</T>
-      </Card>}
-      <View style={{gap: 14}}>
-        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}><Heading style={{fontSize: 23, lineHeight: 31}}>On the menu</Heading><Icon name="restaurant-outline" size={22} /></View>
-        {items.map(item => <Card key={item.item_id} style={{padding: 20, flexDirection: 'row', alignItems: 'center', gap: 14}}>
-          <View style={{flex: 1, gap: 3}}>
-            <T style={{fontFamily: 'DMSansBold', fontSize: 14}}>{item.name}</T>
-            <T style={{fontSize: 13, color: C.muted}}>{formatAmount(item.price_paise)}</T>
-          </View>
-          <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Remove one ' + item.name} onPress={() => setCart(current => ({...current, [item.item_id]: Math.max((current[item.item_id] || 0) - 1, 0)}))}
-              style={{minHeight: 48, minWidth: 48, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center'}}><Icon name="remove-outline" size={17} /></Pressable>
-            <T style={{fontFamily: 'DMSansBold', minWidth: 20, textAlign: 'center'}}>{cart[item.item_id] || 0}</T>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Add one ' + item.name} onPress={() => setCart(current => ({...current, [item.item_id]: Math.min((current[item.item_id] || 0) + 1, 5)}))}
-              style={{minHeight: 48, minWidth: 48, borderRadius: 10, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center'}}><Icon name="add-outline" size={17} color={C.onLime} /></Pressable>
-          </View>
-        </Card>)}
-      </View>
-      <Card style={{padding: 18, gap: 14, backgroundColor: '#F3F2EE', borderColor: '#F3F2EE'}}>
-        <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}><View style={{padding: 9, borderRadius: 10, backgroundColor: C.lavender}}><Icon name="receipt-outline" size={22}/></View><Heading style={{fontSize: 23, lineHeight: 31}}>Order Summary</Heading></View>
-        {cartLines.length ? <>
-          {(quoteValid ? quote!.items : cartLines.map(line => {
-            const item = items.find(entry => entry.item_id === line.item_id);
-            return {item_id: line.item_id, name: item?.name ?? 'Item', quantity: line.quantity, price_paise: item?.price_paise ?? 0};
-          })).map(line => <View key={line.item_id} style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
-            <T style={{fontSize: 13, flex: 1}}>{line.name} × {line.quantity}</T>
-            <T style={{fontSize: 13}}>{formatAmount(line.price_paise * line.quantity)}</T>
-          </View>)}
-          <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
-            <T style={{fontSize: 13, color: C.muted}}>Items</T><T style={{fontSize: 13}}>{formatAmount(quoteValid ? quote!.total_paise - quote!.fee_paise : itemsTotal)}</T>
-          </View>
-          <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
-            <T style={{fontSize: 13, color: C.muted}}>Delivery fee</T><T style={{fontSize: 13}}>{formatAmount(quoteValid ? quote!.fee_paise : (feePreview ?? 0))}</T>
-          </View>
-          <View style={{flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8}}>
-            <T style={{fontFamily: 'DMSansBold', fontSize: 15}}>{quoteValid ? 'Total payable' : 'Estimated total'}</T>
-            <T style={{fontFamily: 'ManropeBold', fontSize: 24, lineHeight: 31}}>{formatAmount(quoteValid ? quote!.total_paise : itemsTotal + (feePreview ?? 0))}</T>
-          </View>
-          {quoteValid && quote && <View style={{backgroundColor: C.lavender, padding: 12, borderRadius: 12, gap: 8}}>
-            <View style={{flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8}}>
-              <T style={{fontFamily: 'DMSansBold'}}>Step 1: Quote verified</T>
-              <Pill tone="neutral">{'Expires in ' + Math.max(0, Math.ceil((QUOTE_VALID_MS - quoteAge) / 1000)) + 's'}</Pill>
-            </View>
-            <T style={{fontSize: 12}}>Quote locked for this cart. Total: {formatAmount(quote.total_paise)}</T>
-          </View>}
-          {quote && !quoteValid && <T style={{fontSize: 12, color: '#92400E'}}>{quoteExpired ? 'Your quote expired.' : 'Your cart changed.'} Request a new quote, then confirm.</T>}
-          {quoteValid && quote
-            ? <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
-                <Button variant="secondary" onPress={() => void requestQuote()} disabled={busy}>Get a new quote</Button>
-                <Button icon="lock-closed-outline" onPress={() => void confirmOrder()} loading={busy} accessibilityLabel="Confirm this order">
-                  {'Confirm This Order (' + formatAmount(quote.total_paise) + ')'}
-                </Button>
-              </View>
-            : <Button icon="receipt-outline" onPress={() => void requestQuote()} loading={busy} disabled={busy || !cartLines.length}
-                accessibilityLabel="Get quote">{quote ? 'Get a new quote' : 'Get quote'}</Button>}
-          <T style={{fontSize: 11, color: C.muted}}>Simulated checkout — no real money moves. Payment is confirmed separately from loading.</T>
-        </> : <T style={{fontSize: 13, color: C.muted}}>Add something from the catalogue to see fees and the total before confirming.</T>}
+  if (!session) {
+    return (
+      <Card style={{padding: 22}}>
+        <T>Sign in to order from the After Hours pilot.</T>
       </Card>
-    </>}
-  </View>;
+    );
+  }
+  if (session.mode === 'qa-preview') {
+    return (
+      <Card style={{padding: 22, gap: 12}}>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+          <TelemetryOrb status="stale" size={32} />
+          <T style={{fontFamily: 'ManropeBold', fontSize: 16, flex: 1}}>
+            QA Preview · ordering unavailable
+          </T>
+        </View>
+        <T style={{fontSize: 13, color: C.muted, lineHeight: 20}}>
+          Tuck Shop quotes and departures come from the backend, which the offline QA preview does not reach. Exit preview and sign in to order for real.
+        </T>
+      </Card>
+    );
+  }
+  if (loading) return <Loading label="Opening the shop…" />;
+  if (!merchant) {
+    return (
+      <ErrorNotice
+        message="No merchant is configured for this pilot yet."
+        retry={() => void load()}
+      />
+    );
+  }
+
+  const departure = merchant.departures[0];
+
+  return (
+    <View style={{gap: 20}}>
+      <PageTitle
+        eyebrow={merchant.kind === 'hot_food' ? 'After-hours hot food' : 'Tuck Shop Express'}
+        title={merchant.name}
+        description={`Batched delivery to ${hostelName(departure?.hostel_block ?? merchant.hostel_block)}.`}
+        action={
+          merchant.insulated_bay ? (
+            <Pill tone="green" icon="albums-outline">
+              {merchant.insulated_bay + ' · Insulated'}
+            </Pill>
+          ) : undefined
+        }
+      />
+
+      <SurfaceGradient
+        from="#171D28"
+        to="#0B0E13"
+        radialAccent={merchant.kind === 'hot_food' ? COCKPIT.orange : COCKPIT.emerald}
+        radialOpacity={0.16}
+        borderRadius={20}
+        style={{
+          borderWidth: 1,
+          borderColor: COCKPIT.hairlineStrong,
+          padding: 20,
+        }}
+      >
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
+          <View style={{flex: 1, minWidth: 0, gap: 8}}>
+            <Label style={{color: COCKPIT.muted}}>YOUR CAMPUS COUNTER</Label>
+            <Heading style={{fontSize: 23, lineHeight: 30, color: COCKPIT.ink}}>
+              {merchant.kind === 'hot_food'
+                ? 'Something warm.\\nSomewhere close.'
+                : 'Your late-night\\nstudy essentials.'}
+            </Heading>
+            <T style={{fontSize: 12, lineHeight: 19, color: COCKPIT.inkSoft}}>
+              Browse, get your quote, then confirm your order.
+            </T>
+          </View>
+          <Image
+            source={
+              merchant.kind === 'hot_food'
+                ? require('../../assets/stitch/wraps.jpg')
+                : require('../../assets/stitch/essentials.jpg')
+            }
+            accessibilityLabel="Illustrative shop photo"
+            style={{
+              width: 88,
+              height: 118,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: COCKPIT.hairlineStrong,
+            }}
+          />
+        </View>
+      </SurfaceGradient>
+
+      {error && <ErrorNotice message={error} retry={() => setError(null)} />}
+
+      {placedId ? (
+        <SurfaceGradient
+          from="#10211A"
+          to="#0C1015"
+          radialAccent={COCKPIT.emerald}
+          radialOpacity={0.2}
+          borderRadius={22}
+          style={{
+            borderWidth: 1,
+            borderColor: '#10B98155',
+            padding: 24,
+            gap: 14,
+            alignItems: 'center',
+          }}
+        >
+          <TelemetryOrb status="fresh" size={56} accentColor={COCKPIT.emerald} />
+          <Heading style={{fontSize: 22, lineHeight: 28, textAlign: 'center'}}>
+            Order placed.
+          </Heading>
+          <T style={{fontSize: 13, color: COCKPIT.inkSoft, textAlign: 'center', lineHeight: 20}}>
+            The merchant will accept it for the {departure?.window_start.slice(11, 16)} departure. Track it from After Hours.
+          </T>
+          {paidFor === placedId ? (
+            <View
+              style={{
+                backgroundColor: '#10B9811A',
+                borderWidth: 1,
+                borderColor: '#10B98155',
+                borderRadius: 14,
+                paddingHorizontal: 14,
+                paddingVertical: 10,
+                width: '100%',
+                alignItems: 'center',
+              }}
+            >
+              <T style={{fontSize: 13, color: COCKPIT.emeraldSoft, fontFamily: 'DMSansBold', textAlign: 'center'}}>
+                Payment confirmed · waiting for the merchant.
+              </T>
+            </View>
+          ) : (
+            <View style={{width: '100%'}}>
+              <Button
+                variant="orange"
+                icon="card-outline"
+                loading={busy}
+                onPress={() => {
+                  setBusy(true);
+                  payOrder(token, placedId)
+                    .then(() => setPaidFor(placedId))
+                    .catch((err: Error) => setError(err.message))
+                    .finally(() => setBusy(false));
+                }}
+              >
+                Simulate payment
+              </Button>
+            </View>
+          )}
+          <View style={{width: '100%', gap: 10}}>
+            <Button
+              variant="secondary"
+              icon="moon-outline"
+              onPress={() => router.push('/afterhours' as never)}
+            >
+              After Hours home
+            </Button>
+            <Button
+              variant="ghost"
+              onPress={() => {
+                setPlacedId(null);
+                setCart({});
+                setQuote(null);
+              }}
+            >
+              Order something else
+            </Button>
+          </View>
+        </SurfaceGradient>
+      ) : (
+        <>
+          {departure && (
+            <Card style={{padding: 18, gap: 12}}>
+              <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+                <TelemetryOrb
+                  status={departure.remaining > 0 ? 'fresh' : 'alert'}
+                  size={30}
+                  accentColor={departure.remaining > 0 ? COCKPIT.emerald : COCKPIT.crimson}
+                />
+                <T style={{fontFamily: 'DMSansBold', fontSize: 13, flex: 1, color: COCKPIT.ink}}>
+                  Departure {departure.window_start.slice(11, 16)}–{departure.window_end.slice(11, 16)} to{' '}
+                  {hostelName(departure.hostel_block)}
+                </T>
+              </View>
+              <View style={{flexDirection: 'row', gap: 10}}>
+                <View
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    padding: 13,
+                    borderRadius: 12,
+                    backgroundColor: COCKPIT.surfaceDeep,
+                    borderWidth: 1,
+                    borderColor: COCKPIT.hairline,
+                    gap: 5,
+                  }}
+                >
+                  <Label>DEPARTURE WINDOW</Label>
+                  <Mono style={{fontSize: 20, lineHeight: 26, color: COCKPIT.ink, fontWeight: '700'}}>
+                    {departure.window_start.slice(11, 16)}
+                  </Mono>
+                  <Mono style={{fontSize: 10, color: C.muted}}>
+                    Closes {departure.window_end.slice(11, 16)}
+                  </Mono>
+                </View>
+                <View
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    padding: 13,
+                    borderRadius: 12,
+                    backgroundColor: COCKPIT.surfaceDeep,
+                    borderWidth: 1,
+                    borderColor: COCKPIT.hairline,
+                    gap: 5,
+                  }}
+                >
+                  <Label>AVAILABLE SLOTS</Label>
+                  <Mono style={{fontSize: 20, lineHeight: 26, color: COCKPIT.emeraldSoft, fontWeight: '700'}}>
+                    {departure.remaining} / {departure.capacity}
+                  </Mono>
+                  <T style={{fontSize: 10, color: C.muted}}>Server-confirmed capacity</T>
+                </View>
+              </View>
+              <T style={{fontSize: 12, color: C.muted}}>
+                {departure.remaining}/{departure.capacity} compartments left in this window. Cutoff closes when the window is full.
+              </T>
+            </Card>
+          )}
+
+          <View style={{gap: 12}}>
+            <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+              <Heading style={{fontSize: 22, lineHeight: 28}}>On the menu</Heading>
+              <Icon name="restaurant-outline" size={20} color={COCKPIT.orangeSoft} />
+            </View>
+            {items.map(item => {
+              const qty = cart[item.item_id] || 0;
+              return (
+                <Card
+                  key={item.item_id}
+                  style={{
+                    padding: 16,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    borderColor: qty > 0 ? '#FF551F66' : COCKPIT.hairline,
+                  }}
+                >
+                  <View style={{flex: 1, minWidth: 0, gap: 3}}>
+                    <T style={{fontFamily: 'DMSansBold', fontSize: 14, color: COCKPIT.ink}}>
+                      {item.name}
+                    </T>
+                    <Mono style={{fontSize: 13, color: COCKPIT.muted}}>
+                      {formatAmount(item.price_paise)}
+                    </Mono>
+                  </View>
+                  <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={'Remove one ' + item.name}
+                      onPress={() =>
+                        setCart(current => ({
+                          ...current,
+                          [item.item_id]: Math.max((current[item.item_id] || 0) - 1, 0),
+                        }))
+                      }
+                      style={({pressed}) => ({
+                        minHeight: 46,
+                        minWidth: 46,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: COCKPIT.hairlineStrong,
+                        backgroundColor: COCKPIT.surfaceDeep,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.78 : 1,
+                      })}
+                    >
+                      <Icon name="remove-outline" size={17} color={COCKPIT.ink} />
+                    </Pressable>
+                    <Mono style={{fontSize: 14, fontWeight: '700', minWidth: 20, textAlign: 'center'}}>
+                      {qty}
+                    </Mono>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={'Add one ' + item.name}
+                      onPress={() =>
+                        setCart(current => ({
+                          ...current,
+                          [item.item_id]: Math.min((current[item.item_id] || 0) + 1, 5),
+                        }))
+                      }
+                      style={({pressed}) => ({
+                        minHeight: 46,
+                        minWidth: 46,
+                        borderRadius: 12,
+                        backgroundColor: COCKPIT.orange,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.84 : 1,
+                      })}
+                    >
+                      <Icon name="add-outline" size={17} color="#FFFFFF" />
+                    </Pressable>
+                  </View>
+                </Card>
+              );
+            })}
+          </View>
+
+          <SurfaceGradient
+            from="#151A22"
+            to="#0D1016"
+            radialAccent={quoteValid ? COCKPIT.emerald : COCKPIT.orange}
+            radialOpacity={0.12}
+            borderRadius={20}
+            style={{
+              borderWidth: 1,
+              borderColor: quoteValid ? '#10B98155' : COCKPIT.hairlineStrong,
+              padding: 20,
+              gap: 14,
+            }}
+          >
+            <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}>
+              <View
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  backgroundColor: COCKPIT.surfaceDeep,
+                  borderWidth: 1,
+                  borderColor: COCKPIT.hairline,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name="receipt-outline" size={19} color={COCKPIT.orangeSoft} />
+              </View>
+              <Heading style={{fontSize: 21, lineHeight: 27}}>Order Summary</Heading>
+            </View>
+
+            {cartLines.length ? (
+              <>
+                {(quoteValid
+                  ? quote!.items
+                  : cartLines.map(line => {
+                      const item = items.find(entry => entry.item_id === line.item_id);
+                      return {
+                        item_id: line.item_id,
+                        name: item?.name ?? 'Item',
+                        quantity: line.quantity,
+                        price_paise: item?.price_paise ?? 0,
+                      };
+                    })
+                ).map(line => (
+                  <View
+                    key={line.item_id}
+                    style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}
+                  >
+                    <T style={{fontSize: 13, flex: 1, color: COCKPIT.inkSoft}}>
+                      {line.name} × {line.quantity}
+                    </T>
+                    <Mono style={{fontSize: 13, color: COCKPIT.ink}}>
+                      {formatAmount(line.price_paise * line.quantity)}
+                    </Mono>
+                  </View>
+                ))}
+
+                <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
+                  <T style={{fontSize: 13, color: C.muted}}>Items</T>
+                  <Mono style={{fontSize: 13, color: COCKPIT.inkSoft}}>
+                    {formatAmount(quoteValid ? quote!.total_paise - quote!.fee_paise : itemsTotal)}
+                  </Mono>
+                </View>
+
+                <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
+                  <T style={{fontSize: 13, color: C.muted}}>Delivery fee</T>
+                  <Mono style={{fontSize: 13, color: COCKPIT.inkSoft}}>
+                    {formatAmount(quoteValid ? quote!.fee_paise : (feePreview ?? 0))}
+                  </Mono>
+                </View>
+
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    borderTopWidth: 1,
+                    borderTopColor: COCKPIT.hairline,
+                    paddingTop: 12,
+                  }}
+                >
+                  <T style={{fontFamily: 'DMSansBold', fontSize: 15, color: COCKPIT.ink}}>
+                    {quoteValid ? 'Total payable' : 'Estimated total'}
+                  </T>
+                  <Mono style={{fontSize: 24, lineHeight: 30, color: COCKPIT.ink, fontWeight: '700'}}>
+                    {formatAmount(quoteValid ? quote!.total_paise : itemsTotal + (feePreview ?? 0))}
+                  </Mono>
+                </View>
+
+                {quoteValid && quote && (
+                  <View
+                    style={{
+                      backgroundColor: '#0E2019',
+                      borderWidth: 1,
+                      borderColor: '#10B98155',
+                      padding: 13,
+                      borderRadius: 14,
+                      gap: 8,
+                    }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        flexWrap: 'wrap',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <T style={{fontFamily: 'DMSansBold', color: COCKPIT.emeraldSoft}}>
+                        Step 1: Quote verified
+                      </T>
+                      <Pill tone="green">
+                        {'Expires in ' + Math.max(0, Math.ceil((QUOTE_VALID_MS - quoteAge) / 1000)) + 's'}
+                      </Pill>
+                    </View>
+                    <T style={{fontSize: 12, color: COCKPIT.inkSoft}}>
+                      Quote locked for this cart. Total: {formatAmount(quote.total_paise)}
+                    </T>
+                  </View>
+                )}
+
+                {quote && !quoteValid && (
+                  <View
+                    style={{
+                      backgroundColor: '#231A0B',
+                      borderWidth: 1,
+                      borderColor: '#F59E0B55',
+                      borderRadius: 12,
+                      padding: 12,
+                    }}
+                  >
+                    <T style={{fontSize: 12, color: COCKPIT.amberSoft, lineHeight: 18}}>
+                      {quoteExpired ? 'Your quote expired.' : 'Your cart changed.'} Request a new quote, then confirm.
+                    </T>
+                  </View>
+                )}
+
+                {quoteValid && quote ? (
+                  <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 10}}>
+                    <Button
+                      variant="secondary"
+                      onPress={() => void requestQuote()}
+                      disabled={busy}
+                    >
+                      Get a new quote
+                    </Button>
+                    <Button
+                      variant="orange"
+                      icon="lock-closed-outline"
+                      onPress={() => void confirmOrder()}
+                      loading={busy}
+                      accessibilityLabel="Confirm this order"
+                    >
+                      {'Confirm This Order (' + formatAmount(quote.total_paise) + ')'}
+                    </Button>
+                  </View>
+                ) : (
+                  <Button
+                    variant="primary"
+                    icon="receipt-outline"
+                    onPress={() => void requestQuote()}
+                    loading={busy}
+                    disabled={busy || !cartLines.length}
+                    accessibilityLabel="Get quote"
+                  >
+                    {quote ? 'Get a new quote' : 'Get quote'}
+                  </Button>
+                )}
+
+                <Mono style={{fontSize: 10, color: C.muted}}>
+                  Simulated checkout — no real money moves. Payment is confirmed separately from loading.
+                </Mono>
+              </>
+            ) : (
+              <T style={{fontSize: 13, color: C.muted}}>
+                Add something from the catalogue to see fees and the total before confirming.
+              </T>
+            )}
+          </SurfaceGradient>
+        </>
+      )}
+    </View>
+  );
 }
