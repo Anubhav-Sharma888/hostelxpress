@@ -8,26 +8,32 @@ HostelXpress is a full-stack campus rover delivery platform built for university
 
 ---
 
-## Visual Showcase — v2 Studio Editorial UI
+## Visual Showcase — v1.8.0 Machined Obsidian Cockpit UI
 
-![HostelXpress v2 Studio Editorial 3D Showcase](docs/preview/v2-studio-editorial/showcase-3d.png)
+All screenshots below are **live rendered captures** from the implemented Expo Web / React Native application (`PR #10`, `v1.8.0`).
 
-**Design Source (Figma):** [HostelXpress — v2 Studio Editorial](https://www.figma.com/design/iTGrxATS73FWD67DmjhLOQ?node-id=5-68) · [Design Spec](docs/design/v2-studio-editorial.md)
+![HostelXpress v1.8.0 Desktop Home — Machined Obsidian Cockpit](docs/preview/desktop-home.png)
 
-| 01 · Home | 02 · Book Delivery | 03 · Live Tracking |
+| Desktop · Vector Live Tracking Map | Desktop · 3-Bay Cutaway & ₹10 Interlock Vault |
+| :---: | :---: |
+| ![Desktop Live Tracking](docs/preview/desktop-tracking.png) | ![Desktop Pay & Unlock](docs/preview/desktop-payment.png) |
+
+| Mobile · Sign-In & QA Preview | Mobile · Vector Tracking Map | Mobile · Arrived · Pay Due Vault |
 | :---: | :---: | :---: |
-| ![Home](docs/preview/v2-studio-editorial/01-home.png) | ![Book Delivery](docs/preview/v2-studio-editorial/02-book-delivery.png) | ![Live Tracking](docs/preview/v2-studio-editorial/03-live-tracking.png) |
+| ![Mobile Sign-In](docs/preview/v1.8-obsidian-cockpit/mobile-sign-in.png) | ![Mobile Tracking](docs/preview/mobile-tracking.png) | ![Mobile Payment](docs/preview/mobile-payment.png) |
 
-| 04 · Pay & Unlock Vault | 05 · Deliveries & History | 06 · Account & Support |
+| Mobile · Paid · Bay 01 Open | Mobile · After Hours Delivery | Tablet · Obsidian Cockpit |
 | :---: | :---: | :---: |
-| ![Pay & Unlock](docs/preview/v2-studio-editorial/04-pay-and-unlock.png) | ![Deliveries](docs/preview/v2-studio-editorial/05-deliveries-history.png) | ![Account](docs/preview/v2-studio-editorial/06-account-support.png) |
+| ![Mobile Handover Open](docs/preview/v1.8-obsidian-cockpit/mobile-handover-paid.png) | ![Mobile After Hours](docs/preview/v1.8-obsidian-cockpit/mobile-afterhours.png) | ![Tablet Home](docs/preview/tablet-home.png) |
+
+*Previous design archive:* [Figma — v2 Studio Editorial](https://www.figma.com/design/iTGrxATS73FWD67DmjhLOQ?node-id=5-68) · [Design Spec](docs/design/v2-studio-editorial.md)
 
 ---
 
 ## Download the Android App
 
-* **Latest Release (`v1.7.0` — Studio Editorial Redesign):** [GitHub Releases](https://github.com/Anubhav-Sharma888/hostelxpress/releases) · [Actions Build Status](https://github.com/Anubhav-Sharma888/hostelxpress/actions)
-* **Previous Tested Release (`v1.6.0`):** [v1.6.0 Release](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.6.0)
+* **Latest Release (`v1.8.0` — Machined Obsidian Cockpit):** [v1.8.0 Release](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.8.0) · [All Releases](https://github.com/Anubhav-Sharma888/hostelxpress/releases) · [Actions Build Status](https://github.com/Anubhav-Sharma888/hostelxpress/actions)
+* **Previous Releases:** [v1.7.0 (Studio Editorial)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.7.0) · [v1.6.0 (Six Campus Hostels)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.6.0)
 
 > **Testing build notice:** Android APKs published on GitHub Releases are standalone debug-signed staging/QA builds (they bundle JavaScript and require no Metro server). They are tester artifacts, not Play Store production builds. Always verify the `.sha256` checksum attached to each release before installing.
 
@@ -94,7 +100,8 @@ HostelXpress is a full-stack campus rover delivery platform built for university
 | **`v1.2.0` – `v1.4.0`** | 19 – 20 Nov 2026 | Reproducible Android bundle-env plugin (`withAndroidBundleEnv.cjs`), backend/rover tracking & QR payment wiring, After Hours RLS hardening (`0003`), and Supabase TLS CA verification. |
 | **`v1.5.0` – `v1.5.2`** | 20 – 21 Nov 2026 | Automated GitHub Actions Android Staging pipeline, cold-start staging sign-in resilience, dedicated Delivery History screen (`/history`), and support dialer integration. |
 | **`v1.6.0`** | 21 – 24 Nov 2026 | Six confirmed campus hostels, strict `OTP 1` (courier display) vs `OTP 2` (paid student pickup) architecture (`0004` & `0005` migrations), read-only Razorpay payment recovery, audit remediation, and zero-vulnerability dependency lockfile. |
-| **`v1.7.0`** *(Current)* | Dec 2026 | Complete **v2 · Studio Editorial** UI redesign across all screens in Figma and `apps/student` with daylight studio 3D rover photography, 3D campus map, matte-carbon Pay & Unlock vault, full codebase flaw audit fixes (hostel names, factual profile/delivery states, modal navigation, demo merchant fast-track, refreshed TypeScript router types), and automated `v1.7.0` Android Staging release workflow. |
+| **`v1.7.0`** | Dec 2026 | Complete **v2 · Studio Editorial** UI redesign across all screens in Figma and `apps/student` with daylight studio 3D rover photography, 3D campus map, matte-carbon Pay & Unlock vault, full codebase flaw audit fixes (hostel names, factual profile/delivery states, modal navigation, demo merchant fast-track, refreshed TypeScript router types), and automated `v1.7.0` Android Staging release workflow. |
+| **`v1.8.0`** *(Current)* | Dec 2026 | **Machined Obsidian Cockpit (Direction B)** full dark spatial redesign across all 25 student & pilot app files (`PR #10`): illuminated wireframe **3-Bay `RoverCutaway`** (lid closed until `pickupState === 'open'`), dark vector **`CampusMap`** schematic (6 real hostels, discrete status beacon, 15s-gated fresh GPS readout), unified Two-Stage **`UnlockVault`** (`1. ₹10 FEE ── 2. ROVER OTP 2`, `SlideActionTrack` + Nixie digit cells + display-only `OTP 1`), floating carbon HUD/dock, zero new npm dependencies (`0` moderate+ audit vulnerabilities), and signed `v1.8.0` Android Staging APK (`versionCode: 13`, `phoneTested: false`). |
 
 ---
 
@@ -102,12 +109,12 @@ HostelXpress is a full-stack campus rover delivery platform built for university
 
 | Path | Purpose |
 | :--- | :--- |
-| `apps/student/` | Expo SDK 58 React Native + Web student application (`v1.7.0`, Studio Editorial UI) |
+| `apps/student/` | Expo SDK 58 React Native + Web student application (`v1.8.0`, Machined Obsidian Cockpit UI) |
 | `services/api/` | FastAPI backend: authenticated student API, reservations, timers, Razorpay QR/webhooks, OTP1/OTP2 store, device ingest, MQTT bridge/worker |
 | `integrations/device_connector/` | Drop-in Python connector (`hostelxpress_link`) for the robotics team: TLS MQTT, signed HTTP, durable ledger, local safety guards |
 | `supabase/` | Database schema (`init.sql`), migrations (`0001`–`0005`), and disposable PostgreSQL RLS/concurrency tests |
 | `contracts/mqtt/` | Versioned MQTT JSON payload schemas (`wire.schema.json`) |
-| `docs/` | Architecture, MQTT contract, hardware handoff, OTP1/OTP2 design, Figma `v2 Studio Editorial` spec & previews, and phase/audit review records |
+| `docs/` | Architecture, MQTT contract, hardware handoff, OTP1/OTP2 design, live `v1.8.0` Obsidian Cockpit screenshots & `v2` archive, and phase/audit review records |
 | `scripts/` | Ubuntu setup, Phase 0 checks, local demo stack (`run_demo.sh` / `stop_demo.sh`), and local Android APK build script |
 | `tests/` | Contract tests, Playwright E2E journeys, and loopback adapter/MQTT TLS acceptance harnesses |
 | `.github/workflows/` | CI pipelines (`phase0.yml`, `phase1.yml`) and verified Android Staging release workflows |
