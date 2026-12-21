@@ -55,9 +55,9 @@ export default function MerchantQueue() {
     <Card style={{backgroundColor: C.dark, borderColor: C.dark, padding: 24, gap: 16}}>
       <View style={{flexDirection: 'row', gap: 14, alignItems: 'center'}}>
         <View style={{width: 52, height: 52, borderRadius: 14, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center'}}><Icon name="storefront-outline" size={27} color={C.onLime}/></View>
-        <View style={{flex: 1, gap: 5}}><Label style={{color: '#D8D4FF'}}>MERCHANT DISPATCH</Label><Heading style={{fontSize: 25, lineHeight: 33, color: '#FFFFFF'}}>From your counter to campus.</Heading></View>
+        <View style={{flex: 1, gap: 5}}><Label style={{color: '#9CA3AF'}}>MERCHANT DISPATCH</Label><Heading style={{fontSize: 25, lineHeight: 33, color: '#FFFFFF'}}>From your counter to campus.</Heading></View>
       </View>
-      <T style={{fontSize: 13, lineHeight: 21, color: '#CBD5E1'}}>Your incoming orders, preparation and loading queue in one place.</T>
+      <T style={{fontSize: 13, lineHeight: 21, color: '#D1D5DB'}}>Your incoming orders, preparation and loading queue in one place.</T>
     </Card>
     <Card style={{padding: 22, gap: 12, backgroundColor: C.lavender, borderColor: C.lavender}}>
       <T style={{fontFamily: 'DMSansBold', fontSize: 13}}>Staff token</T>

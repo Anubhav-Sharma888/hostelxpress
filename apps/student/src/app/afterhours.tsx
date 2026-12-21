@@ -57,39 +57,39 @@ export default function AfterHours() {
       description="Good food. Late essentials. A little closer to your door." />
     {error && <ErrorNotice message={error} retry={reload} />}
     {schedule && <Card style={{padding: 24, gap: 18, backgroundColor: C.dark, borderColor: C.dark, overflow: 'hidden'}}>
-      <View style={{position: 'absolute', width: 220, height: 220, borderRadius: 110, right: -100, top: -110, backgroundColor: '#84CC1618'}} />
+      <View style={{position: 'absolute', width: 220, height: 220, borderRadius: 110, right: -100, top: -110, backgroundColor: '#E8501A1A'}} />
       <View style={{flexDirection: 'row', gap: 14, alignItems: 'center'}}>
-        <View style={{width: 52, height: 52, borderRadius: 16, backgroundColor: '#DDD9FF', alignItems: 'center', justifyContent: 'center'}}>
-          <Icon name="moon-outline" size={28} color={C.ink} />
+        <View style={{width: 52, height: 52, borderRadius: 16, backgroundColor: '#1E2126', alignItems: 'center', justifyContent: 'center'}}>
+          <Icon name="moon-outline" size={28} color={C.orange} />
         </View>
         <View style={{flex: 1, gap: 5}}>
-          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.8, color: '#D8D4FF'}}>THE AFTER HOURS WINDOW</T>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.8, color: '#9CA3AF'}}>THE AFTER HOURS WINDOW</T>
           <Heading style={{fontSize: 24, lineHeight: 32, color: '#FFFFFF'}}>
             {schedule.open ? 'Your night. Delivered.' : "We'll catch you tonight."}
           </Heading>
         </View>
       </View>
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 10}}>
-        <View style={{paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: schedule.open ? '#84CC1629' : '#FFFFFF18', flexDirection: 'row', gap: 6, alignItems: 'center'}}>
-          <Icon name={schedule.open ? 'checkmark-circle-outline' : 'time-outline'} size={16} color={schedule.open ? '#BEF264' : '#E2E8F0'} />
-          <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: schedule.open ? '#BEF264' : '#E2E8F0'}}>
+        <View style={{paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: schedule.open ? '#15803D33' : '#FFFFFF18', flexDirection: 'row', gap: 6, alignItems: 'center'}}>
+          <Icon name={schedule.open ? 'checkmark-circle-outline' : 'time-outline'} size={16} color={schedule.open ? '#4ADE80' : '#E2E8F0'} />
+          <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: schedule.open ? '#4ADE80' : '#E2E8F0'}}>
             {schedule.open ? 'After Hours window is open' : 'After Hours window is closed'}
           </T>
         </View>
-        <T style={{fontSize: 12, color: '#D8D4FF', alignSelf: 'center'}}>
+        <T style={{fontSize: 12, color: '#9CA3AF', alignSelf: 'center'}}>
           {schedule.start_local.slice(0, 5)}–{schedule.end_local.slice(0, 5)} · {schedule.timezone}
         </T>
       </View>
-      <T style={{fontSize: 13, lineHeight: 21, color: '#CBD5E1'}}>
+      <T style={{fontSize: 13, lineHeight: 21, color: '#D1D5DB'}}>
         Campus kitchens and tuck-shop essentials, delivered in reserved rover compartments. Availability follows each merchant’s departure window.
       </T>
       <View style={{flexDirection: 'row', gap: 12}}>
         {[{label: 'TUCK SHOP DELIVERY',fee: schedule.tuck_fee_paise,icon: 'basket-outline' as const},
           {label: 'HOT FOOD DELIVERY',fee: schedule.hot_food_fee_paise,icon: 'flame-outline' as const}].map(item =>
           <View key={item.label} style={{flex: 1, backgroundColor: '#FFFFFF0D', borderRadius: 12, padding: 14, gap: 7}}>
-            <Icon name={item.icon} color="#BEF264" size={20} />
+            <Icon name={item.icon} color="#4ADE80" size={20} />
             <T style={{fontFamily: 'ManropeBold', fontSize: 27, lineHeight: 35, color: '#FFFFFF'}}>{formatAmount(item.fee)}</T>
-            <T style={{fontSize: 9, letterSpacing: 1, color: '#D8D4FF'}}>{item.label}</T>
+            <T style={{fontSize: 9, letterSpacing: 1, color: '#9CA3AF'}}>{item.label}</T>
           </View>)}
       </View>
     </Card>}
@@ -100,7 +100,7 @@ export default function AfterHours() {
     </View>
     <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12}}>
       <View style={{flex: 1}}><Heading style={{fontSize: 24, lineHeight: 32}}>Find your next favourite.</Heading><T style={{fontSize: 12, color: C.muted, marginTop: 4}}>Campus merchants and their next departures</T></View>
-      <Icon name="restaurant-outline" color={C.ink} size={25} />
+      <Icon name="restaurant-outline" color={C.orange} size={25} />
     </View>
     <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 18}}>
       {merchants.map(merchant => {

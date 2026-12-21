@@ -39,3 +39,6 @@
 - \pps/student/assets/rover-studio/rover-daylight.png\ — Integrated into \pps/student/src/app/index.tsx\ Home hero.
 - \pps/student/assets/rover-studio/rover-open-parcel.png\ — Open pneumatic cargo hatch with parcel for Arrival / Pay & Unlock.
 - \pps/student/assets/rover-studio/campus-map-daylight.png\ — Daylight 3D campus route map for Live Tracking & Booking.
+
+## Implementation Alignment
+- Student app screens updated to **v2 Studio Editorial** (`#F7F7F5` alabaster, `#FFFFFF` elevated cards, `#111315` matte carbon actions, `#E8501A` terracotta accent, `#131518` Pay & Unlock vault) while preserving the factual **₹10** Gate 2 campus tariff and all OTP1/OTP2 + Razorpay safety invariants.

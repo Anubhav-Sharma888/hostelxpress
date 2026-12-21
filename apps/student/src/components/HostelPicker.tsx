@@ -11,18 +11,23 @@ export function HostelPicker({hostel, setHostel, note, label = 'Your hostel'}: {
     <Label>{label}</Label>
     {(['Boys', 'Girls'] as const).map(group => <View key={group} style={{gap: 8}}>
       <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.muted}}>{group} hostels</T>
-      <View style={{gap: 8}}>
-        {HOSTELS.filter(item => item.residents === group).map(item => <Pressable
-          key={item.id} accessibilityRole="radio" accessibilityState={{checked: hostel === item.id}}
-          aria-checked={hostel === item.id} accessibilityLabel={item.name + ', ' + group}
-          onPress={() => setHostel(item.id)}
-          style={{minHeight: 48, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 10,
-            borderWidth: 1, borderColor: hostel === item.id ? C.lime : C.line,
-            backgroundColor: hostel === item.id ? C.forest : C.white}}>
-          <T style={{fontFamily: 'DMSansBold', color: hostel === item.id ? C.white : C.ink}}>
-            {item.name}
-          </T>
-        </Pressable>)}
+      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+        {HOSTELS.filter(item => item.residents === group).map(item => {
+          const active = hostel === item.id;
+          return <Pressable
+            key={item.id} accessibilityRole="radio" accessibilityState={{checked: active}}
+            aria-checked={active} accessibilityLabel={item.name + ', ' + group}
+            onPress={() => setHostel(item.id)}
+            style={({pressed}) => ({
+              minHeight: 48, flexGrow: 1, minWidth: '46%', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14,
+              borderWidth: 1, borderColor: active ? C.ink : C.line,
+              backgroundColor: active ? C.ink : C.white, justifyContent: 'center', opacity: pressed ? 0.85 : 1,
+            })}>
+            <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: active ? C.white : C.ink}}>
+              {item.name}
+            </T>
+          </Pressable>;
+        })}
       </View>
     </View>)}
     <T style={{fontSize: 11, color: C.muted}}>

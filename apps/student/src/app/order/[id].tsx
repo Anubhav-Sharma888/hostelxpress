@@ -5,17 +5,12 @@ import QRCode from 'react-native-qrcode-svg';
 import {ApiError, Order, Payment, PickupOtp2, request} from '../../api';
 import {hostelName} from '../../campus';
 import {CampusMap} from '../../components/CampusMap';
-import {derivePickupState, FLOW, formatAmount, formatTime, freshRoverPosition, isStale, nextDemoAction, shortId, STATUS_COPY} from '../../model';
+import {COLORS as C, derivePickupState, FLOW, formatAmount, formatTime, freshRoverPosition, isStale, nextDemoAction, shortId, STATUS_COPY} from '../../model';
 import {useApp} from '../../state';
 import {useClock} from '../../hooks/useClock';
-import {Button, Card, ErrorNotice, Heading, Icon, Label, Loading, T} from '../../ui';
+import {Button, Card, common, ErrorNotice, Heading, Icon, Label, Loading, T} from '../../ui';
 
-const S = {
-  white: '#FFFFFF', ink: '#0B1C30', muted: '#565E74', orange: '#FF5E00',
-  dark: '#213145', pale: '#EFF4FF', blue: '#DCE9FF', teal: '#006A61',
-};
-const card = {padding: 16, borderRadius: 12, borderWidth: 0, gap: 14};
-const title = {fontSize: 20, lineHeight: 26, letterSpacing: -.3};
+const title = {fontSize: 20, lineHeight: 26, letterSpacing: -0.4};
 const pickupLabels = ['Pay Due', 'Verify', 'Assigned', 'Done'];
 
 export default function DeliveryDetail() {
@@ -44,8 +39,7 @@ function DeliveryContent() {
   const paymentOrderId = storedOrder?.id;
   const paymentOrderStatus = storedOrder?.status;
   const paymentPickupState = storedOrder?.pickup_state;
-  // Rehydrate a saved payment after screen reopen without creating another QR.
-  // The server returns 404 before first payment; that is an expected state.
+
   useEffect(() => {
     if (!paymentToken || !paymentOrderId ||
         !['Arrived', 'Paid'].includes(paymentOrderStatus || '')) return;
@@ -61,8 +55,6 @@ function DeliveryContent() {
     return () => { active = false; };
   }, [paymentToken, paymentOrderId, paymentOrderStatus]);
 
-  // Read-only recovery of an already issued pickup code; it never creates
-  // one and does not issue any compartment command.
   useEffect(() => {
     if (session?.mode !== 'real' || !paymentToken || !paymentOrderId ||
         paymentOrderStatus !== 'Paid' || paymentPickupState !== 'otp_required') return;
@@ -85,15 +77,15 @@ function DeliveryContent() {
     </View>;
   }
   if (session?.mode === 'real' && storedOrder.is_demo) {
-    return <Card style={{...card, gap: 10}}>
+    return <Card style={{gap: 12}}>
       <Label>{shortId(storedOrder.id)}</Label>
       <Heading style={title}>Test booking saved</Heading>
       <T>{storedOrder.parcel_label} · {hostelName(storedOrder.destination_hostel_block)}</T>
-      <T style={{color:S.muted}}>Your booking is stored in staging. It has no rover assignment and no charge.</T>
-      <Button variant="secondary" onPress={() => router.push({pathname:'/deliveries',params:{view:'active'}})}>Back to active orders</Button>
+      <T style={{color: C.muted}}>Your booking is stored in staging. It has no rover assignment and no charge.</T>
+      <Button variant="secondary" onPress={() => router.push({pathname: '/deliveries', params: {view: 'active'}})}>Back to active orders</Button>
     </Card>;
   }
-  // Preview controls render local fixture states only. They never send commands or payments.
+
   const order: Order = qa && previewStage !== null ? {
     ...storedOrder,
     status: previewStage === 0 ? 'Arrived' : previewStage === 3 ? 'Completed' : 'Paid',
@@ -123,6 +115,7 @@ function DeliveryContent() {
   const stageNames = ['Parcel verified & loaded', 'Compartment sealed', 'Rover dispatched across campus', 'Hostel arrival & locker unlock'];
   const stageStatuses = ['Loaded', 'Loaded', 'Transit', 'Arrived'];
   const progress = Math.max(0, FLOW.indexOf(order.status));
+
   const advanceDemo = async () => {
     if (!demo || !next || busy) return;
     setBusy(true);
@@ -171,12 +164,13 @@ function DeliveryContent() {
     finally { setBusy(false); }
   };
   const help = () => router.push('/help');
+
   const previewControls = qa && <View style={{gap: 8}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Toggle offline sample states"
       accessibilityState={{expanded: showPreviewControls}} onPress={() => setShowPreviewControls(value => !value)}
-      style={{minHeight: 48, paddingHorizontal: 12, borderRadius: 10, backgroundColor: S.pale, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
-      <T style={{fontSize: 11, color: S.muted}}>QA Preview · Offline sample</T>
-      <Icon name={showPreviewControls ? 'chevron-up' : 'chevron-down'} size={18} color={S.muted}/>
+      style={{minHeight: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: C.stone, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+      <T style={{fontSize: 12, fontFamily: 'DMSansBold', color: C.ink}}>QA Preview · Offline sample states</T>
+      <Icon name={showPreviewControls ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted}/>
     </Pressable>
     {showPreviewControls && <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
       <Button small variant="secondary" onPress={() => {setPreviewStage(null); setShowPreviewControls(false);}}>Tracking sample</Button>
@@ -191,224 +185,228 @@ function DeliveryContent() {
     {qa && !handover && <Button variant="secondary" icon="wallet-outline"
       onPress={() => setPreviewStage(0)} testID="qa-payment-preview">Preview payment screen</Button>}
     {handover ? <>
-      <View style={{backgroundColor: S.pale, borderRadius: 12, padding: 5, flexDirection: 'row', gap: 4}}>
-        {pickupLabels.map((label, index) => <View key={label} style={{flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 3,
-          borderRadius: 8, backgroundColor: pickupStage === index ? S.orange : S.pale}}>
-          <T style={{textAlign: 'center', fontFamily: 'DMSansBold', fontSize: 12, color: pickupStage === index ? S.white : S.muted}}>{index + 1}. {label}</T>
-          <T style={{textAlign: 'center', fontSize: 9, lineHeight: 14, color: pickupStage === index ? S.white : S.muted}}>
-            {['Payment', 'Waiting unlock', 'Bay assigned', 'Lid closed'][index]}
-          </T>
-        </View>)}
-      </View>
-      <Card style={{...card, backgroundColor: S.pale}}>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
-          <View style={{width: 40, height: 40, backgroundColor: S.blue, borderRadius: 20, alignItems: 'center', justifyContent: 'center'}}>
-            <Icon name="hardware-chip-outline" color="#A63B00" />
+      <Card style={{padding: 0, overflow: 'hidden'}}>
+        <View style={{height: 204, backgroundColor: C.stone, overflow: 'hidden'}}>
+          <Image source={require('../../../assets/rover-studio/rover-open-parcel.png')} style={{width: '100%', height: '100%'}} resizeMode="cover" accessibilityLabel="Open HostelXpress rover cargo compartment"/>
+          <View style={{position: 'absolute', top: 12, left: 14, backgroundColor: '#FFFFFFEE', paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6}}>
+            <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: pickupStage === 0 ? C.orange : C.teal}} />
+            <T style={{fontFamily: 'DMSansBold', fontSize: 11, color: C.ink}}>{status}</T>
           </View>
-          <View style={{flex: 1, minWidth: 0}}>
-            <T style={{fontFamily: 'DMSansBold', fontSize: 14}}>{qa ? 'QA sample rover' : order.bot ? 'Rover Bot ' + shortId(order.bot.id) : 'Campus rover'}</T>
-            <T style={{fontSize: 12, color: S.muted}}>{destination} entrance</T>
+          <View style={{position: 'absolute', top: 12, right: 14, backgroundColor: '#131518E6', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999}}>
+            <T style={{fontFamily: 'DMSansBold', fontSize: 10, color: C.white}}>{shortId(order.id)}</T>
           </View>
-          <View style={{maxWidth: '32%'}}><Label>Order ref</Label><T style={{fontFamily: 'DMSansBold', fontSize: 12}}>{shortId(order.id)}</T></View>
+        </View>
+        <View style={{padding: 16, gap: 12}}>
+          <View style={common.between}>
+            <View style={{flex: 1, minWidth: 0}}>
+              <T style={{fontFamily: 'DMSansBold', fontSize: 15}}>{qa ? 'QA sample rover' : order.bot ? 'Rover Bot ' + shortId(order.bot.id) : 'Campus rover'}</T>
+              <T style={{fontSize: 12, color: C.muted}}>{destination} entrance</T>
+            </View>
+            {order.compartment_id && <View style={{backgroundColor: C.pale, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999}}>
+              <T style={{fontFamily: 'DMSansBold', fontSize: 11}}>Bay {order.compartment_id}</T>
+            </View>}
+          </View>
+          <View style={{backgroundColor: C.pale, borderRadius: 14, padding: 4, flexDirection: 'row', gap: 4}}>
+            {pickupLabels.map((label, index) => {
+              const activeStep = pickupStage === index;
+              return <View key={label} style={{flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 3, borderRadius: 10, backgroundColor: activeStep ? C.ink : 'transparent'}}>
+                <T style={{textAlign: 'center', fontFamily: 'DMSansBold', fontSize: 11, color: activeStep ? C.white : C.muted}}>{index + 1}. {label}</T>
+                <T style={{textAlign: 'center', fontSize: 9, lineHeight: 13, color: activeStep ? '#D1D5DB' : C.muted}}>
+                  {['Payment', 'Verify', 'Bay open', 'Closed'][index]}
+                </T>
+              </View>;
+            })}
+          </View>
         </View>
       </Card>
-      <View style={{backgroundColor: S.white, padding: 10, borderRadius: 24, flexDirection: 'row', gap: 8, alignItems: 'center'}}>
-        <Icon name={pickupStage === 3 ? 'checkmark-circle' : 'ellipse'} size={14} color={pickupStage === 0 ? '#BA1A1A' : S.teal} />
-        <T style={{fontFamily: 'DMSansBold', fontSize: 13, flex: 1}}>{status}</T>
-      </View>
 
-      {order.status === 'Arrived' && <Card style={card}>
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12}}>
-          <View style={{flex: 1}}><Label>Last-mile autonomous transit</Label><Heading style={title}>Delivery Fee Settlement</Heading></View>
-          <View><Heading style={{fontSize: 28, lineHeight: 36, color: '#A63B00'}}>{formatAmount(order.amount)}</Heading><T style={{fontSize: 10, color: S.muted}}>INR · Delivery fee</T></View>
+      {order.status === 'Arrived' && <Card style={{backgroundColor: C.dark, borderColor: '#26292E', gap: 16}}>
+        <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12}}>
+          <View style={{flex: 1}}><Label style={{color: '#9CA3AF'}}>Pay &amp; unlock</Label><Heading style={{...title, color: C.white}}>Delivery Fee Settlement</Heading></View>
+          <View style={{alignItems: 'flex-end'}}><Heading style={{fontSize: 28, lineHeight: 34, color: C.white}}>{formatAmount(order.amount)}</Heading><T style={{fontSize: 10, color: '#9CA3AF'}}>INR · Delivery fee</T></View>
         </View>
-        <View style={{padding: 14, backgroundColor: S.blue, borderRadius: 10, flexDirection: 'row', gap: 10, alignItems: 'center'}}>
-          <Icon name="wallet-outline" color="#A63B00" />
-          <View style={{flex: 1}}><T style={{fontFamily: 'DMSansBold'}}>UPI QR</T><T style={{fontSize: 12, color: S.muted}}>{qa ? 'Offline sample' : 'Scan with a UPI app on another device'}</T></View>
-          <Icon name="checkmark-circle-outline" color={S.teal} />
+        <View style={{padding: 14, backgroundColor: '#1C1F24', borderRadius: 16, flexDirection: 'row', gap: 12, alignItems: 'center'}}>
+          <Icon name="wallet-outline" color={C.orange} />
+          <View style={{flex: 1}}><T style={{fontFamily: 'DMSansBold', color: C.white}}>UPI QR</T><T style={{fontSize: 12, color: '#9CA3AF'}}>{qa ? 'Offline sample' : 'Scan with any UPI app on another device'}</T></View>
+          <Icon name="checkmark-circle" color="#4ADE80" />
         </View>
-        <View style={{padding: 14, flexDirection: 'row', gap: 10, alignItems: 'center', opacity: .55}}>
-          <Icon name="card-outline" color={S.muted} />
-          <View style={{flex: 1}}><T style={{fontFamily: 'DMSansBold'}}>Debit / Campus Card</T><T style={{fontSize: 12, color: S.muted}}>Not available in this release</T></View>
-        </View>
-        {payment && !alreadyPaid && !needsReview && <View style={{gap: 12, alignItems: 'center'}}>
-          <Label>{payment.provider === 'demo' ? 'Nonpayable demo QR' : 'Secure payment QR'}</Label>
-          <View style={{padding: 16, backgroundColor: S.white}}>
+        {payment && !alreadyPaid && !needsReview && <View style={{gap: 12, alignItems: 'center', backgroundColor: '#1C1F24', borderRadius: 18, padding: 18}}>
+          <Label style={{color: '#9CA3AF'}}>{payment.provider === 'demo' ? 'Nonpayable demo QR' : 'Secure payment QR'}</Label>
+          <View style={{padding: 14, backgroundColor: C.white, borderRadius: 16}}>
             {payment.provider === 'demo' && payment.qr_payload && !/^upi:/i.test(payment.qr_payload)
-              ? <QRCode value={payment.qr_payload} size={174} backgroundColor="#FFFFFF" color={S.ink} />
+              ? <QRCode value={payment.qr_payload} size={174} backgroundColor="#FFFFFF" color={C.ink} />
               : payment.qr_image_url && /^https:\/\//i.test(payment.qr_image_url)
                 ? <Image source={{uri: payment.qr_image_url}} accessibilityLabel="Payment QR supplied by the payment provider" style={{width: 174, height: 174}} />
-                : <Icon name="qr-code-outline" size={140} color={S.muted} />}
+                : <Icon name="qr-code-outline" size={140} color={C.muted} />}
           </View>
-          <T style={{fontSize: 12, lineHeight: 18, color: S.muted, textAlign: 'center'}}>
+          <T style={{fontSize: 12, lineHeight: 18, color: '#D1D5DB', textAlign: 'center'}}>
             {payment.provider === 'demo' ? 'This code is a demo reference. It cannot accept UPI payments.' : 'Wait for server verification after paying. Payment alone does not confirm the physical lid is open.'}
           </T>
-          {payment.expires_at && <T style={{fontSize: 12}}>{expired ? 'QR expired. A new QR requires verification; contact support. Do not pay this QR.' : 'Valid until ' + formatTime(payment.expires_at)}</T>}
+          {payment.expires_at && <T style={{fontSize: 12, color: '#9CA3AF'}}>{expired ? 'QR expired. Contact support. Do not pay this QR.' : 'Valid until ' + formatTime(payment.expires_at)}</T>}
         </View>}
-        <View style={{backgroundColor: '#FFDBCE', borderRadius: 10, padding: 14, gap: 6}}>
-          <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: '#7F2B00'}}>Automated Unlock</T>
-          <T style={{fontSize: 12, lineHeight: 19, color: '#7F2B00'}}>Payment and your HostelXpress pickup OTP (OTP 2) must BOTH be verified before the assigned inner lid can be authorized.</T>
+        <View style={{backgroundColor: '#1C1F24', borderRadius: 14, padding: 14, gap: 4}}>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: '#FDBA74'}}>Two-stage unlock safety</T>
+          <T style={{fontSize: 12, lineHeight: 18, color: '#9CA3AF'}}>Payment and your HostelXpress pickup OTP (OTP 2) must BOTH be verified before your assigned inner lid can be authorized.</T>
         </View>
-        {expired && <T accessibilityRole="alert" style={{fontSize: 13, color: '#BA1A1A'}}>
-          This QR has expired. Do not pay it. Contact support so the earlier payment attempt can be reconciled safely.
-        </T>}
-        {refunded && <T accessibilityRole="alert" style={{fontSize: 13, color: '#BA1A1A'}}>
-          This payment was refunded. Do not pay again until HostelXpress support reviews your order.
-        </T>}
-        {paymentFailed && <T accessibilityRole="alert" style={{fontSize: 13, color: '#BA1A1A'}}>
-          The payment attempt failed. Ask support to review the booking before paying again.
-        </T>}
-        {reconciling && <T accessibilityRole="alert" style={{fontSize: 13, color: '#BA1A1A'}}>
-          The provider has not confirmed whether a payment QR was created. Do not retry a charge; contact support.
-        </T>}
-        {alreadyPaid && <T accessibilityRole="alert" style={{fontSize: 13, color: S.teal}}>
-          Payment is verified. Waiting for the order and rover state to update. Do not pay again.
-        </T>}
-        <Button onPress={needsReview ? help : () => void preparePayment()} loading={busy}
-          disabled={qa || alreadyPaid} icon={needsReview ? 'headset-outline' : 'flash-outline'} testID="payment-create"
+        {expired && <T accessibilityRole="alert" style={{fontSize: 13, color: '#FCA5A5'}}>This QR has expired. Do not pay it. Contact support so the earlier payment attempt can be reconciled safely.</T>}
+        {refunded && <T accessibilityRole="alert" style={{fontSize: 13, color: '#FCA5A5'}}>This payment was refunded. Do not pay again until HostelXpress support reviews your order.</T>}
+        {paymentFailed && <T accessibilityRole="alert" style={{fontSize: 13, color: '#FCA5A5'}}>The payment attempt failed. Ask support to review the booking before paying again.</T>}
+        {reconciling && <T accessibilityRole="alert" style={{fontSize: 13, color: '#FCA5A5'}}>The provider has not confirmed whether a payment QR was created. Do not retry a charge; contact support.</T>}
+        {alreadyPaid && <T accessibilityRole="alert" style={{fontSize: 13, color: '#4ADE80'}}>Payment is verified. Waiting for the order and rover state to update. Do not pay again.</T>}
+        <Button variant="orange" onPress={needsReview ? help : () => void preparePayment()} loading={busy}
+          disabled={qa || alreadyPaid} icon={needsReview ? 'headset-outline' : 'qr-code-outline'} testID="payment-create"
           accessibilityLabel={needsReview ? 'Contact HostelXpress support' : alreadyPaid ? 'Payment already verified' : 'Show UPI payment QR'}>
           {refunded ? 'Refunded · Contact Support' : paymentFailed ? 'Failed · Contact Support'
             : reconciling ? 'QR status unclear · Contact Support'
             : expired ? 'QR expired · Contact Support'
             : alreadyPaid ? 'Payment verified' : 'Show ' + formatAmount(order.amount) + ' UPI QR'}
         </Button>
-        {qa && <T style={{fontSize: 12, color: S.muted}}>Offline sample · Payments require the connected backend.</T>}
+        {qa && <T style={{fontSize: 11, color: '#9CA3AF', textAlign: 'center'}}>Offline sample · Payments require the connected backend.</T>}
       </Card>}
 
-      {order.status === 'Paid' && <Card style={{...card, backgroundColor: unlocked ? '#D3F3ED' : S.dark, alignItems: 'center', paddingVertical: 30}}>
-        <View style={{height: 68, width: 68, borderRadius: 34, backgroundColor: unlocked ? '#2DA498' : S.orange, alignItems: 'center', justifyContent: 'center'}}>
-          <Icon name={unlocked ? 'lock-open-outline' : 'time-outline'} size={34} color="#FFFFFF" />
+      {order.status === 'Paid' && <Card style={{backgroundColor: C.dark, borderColor: '#26292E', alignItems: 'center', paddingVertical: 28, gap: 14}}>
+        <View style={{height: 64, width: 64, borderRadius: 32, backgroundColor: unlocked ? C.teal : C.orange, alignItems: 'center', justifyContent: 'center'}}>
+          <Icon name={unlocked ? 'lock-open-outline' : 'time-outline'} size={30} color={C.white} />
         </View>
-        <Heading style={{...title, textAlign: 'center', color: unlocked ? S.teal : S.white}}>{unlocked ? 'Ready to Collect · Bay ' + order.compartment_id : pickupState === 'otp_required' ? 'Payment Confirmed · Pickup OTP Required' : pickupState === 'unlock_pending' ? 'Pickup Verified · Waiting for Unlock' : pickupState === 'reconciliation_required' ? 'Pickup Needs Support' : 'Payment Confirmed · Checking Pickup Status'}</Heading>
-        <T style={{fontSize: 13, lineHeight: 21, textAlign: 'center', color: unlocked ? S.teal : '#DAE2FD'}}>
+        <Heading style={{...title, textAlign: 'center', color: C.white}}>
+          {unlocked ? 'Ready to Collect · Bay ' + order.compartment_id : pickupState === 'otp_required' ? 'Payment Confirmed · Pickup OTP Required' : pickupState === 'unlock_pending' ? 'Pickup Verified · Waiting for Unlock' : pickupState === 'reconciliation_required' ? 'Pickup Needs Support' : 'Payment Confirmed · Checking Pickup Status'}
+        </Heading>
+        <T style={{fontSize: 13, lineHeight: 20, textAlign: 'center', color: '#D1D5DB'}}>
           {unlocked ? 'Take your parcel and close the lid firmly. Wait for the rover to confirm closure.' : pickupState === 'otp_required' ? 'Generate OTP 2 below, then enter it on the rover display. Payment alone cannot open the compartment.' : pickupState === 'unlock_pending' ? 'Your pickup was verified. Wait for confirmation that your assigned bay is open.' : pickupState === 'reconciliation_required' ? 'Your pickup needs operator review. Contact support before trying again.' : 'Waiting for a fresh pickup status for your assigned bay. Keep the compartment closed and contact support if this continues.'}
         </T>
         <Button variant="secondary" icon="headset-outline" onPress={help}>Get Help</Button>
       </Card>}
 
-      {order.status === 'Paid' && pickupState === 'otp_required' && <Card style={{...card, backgroundColor: S.pale}}>
-        <Heading style={{fontSize: 18}}>HostelXpress pickup OTP · OTP 2</Heading>
-        <T style={{fontSize: 12, lineHeight: 19}}>Enter this code on your assigned rover screen. Only a signed rover request and a verified ₹10 payment can authorize the correct compartment.</T>
+      {order.status === 'Paid' && pickupState === 'otp_required' && <Card style={{backgroundColor: C.dark, borderColor: '#26292E', gap: 14}}>
+        <Label style={{color: '#9CA3AF'}}>Student pickup vault</Label>
+        <Heading style={{fontSize: 19, lineHeight: 25, color: C.white}}>HostelXpress pickup OTP · OTP 2</Heading>
+        <T style={{fontSize: 12, lineHeight: 19, color: '#9CA3AF'}}>Enter this code on your assigned rover screen. Only a signed rover request and a verified ₹10 payment can authorize the correct compartment.</T>
         {session?.mode === 'real' && pickupOtp && Date.parse(pickupOtp.expires_at) > now &&
-          <View style={{alignItems: 'center', padding: 14, gap: 6}}>
-            <Heading style={{fontSize: 34, letterSpacing: 8}}>{pickupOtp.code}</Heading>
-            <T style={{fontSize: 12}}>Bay {pickupOtp.compartment} · Valid until {formatTime(pickupOtp.expires_at)}</T>
+          <View style={{alignItems: 'center', padding: 16, borderRadius: 16, backgroundColor: '#1C1F24', gap: 6}}>
+            <Heading style={{fontSize: 34, lineHeight: 42, letterSpacing: 8, color: C.white}}>{pickupOtp.code}</Heading>
+            <T style={{fontSize: 12, color: '#9CA3AF'}}>Bay {pickupOtp.compartment} · Valid until {formatTime(pickupOtp.expires_at)}</T>
           </View>}
         {session?.mode === 'real' && pickupOtp && Date.parse(pickupOtp.expires_at) <= now &&
-          <T accessibilityRole="alert" style={{color: '#BA1A1A'}}>Pickup code expired. Contact support for reconciliation.</T>}
+          <T accessibilityRole="alert" style={{color: '#FCA5A5'}}>Pickup code expired. Contact support for reconciliation.</T>}
         {session?.mode === 'real' && !pickupOtp &&
-          <Button onPress={() => void createPickupOtp()} loading={otpBusy} icon="shield-checkmark-outline"
+          <Button variant="orange" onPress={() => void createPickupOtp()} loading={otpBusy} icon="shield-checkmark-outline"
             testID="pickup-otp2-create">Generate pickup OTP 2</Button>}
-        {qa && <T style={{fontSize: 12}}>QA preview only · No real pickup code will be issued.</T>}
-        {session?.mode === 'demo' && <T style={{fontSize: 12}}>This feature requires real authenticated delivery and captured payment.</T>}
+        {qa && <T style={{fontSize: 12, color: '#9CA3AF'}}>QA preview only · No real pickup code will be issued.</T>}
+        {session?.mode === 'demo' && <T style={{fontSize: 12, color: '#9CA3AF'}}>This feature requires real authenticated delivery and captured payment.</T>}
       </Card>}
 
-      <Card style={card}>
-        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10}}>
-          <Icon name="file-tray-stacked-outline" size={21} />
-          <T style={{fontFamily: 'DMSansBold', flex: 1, fontSize: 13}}>ROVER BAY MATRIX</T>
-          <T style={{fontSize: 10, color: S.muted}}>Assigned bay only</T>
+      <Card style={{gap: 12}}>
+        <View style={common.between}>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 13}}>Rover Bay Status</T>
+          <T style={{fontSize: 11, color: C.muted}}>Assigned bay only</T>
         </View>
-        {[1, 2, 3].map(bay => <View key={bay} style={{padding: 12, backgroundColor: unlocked && bay === order.compartment_id ? '#D3F3ED' : S.pale,
-          borderRadius: 9, flexDirection: 'row', alignItems: 'center', gap: 10}}>
-          <Icon name={unlocked && bay === order.compartment_id ? 'lock-open-outline' : 'lock-closed-outline'} size={18} color={S.muted} />
-          <T style={{fontSize: 12, fontFamily: 'DMSansBold', flex: 1}}>BAY {bay} ({['TOP', 'CENTER', 'BOTTOM'][bay - 1]})</T>
-          <T style={{fontSize: 10, color: S.muted}}>{bay !== order.compartment_id ? 'Private bay' : unlocked ? 'Ready to collect' : pickupStage === 3 ? 'Closure confirmed' : 'Pending release'}</T>
-        </View>)}
+        {[1, 2, 3].map(bay => {
+          const isOpenBay = unlocked && bay === order.compartment_id;
+          return <View key={bay} style={{padding: 13, backgroundColor: isOpenBay ? C.mint : C.pale, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 10}}>
+            <Icon name={isOpenBay ? 'lock-open-outline' : 'lock-closed-outline'} size={18} color={isOpenBay ? C.teal : C.muted} />
+            <T style={{fontSize: 13, fontFamily: 'DMSansBold', flex: 1}}>Bay {bay} ({['Top', 'Center', 'Bottom'][bay - 1]})</T>
+            <T style={{fontSize: 11, color: isOpenBay ? C.teal : C.muted}}>{bay !== order.compartment_id ? 'Private bay' : unlocked ? 'Ready to collect' : pickupStage === 3 ? 'Closure confirmed' : 'Pending release'}</T>
+          </View>;
+        })}
       </Card>
-      {order.status === 'Completed' && <Card style={{...card, alignItems: 'center', paddingVertical: 28}}>
-        <Icon name="checkmark-circle" size={66} color={S.teal} />
+
+      {order.status === 'Completed' && <Card style={{alignItems: 'center', paddingVertical: 28, gap: 12}}>
+        <Icon name="checkmark-circle" size={58} color={C.teal} />
         <Heading style={{...title, textAlign: 'center'}}>Delivery Complete · Compartment Latched</Heading>
-        <T style={{fontSize: 13, color: S.muted}}>Parcel collected and physical closure confirmed.</T>
-        <Button onPress={() => router.push('/')} icon="home-outline">Return to Home Dashboard</Button>
-        <Button onPress={() => router.push('/history')} variant="secondary">View delivery history</Button>
+        <T style={{fontSize: 13, color: C.muted, textAlign: 'center'}}>Parcel collected and physical closure confirmed.</T>
+        <View style={{width: '100%', gap: 10, marginTop: 4}}>
+          <Button onPress={() => router.push('/')} icon="home-outline">Return to Home Dashboard</Button>
+          <Button onPress={() => router.push('/history')} variant="secondary">View delivery history</Button>
+        </View>
       </Card>}
+
       <Pressable accessibilityRole="link" accessibilityLabel="Get delivery help" onPress={help}
-        style={{minHeight: 48, backgroundColor: S.blue, padding: 14, borderRadius: 12, flexDirection: 'row', gap: 8, alignItems: 'center'}}>
-        <Icon name="headset-outline" /><T style={{flex: 1, fontFamily: 'DMSansBold'}}>Get help with {shortId(order.id)}</T>
+        style={{minHeight: 50, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, paddingHorizontal: 16, borderRadius: 16, flexDirection: 'row', gap: 10, alignItems: 'center'}}>
+        <Icon name="headset-outline" color={C.ink} size={19} /><T style={{flex: 1, fontFamily: 'DMSansBold', fontSize: 13}}>Get help with {shortId(order.id)}</T>
+        <Icon name="chevron-forward-outline" color={C.muted} size={16} />
       </Pressable>
     </> : <>
-      {order.status === 'Pending' && order.bot && <Card style={card}>
-        <Heading style={{fontSize: 17}}>Courier OTP · OTP 1</Heading>
-        <T style={{fontSize: 12, lineHeight: 19}}>If Amazon, Flipkart or your delivery company sends a code, enter it here. HostelXpress forwards it once to the assigned rover display for the delivery person. OTP 1 does not open a compartment.</T>
+      {order.status === 'Pending' && order.bot && <Card style={{gap: 12}}>
+        <Heading style={{fontSize: 17, lineHeight: 23}}>Courier OTP · OTP 1</Heading>
+        <T style={{fontSize: 12, lineHeight: 19, color: C.muted}}>If Amazon, Flipkart or your delivery company sends a code, enter it here. HostelXpress forwards it once to the assigned rover display for the delivery person. OTP 1 does not open a compartment.</T>
         {session?.mode === 'real' && <>
           <TextInput accessibilityLabel="Delivery-company OTP 1" value={courierCode} onChangeText={setCourierCode}
-            placeholder="4–8 digit courier OTP" keyboardType="number-pad" secureTextEntry
-            maxLength={8} autoComplete="off" style={{backgroundColor: S.pale, borderRadius: 9,
-            padding: 14, minHeight: 48, fontSize: 16, color: S.ink}}/>
+            placeholder="4–8 digit courier OTP" placeholderTextColor={C.muted} keyboardType="number-pad" secureTextEntry
+            maxLength={8} autoComplete="off" style={[common.input, {backgroundColor: C.white, fontSize: 16}]}/>
           <Button onPress={() => void sendCourierCode()} disabled={otpBusy || !/^[0-9]{4,8}$/.test(courierCode)}
             loading={otpBusy} icon="send-outline" testID="courier-otp1-send">Send OTP 1 to rover display</Button>
-          {courierQueued && <T accessibilityRole="alert" style={{fontSize: 12, color: S.teal}}>
+          {courierQueued && <T accessibilityRole="alert" style={{fontSize: 12, color: C.teal}}>
             Code queued for one-time rover display. This does not confirm courier verification or authorize a lid.
           </T>}
         </>}
-        {qa && <T style={{fontSize: 12}}>Offline preview · No courier code is transmitted.</T>}
-        {demo && <T style={{fontSize: 12}}>Courier relay requires a real assigned delivery.</T>}
+        {qa && <T style={{fontSize: 12, color: C.muted}}>Offline preview · No courier code is transmitted.</T>}
+        {demo && <T style={{fontSize: 12, color: C.muted}}>Courier relay requires a real assigned delivery.</T>}
       </Card>}
-      <Card style={{...card, backgroundColor: S.dark, padding: 16, gap: 10}}>
-        <View style={{backgroundColor: S.orange, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 3, alignSelf: 'flex-start'}}>
-          <T style={{fontSize: 10, fontFamily: 'DMSansBold', color: S.white}}>{qa ? 'QA SAMPLE DELIVERY' : order.status === 'Transit' ? 'LIVE EN ROUTE' : status.toUpperCase()}</T>
+
+      <Card style={{backgroundColor: C.dark, borderColor: '#26292E', gap: 10}}>
+        <View style={{backgroundColor: C.orange, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start'}}>
+          <T style={{fontSize: 10, fontFamily: 'DMSansBold', color: C.white}}>{qa ? 'QA SAMPLE DELIVERY' : order.status === 'Transit' ? 'LIVE EN ROUTE' : status.toUpperCase()}</T>
         </View>
-        <Heading style={{fontSize: 26, lineHeight: 33, color: '#EAF1FF', letterSpacing: -.6}}>
-          {order.status === 'Transit' ? 'ROVER EN ROUTE TO ' + destination.toUpperCase() : STATUS_COPY[order.status].title}
+        <Heading style={{fontSize: 24, lineHeight: 30, color: C.white, letterSpacing: -0.6}}>
+          {order.status === 'Transit' ? 'Arriving at ' + destination : STATUS_COPY[order.status].title}
         </Heading>
-        <T style={{fontSize: 13, lineHeight: 20, color: '#DAE2FD'}}>→ Next: Meet rover at Hostel Porch upon arrival</T>
+        <T style={{fontSize: 13, lineHeight: 19, color: '#D1D5DB'}}>Meet rover at {destination} porch on arrival.</T>
         {!qa && ['Pending', 'Loaded', 'Transit'].includes(order.status) &&
-          <T style={{fontSize: 12, color: '#DAE2FD'}}>Payment opens when the rover arrives.</T>}
+          <T style={{fontSize: 12, color: '#9CA3AF'}}>Payment opens when the rover arrives.</T>}
       </Card>
-      <Card style={card}>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}><Icon name="git-branch-outline" color="#A63B00" /><Heading style={title}>Campus route overview</Heading></View>
+
+      <Card style={{gap: 12}}>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}><Icon name="map-outline" color={C.ink} size={19} /><Heading style={title}>Campus route overview</Heading></View>
         <CampusMap status={order.status} hostel={order.destination_hostel_block}
           rover={order.bot && !stale ? 'ROVER ' + shortId(order.bot.id) : undefined} />
-        {session?.mode === 'real' && <T style={{fontSize: 12, color: S.muted}}>
+        {session?.mode === 'real' && <T style={{fontSize: 12, color: C.muted}}>
           {roverPosition
             ? 'Latest rover GPS fix ' + roverPosition.lat.toFixed(6) + ', ' + roverPosition.lng.toFixed(6)
             : 'A fresh rover GPS fix is unavailable.'}
         </T>}
       </Card>
-      <Card style={card}>
-        <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'}}>
-          <Label>Estimated arrival</Label><T style={{fontSize: 11, color: S.muted}}>{stale ? 'Telemetry unavailable' : 'Telemetry received'}</T>
+
+      <Card style={{gap: 12}}>
+        <View style={common.between}>
+          <Label>Rover telemetry</Label>
+          <T style={{fontSize: 11, color: stale ? C.muted : C.teal, fontFamily: 'DMSansBold'}}>{stale ? 'Telemetry unavailable' : 'Telemetry fresh'}</T>
         </View>
-        <Heading style={{fontSize: 28, lineHeight: 36, color: '#A63B00'}}>ETA unavailable</Heading>
-        <T style={{fontSize: 12, color: S.muted}}>An arrival estimate will appear when supplied by the backend.</T>
-      </Card>
-      <Card style={{...card, backgroundColor: S.blue}}>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}><Icon name="hardware-chip-outline" color="#A63B00" /><Heading style={{fontSize: 17, lineHeight: 24}}>Rover Telemetry</Heading></View>
         <View style={{flexDirection: 'row', gap: 8}}>
-          {[{label: 'IDENTITY', value: order.bot ? shortId(order.bot.id) : 'Awaiting'},
+          {[{label: 'ROVER', value: order.bot ? shortId(order.bot.id) : 'Awaiting'},
             {label: 'BATTERY', value: order.bot?.battery_level != null ? order.bot.battery_level + '%' : 'Unknown'},
-            {label: 'SECURITY', value: order.compartment_id ? 'Bay ' + order.compartment_id : 'Unassigned'}].map(item =>
-              <View key={item.label} style={{flex: 1, minWidth: 0, alignItems: 'center', gap: 5, backgroundColor: S.white, borderRadius: 8, padding: 9}}>
-                <T style={{fontSize: 10, color: S.muted}}>{item.label}</T>
-                <T style={{fontSize: 16, lineHeight: 23, fontFamily: 'DMSansBold', textAlign: 'center'}}>{item.value}</T>
+            {label: 'BAY', value: order.compartment_id ? 'Bay ' + order.compartment_id : 'Pending'}].map(item =>
+              <View key={item.label} style={{flex: 1, minWidth: 0, alignItems: 'center', gap: 4, backgroundColor: C.pale, borderRadius: 14, padding: 12}}>
+                <T style={{fontSize: 10, color: C.muted}}>{item.label}</T>
+                <T style={{fontSize: 15, lineHeight: 21, fontFamily: 'DMSansBold', textAlign: 'center'}}>{item.value}</T>
               </View>)}
         </View>
-        <T style={{fontSize: 11, color: S.muted}}>{qa ? 'Sample data · Offline QA Preview' : 'Last received ' + formatTime(order.bot?.last_seen_at)}</T>
+        <T style={{fontSize: 11, color: C.muted}}>{qa ? 'Sample data · Offline QA Preview' : 'Last received ' + formatTime(order.bot?.last_seen_at)} · Arrival ETA will appear when supplied by the backend.</T>
       </Card>
-      <Card style={card}>
+
+      <Card style={{gap: 12}}>
         <Heading style={title}>Order Progress</Heading>
         {stageNames.map((name, index) => {
           const entry = order.timeline.find(event => event.status === stageStatuses[index]);
           const done = progress >= (index < 2 ? 1 : index);
-          return <View key={name} style={{flexDirection: 'row', gap: 12, minHeight: 62}}>
-            <View style={{width: 28, height: 28, borderRadius: 14, backgroundColor: done ? S.teal : S.blue, alignItems: 'center', justifyContent: 'center'}}>
-              <Icon name={done ? 'checkmark' : 'ellipse-outline'} size={17} color={done ? S.white : S.muted} />
+          return <View key={name} style={{flexDirection: 'row', gap: 12, minHeight: 54}}>
+            <View style={{width: 26, height: 26, borderRadius: 13, backgroundColor: done ? C.ink : C.pale, alignItems: 'center', justifyContent: 'center'}}>
+              <Icon name={done ? 'checkmark' : 'ellipse-outline'} size={15} color={done ? C.white : C.muted} />
             </View>
-            <View style={{flex: 1, minWidth: 0, gap: 4}}>
-              <T style={{fontFamily: 'DMSansBold', fontSize: 14, lineHeight: 21}}>{name}</T>
-              <T style={{fontSize: 12, color: S.muted}}>{entry ? formatTime(entry.at) : 'Upcoming'}</T>
+            <View style={{flex: 1, minWidth: 0, gap: 2}}>
+              <T style={{fontFamily: done ? 'DMSansBold' : 'DMSansMedium', fontSize: 14, color: done ? C.ink : C.muted}}>{name}</T>
+              <T style={{fontSize: 12, color: C.muted}}>{entry ? formatTime(entry.at) : 'Upcoming'}</T>
             </View>
           </View>;
         })}
       </Card>
-      <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap'}}>
-        <Button icon="headset-outline" variant="secondary" onPress={help}>Need Assistance</Button>
-        <Button icon="pause-circle-outline" variant="secondary" onPress={help}>Hold Bot · Get help</Button>
+
+      <View style={{flexDirection: 'row', gap: 10, flexWrap: 'wrap'}}>
+        <View style={{flex: 1, minWidth: 150}}><Button icon="headset-outline" variant="secondary" onPress={help}>Need Assistance</Button></View>
+        <View style={{flex: 1, minWidth: 150}}><Button icon="help-circle-outline" variant="secondary" onPress={help}>Order Help</Button></View>
       </View>
-      <T style={{fontSize: 11, color: S.muted}}>Remote hold is not available. Contact the operator for assistance.</T>
+      <T style={{fontSize: 11, color: C.muted}}>Remote hold is not available. Contact the campus operator for assistance.</T>
     </>}
-    {demo && next && <Card style={{...card, backgroundColor: S.pale}}>
+    {demo && next && <Card style={{backgroundColor: C.pale, gap: 10}}>
       <Label>Demo controls · Simulation only</Label>
       <Button variant="secondary" loading={busy} disabled={order.status === 'Arrived' && (!payment || expired)}
         onPress={() => void advanceDemo()} testID="demo-next-action">{next.label}</Button>

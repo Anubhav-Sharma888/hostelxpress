@@ -115,9 +115,9 @@ export default function TuckShop() {
     <Card style={{backgroundColor: C.dark, borderColor: C.dark, padding: 0, overflow: 'hidden'}}>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 18, padding: 20}}>
         <View style={{flex: 1, gap: 9}}>
-          <Label style={{color: '#D8D4FF'}}>YOUR CAMPUS COUNTER</Label>
+          <Label style={{color: '#9CA3AF'}}>YOUR CAMPUS COUNTER</Label>
           <Heading style={{fontSize: 25, lineHeight: 33, color: '#FFFFFF'}}>{merchant.kind === 'hot_food' ? 'Something warm.\nSomewhere close.' : 'Your late-night\nstudy essentials.'}</Heading>
-          <T style={{fontSize: 12, lineHeight: 19, color: '#CBD5E1'}}>Browse, get your quote, then confirm your order.</T>
+          <T style={{fontSize: 12, lineHeight: 19, color: '#D1D5DB'}}>Browse, get your quote, then confirm your order.</T>
         </View>
         <Image source={merchant.kind === 'hot_food' ? require('../../assets/stitch/wraps.jpg') : require('../../assets/stitch/essentials.jpg')}
           accessibilityLabel="Illustrative shop photo" style={{width: 94, height: 130, borderRadius: 16}} />
@@ -169,7 +169,7 @@ export default function TuckShop() {
           </View>
         </Card>)}
       </View>
-      <Card style={{padding: 18, gap: 14, backgroundColor: '#E1E8FD', borderColor: '#E1E8FD'}}>
+      <Card style={{padding: 18, gap: 14, backgroundColor: '#F3F2EE', borderColor: '#F3F2EE'}}>
         <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}><View style={{padding: 9, borderRadius: 10, backgroundColor: C.lavender}}><Icon name="receipt-outline" size={22}/></View><Heading style={{fontSize: 23, lineHeight: 31}}>Order Summary</Heading></View>
         {cartLines.length ? <>
           {(quoteValid ? quote!.items : cartLines.map(line => {
