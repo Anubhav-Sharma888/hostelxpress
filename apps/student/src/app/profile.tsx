@@ -168,7 +168,7 @@ export default function Profile() {
                   borderRadius: 14,
                   backgroundColor: C.peach,
                   borderWidth: 1,
-                  borderColor: '#FF551F55',
+                  borderColor: '#EA4E2455',
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -330,7 +330,7 @@ export default function Profile() {
                   borderRadius: 11,
                   backgroundColor: C.peach,
                   borderWidth: 1,
-                  borderColor: '#FF551F44',
+                  borderColor: '#EA4E2444',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}

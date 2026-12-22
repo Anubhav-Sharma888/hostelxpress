@@ -1,19 +1,72 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {router} from 'expo-router';
-import {Image, useWindowDimensions, View} from 'react-native';
+import {Image, StyleSheet, useWindowDimensions, View} from 'react-native';
+import Svg, {Defs, LinearGradient, Rect, Stop} from 'react-native-svg';
 import {SurfaceGradient} from '../components/SurfaceGradient';
 import {TelemetryOrb} from '../components/TelemetryOrb';
-import {COLORS as C, formatAmount} from '../model';
-import {COCKPIT} from '../motion';
+import {formatAmount} from '../model';
 import {getMerchants, PilotMerchant, PilotSchedule} from '../pilot';
 import {useApp} from '../state';
 import {hostelName} from '../campus';
-import {Button, Card, ErrorNotice, Heading, Icon, Label, Loading, Mono, PageTitle, Pill, T} from '../ui';
+import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label as CeramicLabel, Loading, Mono, PageTitle, Pill, T} from '../ui';
 
 const merchantPhotos = {
   hot_food: require('../../assets/stitch/wraps.jpg'),
   tuck_shop: require('../../assets/stitch/essentials.jpg'),
 };
+
+
+const DUSK_COCKPIT = {
+  obsidian: '#120D13',
+  canvas: '#120D13',
+  surface: '#1F1720',
+  surfaceRaised: '#2A202B',
+  raised: '#2A202B',
+  surfaceDeep: '#0D090E',
+  deep: '#0D090E',
+  hairline: '#3A2C34',
+  hairlineStrong: '#D8925C55',
+  ink: '#F7F3EE',
+  inkSoft: '#E2D8D1',
+  muted: '#B5A69E',
+  dim: '#7E706A',
+  orange: '#D8925C',
+  orangeSoft: '#F0B078',
+  emerald: '#34D399',
+  emeraldSoft: '#6EE7B7',
+  amber: '#F5B041',
+  amberSoft: '#FCD34D',
+  crimson: '#F87171',
+  crimsonSoft: '#FCA5A5',
+  hudBg: '#161017E0',
+  white: '#FFFFFF',
+} as const;
+
+const COCKPIT = DUSK_COCKPIT;
+
+function Label({children, style}: React.ComponentProps<typeof CeramicLabel>) {
+  return (
+    <CeramicLabel style={[{color: DUSK_COCKPIT.muted}, style]}>
+      {children}
+    </CeramicLabel>
+  );
+}
+
+function Heading({children, style}: React.ComponentProps<typeof CeramicHeading>) {
+  return (
+    <CeramicHeading style={[{color: DUSK_COCKPIT.ink}, style]}>
+      {children}
+    </CeramicHeading>
+  );
+}
+
+function Card({children, style}: React.ComponentProps<typeof CeramicCard>) {
+  return (
+    <CeramicCard style={[{backgroundColor: '#1F1720EB', borderColor: '#3A2C34'}, style]}>
+      {children}
+    </CeramicCard>
+  );
+}
 
 export default function AfterHours() {
   const {session} = useApp();
@@ -75,7 +128,7 @@ export default function AfterHours() {
             QA Preview · After Hours unavailable
           </T>
         </View>
-        <T style={{fontSize: 13, color: C.muted, lineHeight: 20}}>
+        <T style={{fontSize: 13, color: '#B5A69E', lineHeight: 20}}>
           Merchant windows and departures come from the backend, which the offline QA preview does not reach. Exit preview and sign in to browse live After Hours data.
         </T>
       </Card>
@@ -86,16 +139,40 @@ export default function AfterHours() {
   return (
     <View style={{gap: 20}}>
       <PageTitle
+        light
         eyebrow="AFTER HOURS · CAMPUS DELIVERY"
         title="Midnight cravings."
         description="Good food. Late essentials. A little closer to your door."
       />
       {error && <ErrorNotice message={error} retry={reload} />}
+      {/* Concept B — Chromatic Dusk Glass Magazine Hero */}
+      <View style={{width: '100%', height: 228, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: '#D8925C44', backgroundColor: '#19121B', position: 'relative'}}>
+        <Image source={require('../../assets/rover-dusk/dusk-rover-hero.jpg')} style={{width: '100%', height: '100%'}} resizeMode="cover" />
+        <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 100" preserveAspectRatio="none" pointerEvents="none">
+          <Defs>
+            <LinearGradient id="duskHeroFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0.38" stopColor="#120D13" stopOpacity="0" />
+              <Stop offset="0.75" stopColor="#120D13" stopOpacity="0.68" />
+              <Stop offset="1" stopColor="#120D13" stopOpacity="0.94" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100" height="100" fill="url(#duskHeroFade)" />
+        </Svg>
+        <View style={{position: 'absolute', left: 18, right: 64, bottom: 16, gap: 2}}>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: '#F0B078'}}>CHROMATIC DUSK · AFTER HOURS</T>
+          <T style={{fontFamily: 'ManropeBold', fontSize: 21, color: '#F7F3EE'}}>Night rover on standby</T>
+        </View>
+        <View style={{position: 'absolute', right: 14, top: 18, bottom: 18, justifyContent: 'space-between', alignItems: 'flex-end'}}>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 10, color: '#F0B078'}}>01 Hot</T>
+          <T style={{fontFamily: 'DMSansSemiBold', fontSize: 10, color: '#D7C8BF'}}>02 Tuck</T>
+          <T style={{fontFamily: 'DMSansSemiBold', fontSize: 10, color: '#D7C8BF'}}>03 Live</T>
+        </View>
+      </View>
 
       {schedule && (
         <SurfaceGradient
-          from="#161C26"
-          to="#0B0E13"
+          from="#251A24"
+          to="#120D13"
           radialAccent={schedule.open ? COCKPIT.emerald : COCKPIT.orange}
           radialOpacity={0.18}
           borderRadius={22}
@@ -199,14 +276,14 @@ export default function AfterHours() {
 
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
         <Pill icon="fast-food-outline" tone="orange">Hot food delivery</Pill>
-        <Pill icon="basket-outline" tone="neutral">Tuck shop essentials</Pill>
+        <Pill icon="basket-outline" tone="stone">Tuck shop essentials</Pill>
         <Pill icon="lock-closed-outline" tone="green">Secure compartments</Pill>
       </View>
 
       <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12}}>
         <View style={{flex: 1, minWidth: 0}}>
           <Heading style={{fontSize: 22, lineHeight: 28}}>Find your next favourite.</Heading>
-          <T style={{fontSize: 12, color: C.muted, marginTop: 3}}>
+          <T style={{fontSize: 12, color: '#B5A69E', marginTop: 3}}>
             Campus merchants and their next departures
           </T>
         </View>
@@ -264,7 +341,7 @@ export default function AfterHours() {
                   <T style={{fontFamily: 'ManropeBold', fontSize: 18, lineHeight: 24, color: COCKPIT.ink}}>
                     {merchant.name}
                   </T>
-                  <T style={{fontSize: 12, lineHeight: 17, color: C.muted}}>
+                  <T style={{fontSize: 12, lineHeight: 17, color: '#B5A69E'}}>
                     {merchant.kind === 'hot_food'
                       ? 'Warm bites for your late-night plans.'
                       : 'Snacks, study fuel and everyday essentials.'}
@@ -328,7 +405,7 @@ export default function AfterHours() {
                   </Pill>
                 )}
                 <Button
-                  variant={merchant.kind === 'hot_food' ? 'orange' : 'primary'}
+                  variant={merchant.kind === 'hot_food' ? 'copper' : 'emerald'}
                   icon={merchant.kind === 'hot_food' ? 'flame-outline' : 'basket-outline'}
                   disabled={!next || full || closed}
                   onPress={() =>
@@ -350,7 +427,7 @@ export default function AfterHours() {
         <Card style={{alignItems: 'center', gap: 10, padding: 30}}>
           <Icon name="storefront-outline" size={32} color={COCKPIT.muted} />
           <Heading style={{fontSize: 20}}>The counters are quiet.</Heading>
-          <T style={{color: C.muted, textAlign: 'center'}}>
+          <T style={{color: '#B5A69E', textAlign: 'center'}}>
             Merchants will appear here when the campus pilot is configured.
           </T>
         </Card>
@@ -387,7 +464,7 @@ export default function AfterHours() {
       <Card style={{padding: 20, gap: 12}}>
         <Label>BEHIND THE COUNTER</Label>
         <T style={{fontFamily: 'ManropeBold', fontSize: 18, color: COCKPIT.ink}}>Merchant staff?</T>
-        <T style={{fontSize: 12, lineHeight: 19, color: C.muted}}>
+        <T style={{fontSize: 12, lineHeight: 19, color: '#B5A69E'}}>
           Manage incoming orders and loading from your merchant queue.
         </T>
         <Button
@@ -399,7 +476,7 @@ export default function AfterHours() {
         </Button>
       </Card>
 
-      <Mono style={{fontSize: 10, color: C.muted, textAlign: 'center'}}>
+      <Mono style={{fontSize: 10, color: '#B5A69E', textAlign: 'center'}}>
         Merchant photos are illustrative. Menus, fees and availability come from the server.
       </Mono>
     </View>

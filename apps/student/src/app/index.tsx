@@ -1,402 +1,179 @@
-import React, {ComponentProps, useState} from 'react';
-import {Animated, Pressable, StyleSheet, useWindowDimensions, View} from 'react-native';
+import React, {useState} from 'react';
+import {Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, ViewStyle} from 'react-native';
 import {router} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import {useFullBleedHero, useScrollY} from '../components/AppShell';
-import {BookModal} from '../components/BookModal';
-import {RoverCutaway} from '../components/RoverCutaway';
-import {SurfaceGradient} from '../components/SurfaceGradient';
-import {TelemetryOrb} from '../components/TelemetryOrb';
-import {HorizontalProgress} from '../components/Timeline';
 import {hostelName} from '../campus';
-import {useClock} from '../hooks/useClock';
-import {
-  COLORS as C,
-  derivePickupState,
-  formatAmount,
-  isActive,
-  isStale,
-  shortId,
-  STATUS_COPY,
-} from '../model';
-import {COCKPIT, MONO_FONT, TABULAR_STYLE, useReducedMotion} from '../motion';
+import {useFullBleedHero} from '../components/AppShell';
+import {BookModal} from '../components/BookModal';
+import {RadialArcDock} from '../components/RadialArcDock';
+import {HorizontalProgress} from '../components/Timeline';
+import {COLORS as C, isActive, shortId, STATUS_COPY} from '../model';
 import {useApp} from '../state';
-import {Button, Card, ErrorNotice, Heading, Icon, Label, Loading, Mono, T} from '../ui';
+import {ErrorNotice, Icon, Loading, Pill, T} from '../ui';
+
+const CERAMIC_HERO = require('../../assets/rover-ceramic/ceramic-rover-day.jpg');
+
+const WEB_GLASS: ViewStyle = Platform.OS === 'web'
+  ? ({
+      backdropFilter: 'blur(20px) saturate(160%)',
+      WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+      boxShadow: '0 8px 26px rgba(20, 23, 28, 0.08)',
+    } as unknown as ViewStyle)
+  : {
+      shadowColor: '#14171C',
+      shadowOpacity: 0.08,
+      shadowRadius: 14,
+      shadowOffset: {width: 0, height: 4},
+      elevation: 3,
+    };
 
 export default function Overview() {
   useFullBleedHero(true);
-  const scrollY = useScrollY();
-  const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
-  const {width} = useWindowDimensions();
-  const desktop = width >= 1000;
-  const now = useClock();
+  const {width, height} = useWindowDimensions();
+  const desktop = width >= 980;
+  const {session, orders, loading, error, refresh} = useApp();
+  const [bookingOpen, setBookingOpen] = useState(false);
 
-  const {user, session, orders, loading, error, refresh, updatedAt} = useApp();
-  const [booking, setBooking] = useState(false);
-  const [preview, setPreview] = useState<'idle' | 'active' | null>(null);
-  const active = orders.find(isActive);
-  const showActive = !!active && preview !== 'idle';
-  const sampleMode = session?.mode === 'qa-preview' || session?.mode === 'demo';
+  if (!session || loading) {
+    return <Loading label="Checking your deliveries…" />;
+  }
 
-  const openDelivery = () => {
-    if (active) router.push({pathname: '/order/[id]', params: {id: active.id}});
-  };
-
-  if (!session) return <Loading />;
-
-  const activeStale = active ? isStale(active.bot?.last_seen_at, now) : true;
-  const activePickupState = active ? derivePickupState(active, session.mode, now) : 'not_ready';
-  const parallaxY =
-    !reducedMotion && scrollY
-      ? scrollY.interpolate({
-          inputRange: [0, 260],
-          outputRange: [0, 44],
-          extrapolate: 'clamp',
-        })
-      : 0;
-
-  const pastCount = orders.filter(order => !isActive(order)).length;
-  const services: {
-    title: string;
-    subtitle: string;
-    tag: string;
-    icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
-    action: () => void;
-    testID?: string;
-  }[] = [
-    {
-      title: 'Night Delivery Window',
-      subtitle: 'After Hours food & tuck shop',
-      tag: '1:30–6 AM',
-      icon: 'moon-waning-crescent',
-      action: () => router.push('/afterhours' as never),
-      testID: 'afterhours-open',
-    },
-    {
-      title: 'Campus Dropoff Rules',
-      subtitle: 'Cargo guidance, payment & collection',
-      tag: 'GUIDE',
-      icon: 'clipboard-list-outline',
-      action: () => router.push('/help'),
-    },
-    {
-      title: 'Delivery history',
-      subtitle: 'View ' + pastCount + ' past deliveries',
-      tag: String(pastCount).padStart(2, '0'),
-      icon: 'receipt-text-outline',
-      action: () => router.push('/history'),
-    },
-  ];
+  const activeOrders = orders.filter(isActive);
+  const primaryActive = activeOrders[0] ?? null;
+  const qa = session.mode === 'qa-preview';
+  const defaultHostel = hostelName(session.user.hostel_block);
+  const heroHeight = desktop ? Math.max(660, Math.min(820, height - 24)) : Math.max(650, height - 24);
 
   return (
-    <View style={styles.root}>
-      {/* Full-Bleed Obsidian Vehicle Companion Stage */}
-      <SurfaceGradient
-        from="#151B25"
-        to={COCKPIT.obsidian}
-        radialAccent={showActive && activePickupState === 'open' ? COCKPIT.emerald : COCKPIT.orange}
-        radialOpacity={0.18}
-        style={[
-          styles.heroStage,
-          {
-            paddingTop: desktop ? 16 : insets.top + 62,
-            paddingHorizontal: desktop ? 24 : 16,
-          },
-        ]}
-      >
-        {/* Top Floating HUD Beacon Row */}
-        <View style={styles.heroHudRow}>
-          <View style={styles.beaconPill}>
-            <TelemetryOrb
-              status={
-                showActive && active
-                  ? activeStale
-                    ? 'stale'
-                    : 'fresh'
-                  : 'idle'
-              }
-              size={16}
-              accentColor={activePickupState === 'open' ? COCKPIT.emerald : COCKPIT.orange}
-            />
-            <Mono style={styles.beaconText}>
-              {showActive && active
-                ? `${STATUS_COPY[active.status].label.toUpperCase()}${active.compartment_id ? ` · BAY 0${active.compartment_id}` : ''}`
-                : 'GATE 2 HUB · READY'}
-            </Mono>
-          </View>
-          <View style={styles.farePill}>
-            <Mono style={styles.farePillText}>
-              {showActive && active ? shortId(active.id) : '₹10 FLAT'}
-            </Mono>
-          </View>
+    <View style={[styles.root, desktop && styles.rootDesktop]}>
+      {/* === FULL-BLEED DAYLIGHT CERAMIC HERO STAGE === */}
+      <View style={[styles.heroStage, desktop && styles.heroStageDesktop, {minHeight: heroHeight}]}>
+        <Image source={CERAMIC_HERO} style={styles.heroImg} resizeMode="cover" />
+
+        {/* Architectural Monument Type layered cleanly in the sunlit concrete band */}
+        <View pointerEvents="none" style={[styles.monumentWrap, {top: desktop ? 52 : Math.max(insets.top, 12) + 86}]}>
+          <Text style={[styles.monumentTxt, desktop && {fontSize: 98, lineHeight: 98}]}>GATE 2</Text>
         </View>
 
-        {/* Parallax 3-Bay Hardware Stage */}
-        <Animated.View style={{transform: [{translateY: parallaxY}]}}>
-          {showActive && active ? (
-            <RoverCutaway
-              compartmentId={active.compartment_id}
-              status={active.status}
-              pickupState={activePickupState}
-              stale={activeStale}
-              roverId={active.bot?.id}
-              batteryLevel={active.bot?.battery_level}
-              stageLabel={STATUS_COPY[active.status].label.toUpperCase()}
-              orderCode={shortId(active.id)}
-              compact={desktop}
-            />
+        {/* Subtle sunlit scrim along top and bottom for crisp glass readability */}
+        <View pointerEvents="none" style={styles.topFade} />
+        <View pointerEvents="none" style={styles.bottomFade} />
+
+        {/* Top floating functional anchors: hostel selector pill + active/QA badge */}
+        <View style={[styles.topAnchors, {marginTop: desktop ? 18 : Math.max(insets.top, 10) + 56}]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open my profile"
+            onPress={() => router.push('/profile')}
+            style={[styles.hostelPill, WEB_GLASS]}>
+            <View style={[styles.statusDot, {backgroundColor: primaryActive ? C.orange : C.teal}]} />
+            <T style={styles.hostelTxt} numberOfLines={1}>{defaultHostel}</T>
+            <Icon name="chevron-down" size={14} color={C.muted} />
+          </Pressable>
+
+          {qa ? (
+            <Pill tone="amber" dot={C.amber}>Offline Preview</Pill>
+          ) : primaryActive ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open active delivery"
+              onPress={() => router.push(`/order/${primaryActive.id}`)}
+              style={[styles.activePill, WEB_GLASS]}>
+              <View style={[styles.statusDot, {backgroundColor: C.teal}]} />
+              <T style={styles.activePillTxt}>{shortId(primaryActive.id)}</T>
+              <Icon name="arrow-forward" size={13} color={C.ink} />
+            </Pressable>
           ) : (
-            <RoverCutaway
-              stale={false}
-              stageLabel="GATE 2 HUB · 3-BAY ROVER"
-              compact
-            />
+            <Pill tone="mint" dot={C.teal}>₹10 flat</Pill>
           )}
-        </Animated.View>
-      </SurfaceGradient>
+        </View>
 
-      {/* Overlapping Machined Obsidian Command Sheet */}
-      <View
-        style={[
-          styles.commandSheet,
-          {paddingHorizontal: desktop ? 24 : 16},
-        ]}
-      >
-        <View style={styles.grabber} />
-
-        {sampleMode ? (
-          <View style={styles.sampleWrap}>
-            <View style={styles.segmented}>
-              {(['idle', 'active'] as const).map(state => {
-                const isSel = (preview || (active ? 'active' : 'idle')) === state;
-                return (
-                  <Pressable
-                    key={state}
-                    accessibilityRole="button"
-                    accessibilityState={{selected: isSel}}
-                    onPress={() => setPreview(state)}
-                    style={[styles.segBtn, isSel && styles.segBtnActive]}
-                  >
-                    <T
-                      style={{
-                        fontFamily: isSel ? 'DMSansBold' : 'DMSansMedium',
-                        fontSize: 12,
-                        color: isSel ? COCKPIT.ink : COCKPIT.muted,
-                      }}
-                    >
-                      {state === 'idle' ? 'Idle State' : 'Active Delivery'}
-                    </T>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <T style={styles.sampleNote}>
-              QA preview · Sample orders only. Payments and rover movement are simulated.
-            </T>
+        {/* Offline / API Error Notice (exact text preserved for E2E!) */}
+        {error ? (
+          <View style={{paddingHorizontal: 18, marginTop: 10, zIndex: 20}}>
+            <ErrorNotice message={error} retry={refresh} />
           </View>
         ) : null}
 
-        {error ? <ErrorNotice message={error} retry={() => void refresh()} /> : null}
-
-        {session.mode === 'real' && user && !user.hostel_block ? (
-          <Card style={{padding: 16, gap: 10}}>
-            <T style={{fontFamily: 'DMSansBold', fontSize: 14, color: COCKPIT.ink}}>
-              Add your hostel to make booking faster.
-            </T>
-            <Button
-              small
-              variant="secondary"
-              onPress={() => router.push('/profile?edit=1')}
-              testID="profile-complete-cta"
-            >
-              Complete your profile
-            </Button>
-          </Card>
-        ) : null}
-
-        {loading && !updatedAt ? (
-          <Loading />
-        ) : (
-          <>
-            {showActive && active ? (
-              <View style={styles.missionPanel}>
-                <View style={{gap: 4}}>
-                  <Label style={{color: COCKPIT.orange}}>Active delivery</Label>
-                  <Heading style={styles.heroHeading}>
-                    Delivery to {hostelName(active.destination_hostel_block)}
-                  </Heading>
-                  <T style={styles.heroSub}>
-                    {session.mode === 'real' && active.is_demo
-                      ? 'Test booking saved in staging. No rover or payment is assigned.'
-                      : STATUS_COPY[active.status].description}
-                  </T>
+        {/* Bottom Spatial Control Zone: Signature Curved Radial Arc Dial */}
+        <View style={[styles.bottomZone, {paddingBottom: desktop ? 24 : 96 + insets.bottom}]}>
+          {primaryActive ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open active delivery"
+              onPress={() => router.push(`/order/${primaryActive.id}`)}
+              style={[styles.activeMiniCard, WEB_GLASS]}>
+              <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10}}>
+                <View style={{flex: 1, gap: 2}}>
+                  <T style={styles.miniEyebrow}>{STATUS_COPY[primaryActive.status].label.toUpperCase()}</T>
+                  <T style={styles.miniTitle} numberOfLines={1}>{primaryActive.parcel_label}</T>
                 </View>
-
-                <HorizontalProgress order={active} />
-
-                {/* Compact Tabular Telemetry Strip */}
-                <View style={styles.telemetryStrip}>
-                  {[
-                    {
-                      title: 'BAY LOCKER',
-                      value: active.compartment_id ? 'Bay #' + active.compartment_id : 'Awaiting',
-                    },
-                    {
-                      title: 'FARE',
-                      value:
-                        formatAmount(active.amount) +
-                        (active.payment_status === 'Captured' ||
-                        active.payment_status === 'SimPaid'
-                          ? ' Paid'
-                          : ' Due'),
-                    },
-                    {
-                      title: 'ROVER',
-                      value: active.bot ? shortId(active.bot.id) : 'Awaiting',
-                    },
-                  ].map(item => (
-                    <View key={item.title} style={styles.telemetryCell}>
-                      <Mono style={styles.telemetryLabel}>{item.title}</Mono>
-                      <Mono numberOfLines={1} style={styles.telemetryValue}>
-                        {item.value}
-                      </Mono>
-                    </View>
-                  ))}
-                </View>
-
-                <View style={{gap: 10}}>
-                  <Button
-                    variant="orange"
-                    icon="arrow-forward-outline"
-                    prominent
-                    onPress={openDelivery}
-                    accessibilityLabel="Open active delivery"
-                  >
-                    Track Delivery
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onPress={() => setBooking(true)}
-                    testID="booking-open"
-                    accessibilityLabel="Book a delivery"
-                  >
-                    Book Another Delivery (₹10)
-                  </Button>
+                <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
+                  <T style={{fontFamily: 'DMSansBold', fontSize: 12.5, color: C.orange}}>Track</T>
+                  <Icon name="arrow-forward" size={13} color={C.orange} />
                 </View>
               </View>
-            ) : (
-              <View style={styles.missionPanel}>
-                <View style={styles.destChipRow}>
-                  <View style={styles.destChip}>
-                    <View style={styles.destDot} />
-                    <T style={styles.destChipText}>
-                      {user?.hostel_block ? hostelName(user.hostel_block) : 'Gate 2 Campus Hub'}
-                    </T>
-                  </View>
-                  <Mono style={styles.specTiny}>6 CAMPUS HOSTELS</Mono>
-                </View>
+              <HorizontalProgress order={primaryActive} />
+            </Pressable>
+          ) : null}
 
-                <View style={{gap: 6}}>
-                  <Heading style={styles.idleHeadline}>
-                    Gate 2 <T style={{fontSize: 28, color: COCKPIT.orange}}>→</T> Your Hostel.
-                  </Heading>
-                  <T style={styles.heroSub}>
-                    Food parcel, laundry, or courier waiting at Gate 2? Dispatch our autonomous
-                    campus rover straight to your hostel porch.
-                  </T>
-                </View>
-
-                <Button
-                  variant="orange"
-                  icon="arrow-forward-outline"
-                  prominent
-                  onPress={() => setBooking(true)}
-                  testID="booking-open"
-                  accessibilityLabel="Book a delivery"
-                >
-                  Book a Delivery (₹10)
-                </Button>
-
-                {/* Hardware Capability Spec Strip */}
-                <View style={styles.specStrip}>
-                  {[
-                    {k: '03 BAYS', v: 'Sealed cargo'},
-                    {k: '₹10 FLAT', v: 'Pay on arrival'},
-                    {k: 'OTP 1 + 2', v: 'Dual interlock'},
-                  ].map(spec => (
-                    <View key={spec.k} style={styles.specCell}>
-                      <Mono style={styles.specKey}>{spec.k}</Mono>
-                      <T style={styles.specVal}>{spec.v}</T>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            )}
-
-            {preview === 'active' && !active ? (
-              <T style={{color: C.muted, fontSize: 12}}>
-                No active sample delivery. Book one to preview the delivery flow.
-              </T>
-            ) : null}
-
-            {/* Condensed Campus Services Dock */}
-            <View style={{gap: 10}}>
-              <Label style={{marginLeft: 2}}>Campus Services</Label>
-              <View style={styles.dockCard}>
-                {services.map((service, index) => (
-                  <View key={service.title}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={service.title}
-                      onPress={service.action}
-                      testID={service.testID}
-                      style={({pressed}) => [
-                        styles.serviceRow,
-                        pressed && {backgroundColor: COCKPIT.surfaceRaised},
-                      ]}
-                    >
-                      <View style={styles.serviceIcon}>
-                        <MaterialCommunityIcons
-                          name={service.icon}
-                          color={index === 0 ? COCKPIT.orange : COCKPIT.ink}
-                          size={20}
-                        />
-                      </View>
-                      <View style={{flex: 1, minWidth: 0}}>
-                        <T style={styles.serviceTitle}>{service.title}</T>
-                        <T style={styles.serviceSub}>{service.subtitle}</T>
-                      </View>
-                      <View style={styles.serviceTag}>
-                        <Mono style={styles.serviceTagText}>{service.tag}</Mono>
-                      </View>
-                      <Icon name="chevron-forward-outline" color={COCKPIT.muted} size={16} />
-                    </Pressable>
-                    {index < services.length - 1 ? <View style={styles.serviceDivider} /> : null}
-                  </View>
-                ))}
-              </View>
-            </View>
-
-            {/* Gate 2 Drop Address Hint */}
-            <View style={styles.infoBanner}>
-              <Icon name="information-circle-outline" color={COCKPIT.orange} size={19} />
-              <T style={styles.infoBannerText}>
-                Ordering via Swiggy, Zomato, or Amazon? Set your drop address to &quot;Gate 2
-                HostelXpress Desk&quot; and book a rover for any of the six campus hostels.
-              </T>
-            </View>
-          </>
-        )}
+          <RadialArcDock
+            hasActiveOrder={!!primaryActive}
+            onDispatch={() => setBookingOpen(true)}
+            onTrackLive={primaryActive ? () => router.push(`/order/${primaryActive.id}`) : undefined}
+            onOpenNight={() => router.push('/afterhours')}
+          />
+        </View>
       </View>
 
-      {booking ? (
-        <BookModal
-          initialHostel={user?.hostel_block || undefined}
-          onClose={() => setBooking(false)}
-        />
-      ) : null}
+      {/* === DESKTOP RIGHT RAIL / MOBILE BELOW-FOLD: CLEAN CERAMIC SUMMARY === */}
+      <View style={[styles.detailsPane, desktop && styles.detailsPaneDesktop]}>
+        <View style={[styles.infoCard, WEB_GLASS]}>
+          <T style={styles.infoEyebrow}>DAYLIGHT CERAMIC · GATE 2 HUB</T>
+          <Text style={styles.infoTitle}>Gate 2 to your hostel.</Text>
+          <T style={styles.infoSub}>
+            Autonomous campus rover with 3 sealed bays. Pay ₹10 flat via UPI only after arrival, then enter OTP 2 on the rover keypad.
+          </T>
+
+          <View style={styles.serviceRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/afterhours')}
+              style={styles.duskTeaser}>
+              <View style={{flex: 1, gap: 3}}>
+                <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.2, color: '#D8925C'}}>CHROMATIC DUSK</T>
+                <T style={{fontFamily: 'ManropeBold', fontSize: 16, color: '#F7F3EE'}}>After Hours Delivery</T>
+                <T style={{fontSize: 12, color: '#B5A69E'}}>11 PM – 2 AM · Tuck ₹10 · Hot ₹20</T>
+              </View>
+              <View style={{width: 34, height: 34, borderRadius: 17, backgroundColor: '#D8925C', alignItems: 'center', justifyContent: 'center'}}>
+                <Icon name="moon" size={16} color="#160E09" />
+              </View>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/help')}
+              style={styles.lightTile}>
+              <Icon name="shield-checkmark-outline" size={20} color={C.teal} />
+              <View style={{flex: 1, gap: 2}}>
+                <T style={{fontFamily: 'DMSansBold', fontSize: 14, color: C.ink}}>Two-stage OTP safety</T>
+                <T style={{fontSize: 12, color: C.muted}}>OTP 1 display-only · OTP 2 keypad unlock</T>
+              </View>
+              <Icon name="chevron-forward" size={16} color={C.muted} />
+            </Pressable>
+          </View>
+        </View>
+      </View>
+
+      <BookModal
+        visible={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        onBooked={orderId => {
+          setBookingOpen(false);
+          router.push(`/order/${orderId}`);
+        }}
+      />
     </View>
   );
 }
@@ -404,285 +181,202 @@ export default function Overview() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: COCKPIT.obsidian,
+    backgroundColor: C.canvas,
+  },
+  rootDesktop: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    padding: 20,
+    paddingTop: 72,
+    gap: 20,
   },
   heroStage: {
-    paddingBottom: 24,
-    gap: 8,
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: '#DDE0E4',
+    justifyContent: 'space-between',
   },
-  heroHudRow: {
+  heroStageDesktop: {
+    flex: 1.25,
+    maxWidth: 640,
+    borderRadius: 34,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    ...(Platform.OS === 'web'
+      ? ({boxShadow: '0 22px 54px rgba(20, 23, 28, 0.12)'} as unknown as ViewStyle)
+      : {}),
+  },
+  heroImg: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
+  },
+  monumentWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 2,
+  },
+  monumentTxt: {
+    fontFamily: 'ManropeBold',
+    fontSize: 78,
+    lineHeight: 80,
+    letterSpacing: -3,
+    color: 'rgba(20, 23, 28, 0.17)',
+  },
+  topFade: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 110,
+    backgroundColor: 'rgba(236, 238, 240, 0.25)',
+  },
+  bottomFade: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 220,
+    backgroundColor: 'rgba(236, 238, 240, 0.24)',
+  },
+  topAnchors: {
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
+    zIndex: 10,
   },
-  beaconPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: '#111419E6',
-    borderWidth: 1,
-    borderColor: COCKPIT.hairlineStrong,
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  beaconText: {
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-    color: COCKPIT.ink,
-    flexShrink: 1,
-  },
-  farePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: '#FF551F1E',
-    borderWidth: 1,
-    borderColor: '#FF551F55',
-  },
-  farePillText: {
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-    color: COCKPIT.orange,
-  },
-  commandSheet: {
-    marginTop: -16,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: '#0D1016',
-    borderTopWidth: 1,
-    borderColor: COCKPIT.hairline,
-    paddingTop: 10,
-    paddingBottom: 24,
-    gap: 12,
-  },
-  grabber: {
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#2B3240',
-    alignSelf: 'center',
-    marginBottom: 2,
-  },
-  sampleWrap: {
-    gap: 6,
-  },
-  segmented: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: 14,
-    backgroundColor: COCKPIT.surface,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-  },
-  segBtn: {
-    flex: 1,
-    minHeight: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segBtnActive: {
-    backgroundColor: COCKPIT.surfaceRaised,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairlineStrong,
-  },
-  sampleNote: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: COCKPIT.muted,
-  },
-  missionPanel: {
-    backgroundColor: COCKPIT.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    padding: 15,
-    gap: 11,
-  },
-  destChipRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  destChip: {
+  hostelPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: COCKPIT.obsidian,
+    backgroundColor: '#FFFFFFDC',
     borderWidth: 1,
-    borderColor: COCKPIT.hairline,
+    borderColor: '#FFFFFF',
+    maxWidth: '64%',
   },
-  destDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COCKPIT.emerald,
-  },
-  destChipText: {
+  hostelTxt: {
     fontFamily: 'DMSansBold',
-    fontSize: 11,
-    color: COCKPIT.ink,
+    fontSize: 12.5,
+    color: C.ink,
+    flexShrink: 1,
   },
-  specTiny: {
-    fontSize: 9.5,
-    lineHeight: 13,
-    letterSpacing: 0.9,
-    color: COCKPIT.muted,
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
-  idleHeadline: {
-    fontFamily: 'JakartaExtraBold',
-    fontSize: 25,
-    lineHeight: 30,
-    letterSpacing: -0.8,
-    color: COCKPIT.ink,
-  },
-  heroHeading: {
-    fontSize: 22,
-    lineHeight: 28,
-    letterSpacing: -0.6,
-    color: COCKPIT.ink,
-  },
-  heroSub: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: COCKPIT.muted,
-  },
-  telemetryStrip: {
+  activePill: {
     flexDirection: 'row',
-    gap: 8,
-  },
-  telemetryCell: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    backgroundColor: COCKPIT.obsidian,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
     alignItems: 'center',
-    gap: 4,
-  },
-  telemetryLabel: {
-    fontSize: 9,
-    lineHeight: 12,
-    letterSpacing: 0.9,
-    color: COCKPIT.muted,
-  },
-  telemetryValue: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: COCKPIT.ink,
-    textAlign: 'center',
-  },
-  specStrip: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingTop: 2,
-  },
-  specCell: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    backgroundColor: COCKPIT.obsidian,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFFE4',
     borderWidth: 1,
-    borderColor: '#1C222D',
-    gap: 2,
+    borderColor: '#FFFFFF',
   },
-  specKey: {
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.7,
-    color: COCKPIT.ink,
+  activePillTxt: {
+    fontFamily: 'DMSansBold',
+    fontSize: 11.5,
+    color: C.ink,
   },
-  specVal: {
-    fontSize: 11,
-    lineHeight: 15,
-    color: COCKPIT.muted,
-  },
-  dockCard: {
-    backgroundColor: COCKPIT.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    overflow: 'hidden',
-  },
-  serviceRow: {
+  bottomZone: {
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: 'row',
     gap: 12,
     alignItems: 'center',
-    minHeight: 64,
+    zIndex: 10,
+    marginTop: 'auto',
   },
-  serviceIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COCKPIT.surfaceRaised,
+  activeMiniCard: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#FFFFFFE0',
     borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    alignItems: 'center',
+    borderColor: '#FFFFFF',
+    gap: 8,
+  },
+  miniEyebrow: {
+    fontFamily: 'DMSansBold',
+    fontSize: 10,
+    letterSpacing: 1.1,
+    color: C.muted,
+  },
+  miniTitle: {
+    fontFamily: 'DMSansBold',
+    fontSize: 14.5,
+    color: C.ink,
+  },
+  detailsPane: {
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 24,
+  },
+  detailsPaneDesktop: {
+    flex: 1,
+    paddingHorizontal: 0,
+    paddingTop: 0,
     justifyContent: 'center',
   },
-  serviceTitle: {
+  infoCard: {
+    borderRadius: 30,
+    padding: 24,
+    backgroundColor: '#FFFFFFE8',
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    gap: 14,
+  },
+  infoEyebrow: {
     fontFamily: 'DMSansBold',
-    fontSize: 14,
-    lineHeight: 19,
-    color: COCKPIT.ink,
+    fontSize: 10.5,
+    letterSpacing: 1.3,
+    color: C.orange,
   },
-  serviceSub: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: COCKPIT.muted,
+  infoTitle: {
+    fontFamily: 'ManropeBold',
+    fontSize: 28,
+    lineHeight: 33,
+    letterSpacing: -0.8,
+    color: C.ink,
   },
-  serviceTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: COCKPIT.obsidian,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
+  infoSub: {
+    fontSize: 14.5,
+    lineHeight: 21,
+    color: C.muted,
   },
-  serviceTagText: {
-    fontFamily: MONO_FONT,
-    fontSize: 9.5,
-    lineHeight: 13,
-    color: COCKPIT.muted,
-    ...TABULAR_STYLE,
+  serviceRow: {
+    gap: 10,
+    marginTop: 4,
   },
-  serviceDivider: {
-    height: 1,
-    backgroundColor: COCKPIT.hairline,
-    marginLeft: 68,
-  },
-  infoBanner: {
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: COCKPIT.surface,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
+  duskTeaser: {
     flexDirection: 'row',
-    gap: 11,
     alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: '#19121B',
+    borderWidth: 1,
+    borderColor: '#D8925C44',
   },
-  infoBannerText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: COCKPIT.muted,
-    flex: 1,
+  lightTile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 20,
+    backgroundColor: '#F4F5F7',
+    borderWidth: 1,
+    borderColor: C.line,
   },
 });

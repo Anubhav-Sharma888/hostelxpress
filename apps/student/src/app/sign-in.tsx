@@ -159,7 +159,7 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
                   borderRadius: 17,
                   backgroundColor: C.peach,
                   borderWidth: 1,
-                  borderColor: '#FF551F44',
+                  borderColor: '#EA4E2444',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -320,7 +320,7 @@ export default function SignIn() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{flex: 1, backgroundColor: C.canvas}}>
-      <SurfaceGradient from="#131822" to={C.canvas} radialAccent={C.orange} radialOpacity={0.14} style={{flex: 1}}>
+      <SurfaceGradient from="#E7EAEE" to="#F6F7F8" radialAccent={C.orange} radialOpacity={0.14} style={{flex: 1}}>
         <View
           style={[
             {

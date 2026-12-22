@@ -1,252 +1,135 @@
 import React, {useState} from 'react';
-import {Pressable, StyleSheet, View} from 'react-native';
-import {router, useLocalSearchParams} from 'expo-router';
+import {Pressable, View} from 'react-native';
+import {router} from 'expo-router';
 import {BookModal} from '../components/BookModal';
 import {OrderCard} from '../components/OrderCard';
 import {RoverCutaway} from '../components/RoverCutaway';
-import {hostelName} from '../campus';
-import {isActive} from '../model';
-import {COCKPIT} from '../motion';
+import {COLORS as C, isActive} from '../model';
 import {useApp} from '../state';
-import {Button, ErrorNotice, Heading, Icon, Label, Loading, Mono, T} from '../ui';
+import {Button, Card, ErrorNotice, Heading, Icon, Loading, PageTitle, T} from '../ui';
 
 export default function Deliveries() {
-  const {orders, user, loading, error, refresh} = useApp();
-  const {view} = useLocalSearchParams<{view?: string}>();
-  const activeOnly = view === 'active';
-  const [tab, setTab] = useState<'all' | 'active' | 'completed'>('all');
-  const [booking, setBooking] = useState(false);
+  const {orders, loading, error, refresh} = useApp();
+  const [tab, setTab] = useState<'active' | 'past'>('active');
+  const [bookingOpen, setBookingOpen] = useState(false);
 
-  const activeOrders = orders.filter(isActive);
-  const completedOrders = orders.filter(order => order.status === 'Completed');
-  const visible = activeOnly
-    ? activeOrders
-    : orders.filter(
-        order =>
-          tab === 'all' || (tab === 'active' ? isActive(order) : order.status === 'Completed'),
-      );
+  if (loading) return <Loading label="Loading orders…" />;
+
+  const active = orders.filter(isActive);
+  const past = orders.filter(o => !isActive(o));
+  const list = tab === 'active' ? active : past;
 
   return (
-    <View style={{gap: 18}}>
-      <View style={styles.headerRow}>
-        <View style={{flex: 1, minWidth: 190, gap: 4}}>
-          <Label>Gate 2 Campus Hub</Label>
-          <Heading style={styles.pageTitle}>{activeOnly ? 'Active Orders' : 'Deliveries'}</Heading>
-          <T style={styles.pageSub}>
-            {user?.hostel_block ? hostelName(user.hostel_block) : 'Six approved campus hostels'}
-          </T>
-        </View>
-        <Button
-          small
-          variant="orange"
-          icon="add-outline"
-          onPress={() => setBooking(true)}
-          testID="booking-open"
-          accessibilityLabel="Book a delivery"
-        >
-          Book a delivery
-        </Button>
+    <View style={{gap: 18, paddingTop: 10}}>
+      <PageTitle
+        eyebrow="CAMPUS MISSIONS"
+        title="Active orders"
+        subtitle="Track live deliveries or inspect completed receipts."
+        action={
+          <Button testID="booking-open" variant="orange" icon="add" onPress={() => setBookingOpen(true)}>
+            New delivery
+          </Button>
+        }
+      />
+
+      {error ? <ErrorNotice message={error} retry={refresh} /> : null}
+
+      {/* Clean segmented pill */}
+      <View
+        style={{
+          flexDirection: 'row',
+          padding: 4,
+          borderRadius: 999,
+          backgroundColor: '#E1E5EA',
+          gap: 4,
+        }}>
+        {([
+          ['active', `Active (${active.length})`],
+          ['past', `Past (${past.length})`],
+        ] as const).map(([key, label]) => {
+          const sel = tab === key;
+          return (
+            <Pressable
+              key={key}
+              accessibilityRole="tab"
+              accessibilityState={{selected: sel}}
+              onPress={() => setTab(key)}
+              style={{
+                flex: 1,
+                paddingVertical: 10,
+                borderRadius: 999,
+                alignItems: 'center',
+                backgroundColor: sel ? '#FFFFFF' : 'transparent',
+              }}>
+              <T style={{fontFamily: sel ? 'DMSansBold' : 'DMSansMedium', fontSize: 13.5, color: sel ? C.ink : C.muted}}>
+                {label}
+              </T>
+            </Pressable>
+          );
+        })}
       </View>
 
-      {!activeOnly ? (
-        <View style={styles.tabBar}>
-          {(
-            [
-              {key: 'all' as const, label: 'All', count: orders.length, a11y: 'All deliveries'},
-              {
-                key: 'active' as const,
-                label: 'Active',
-                count: activeOrders.length,
-                a11y: 'Active deliveries',
-              },
-              {
-                key: 'completed' as const,
-                label: 'Past',
-                count: completedOrders.length,
-                a11y: 'Completed deliveries',
-              },
-            ] as const
-          ).map(item => {
-            const sel = tab === item.key;
-            return (
-              <Pressable
-                key={item.key}
-                accessibilityRole="tab"
-                accessibilityLabel={item.a11y}
-                accessibilityState={{selected: sel}}
-                aria-selected={sel}
-                onPress={() => setTab(item.key)}
-                style={[styles.tabBtn, sel && styles.tabBtnSelected]}
-              >
-                <T
-                  style={{
-                    fontFamily: sel ? 'DMSansBold' : 'DMSansMedium',
-                    fontSize: 12,
-                    color: sel ? COCKPIT.ink : COCKPIT.muted,
-                  }}
-                >
-                  {item.label} ({item.count})
-                </T>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {error ? <ErrorNotice message={error} retry={() => void refresh()} /> : null}
-
-      {loading && !orders.length ? (
-        <Loading />
-      ) : visible.length ? (
-        <View style={{gap: 14}}>
-          {visible.map(order => (
-            <OrderCard key={order.id} order={order} compact={!isActive(order)} />
-          ))}
-        </View>
-      ) : (
-        <View style={styles.emptyCard}>
-          <RoverCutaway compact stale={false} stageLabel="GATE 2 HUB · STANDBY" />
-          <View style={styles.emptyBody}>
-            <Heading style={styles.emptyTitle}>
-              {activeOnly ? 'No active orders' : 'No deliveries yet'}
-            </Heading>
-            <T style={styles.emptySub}>
-              {activeOnly
-                ? 'Your orders in progress will appear here.'
-                : 'Book a rover from Gate 2 to get started.'}
-            </T>
-            <Button variant="orange" icon="arrow-forward-outline" onPress={() => setBooking(true)}>
-              Book a delivery
+      {list.length === 0 ? (
+        <Card style={{gap: 14, alignItems: 'center'}}>
+          <RoverCutaway compact status="Idle" />
+          <Heading style={{fontSize: 21, textAlign: 'center'}}>
+            {tab === 'active' ? 'No active rover trips.' : 'No past deliveries yet.'}
+          </Heading>
+          <T style={{color: C.muted, textAlign: 'center', maxWidth: 320}}>
+            {tab === 'active'
+              ? 'Book a Gate 2 rover bay for ₹10 flat and track every step right here.'
+              : 'Completed deliveries and receipts appear here after collection.'}
+          </T>
+          {tab === 'active' ? (
+            <Button variant="primary" onPress={() => setBookingOpen(true)}>
+              Book a Delivery (₹10)
             </Button>
-          </View>
+          ) : null}
+        </Card>
+      ) : (
+        <View style={{gap: 12}}>
+          {list.map(order => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              compact={tab === 'past'}
+              onPress={() => router.push(`/order/${order.id}`)}
+            />
+          ))}
         </View>
       )}
 
-      {/* Quick link to full Delivery History archive */}
+      {/* Delivery history link preserved for E2E */}
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Delivery history"
         onPress={() => router.push('/history')}
-        style={({pressed}) => [styles.historyLink, pressed && {opacity: 0.8}]}
-      >
-        <View style={styles.historyIcon}>
-          <Icon name="time-outline" size={18} color={COCKPIT.ink} />
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 18,
+          paddingVertical: 15,
+          borderRadius: 20,
+          backgroundColor: '#FFFFFFEB',
+          borderWidth: 1,
+          borderColor: '#FFFFFF',
+        }}>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+          <Icon name="receipt-outline" size={18} color={C.ink} />
+          <T style={{fontFamily: 'DMSansBold', fontSize: 14.5, color: C.ink}}>Delivery history</T>
         </View>
-        <View style={{flex: 1, minWidth: 0}}>
-          <T style={styles.historyTitle}>Delivery history</T>
-          <T style={styles.historySub}>
-            Archive of {completedOrders.length} completed campus deliveries
-          </T>
-        </View>
-        <Mono style={styles.historyCount}>{String(completedOrders.length).padStart(2, '0')}</Mono>
-        <Icon name="chevron-forward-outline" size={16} color={COCKPIT.muted} />
+        <Icon name="chevron-forward" size={18} color={C.muted} />
       </Pressable>
 
-      {booking ? <BookModal onClose={() => setBooking(false)} /> : null}
+      <BookModal
+        visible={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        onBooked={orderId => {
+          setBookingOpen(false);
+          router.push(`/order/${orderId}`);
+        }}
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  pageTitle: {
-    fontSize: 28,
-    lineHeight: 34,
-    color: COCKPIT.ink,
-  },
-  pageSub: {
-    fontSize: 12,
-    color: COCKPIT.muted,
-  },
-  tabBar: {
-    padding: 4,
-    borderRadius: 16,
-    backgroundColor: COCKPIT.surface,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    flexDirection: 'row',
-    gap: 4,
-  },
-  tabBtn: {
-    flex: 1,
-    minHeight: 42,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  tabBtnSelected: {
-    backgroundColor: COCKPIT.surfaceRaised,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairlineStrong,
-  },
-  emptyCard: {
-    backgroundColor: COCKPIT.surface,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    overflow: 'hidden',
-  },
-  emptyBody: {
-    padding: 20,
-    alignItems: 'center',
-    gap: 10,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    lineHeight: 26,
-    color: COCKPIT.ink,
-  },
-  emptySub: {
-    fontSize: 12,
-    color: COCKPIT.muted,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  historyLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 18,
-    backgroundColor: COCKPIT.surface,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-  },
-  historyIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: COCKPIT.surfaceRaised,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  historyTitle: {
-    fontFamily: 'DMSansBold',
-    fontSize: 13,
-    color: COCKPIT.ink,
-  },
-  historySub: {
-    fontSize: 11.5,
-    color: COCKPIT.muted,
-  },
-  historyCount: {
-    fontSize: 11,
-    color: COCKPIT.muted,
-    backgroundColor: COCKPIT.obsidian,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-});

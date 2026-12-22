@@ -1,26 +1,25 @@
 import React from 'react';
-import {Image, StyleSheet, TextInput, View} from 'react-native';
+import {Platform, StyleSheet, Text, TextInput, View, ViewStyle} from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import type {Order, Payment, PickupOtp2, PickupState, Session} from '../api';
-import {formatAmount, formatTime, shortId} from '../model';
-import {MONO_FONT, TABULAR_STYLE} from '../motion';
+import {Order, Payment, PickupOtp2, PickupState, Session} from '../api';
+import {hostelName} from '../campus';
+import {COLORS as C, formatAmount, formatTime, shortId} from '../model';
+import {Button, Icon, Mono, Pill, T} from '../ui';
 import {SlideActionTrack} from './SlideActionTrack';
-import {TelemetryOrb} from './TelemetryOrb';
-import {Button, Heading, Icon, Label, T} from '../ui';
 
-const OB = {
-  bg: '#090B0E',
-  surface: '#111419',
-  raised: '#171B22',
-  hairline: '#252A33',
-  hairlineBright: '#2E3542',
-  ink: '#F4F6F9',
-  muted: '#8B94A3',
-  orange: '#FF551F',
-  emerald: '#10B981',
-  amber: '#F59E0B',
-  crimson: '#EF4444',
-};
+const WEB_GLASS_CARD: ViewStyle = Platform.OS === 'web'
+  ? ({
+      backdropFilter: 'blur(24px) saturate(160%)',
+      WebkitBackdropFilter: 'blur(24px) saturate(160%)',
+      boxShadow: '0 18px 46px rgba(20, 23, 28, 0.09), inset 0 1px 0 rgba(255,255,255,0.95)',
+    } as unknown as ViewStyle)
+  : {
+      shadowColor: '#14171C',
+      shadowOpacity: 0.10,
+      shadowRadius: 20,
+      shadowOffset: {width: 0, height: 10},
+      elevation: 4,
+    };
 
 export type TelemetrySensorStripProps = {
   order: Order;
@@ -45,74 +44,42 @@ export function TelemetrySensorStrip({
           : order.status === 'Completed'
             ? 'LATCHED'
             : 'LOCKED';
-  const lidColor =
-    pickupState === 'open' || order.status === 'Completed'
-      ? OB.emerald
-      : pickupState === 'reconciliation_required'
-        ? OB.crimson
-        : pickupState === 'unlock_pending'
-          ? OB.amber
-          : OB.ink;
-
-  const cells = [
-    {
-      label: 'LINK',
-      value: stale ? 'STALE' : 'FRESH',
-      color: stale ? OB.muted : OB.emerald,
-      orb: true,
-    },
-    {
-      label: 'ROVER',
-      value: order.bot ? shortId(order.bot.id) : 'Awaiting',
-      color: OB.ink,
-    },
-    {
-      label: 'BATTERY',
-      value: order.bot?.battery_level != null ? `${order.bot.battery_level}%` : 'Unknown',
-      color:
-        order.bot?.battery_level != null && order.bot.battery_level <= 20
-          ? OB.crimson
-          : OB.ink,
-    },
-    {
-      label: 'LID',
-      value: lidLabel,
-      color: lidColor,
-    },
-  ];
 
   return (
-    <View style={styles.sensorWrap}>
-      <View style={styles.sensorHeader}>
-        <T style={styles.microLabel}>LIVE SENSOR STRIP</T>
-        <T style={[styles.microStatus, {color: stale ? OB.muted : OB.emerald}]}>
-          {stale ? 'Telemetry unavailable' : 'Telemetry fresh'}
-        </T>
-      </View>
-      <View style={styles.sensorGrid}>
-        {cells.map(cell => (
-          <View key={cell.label} style={styles.sensorCell}>
-            <T style={styles.sensorCellLabel}>{cell.label}</T>
-            <View style={styles.sensorValueRow}>
-              {cell.orb ? (
-                <TelemetryOrb
-                  status={stale ? 'stale' : 'fresh'}
-                  size={12}
-                  accentColor={OB.emerald}
-                />
-              ) : null}
-              <T numberOfLines={1} style={[styles.sensorCellValue, {color: cell.color}]}>
-                {cell.value}
-              </T>
-            </View>
+    <View style={[styles.stripCard, WEB_GLASS_CARD]}>
+      <View style={styles.stripRow}>
+        <View style={styles.stripCell}>
+          <T style={styles.stripKey}>Link</T>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 5}}>
+            <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: stale ? C.muted : C.teal}} />
+            <T style={[styles.stripVal, {color: stale ? C.muted : C.teal}]}>{stale ? 'Stale' : 'Fresh'}</T>
           </View>
-        ))}
+        </View>
+        <View style={styles.stripDivider} />
+        <View style={styles.stripCell}>
+          <T style={styles.stripKey}>Rover</T>
+          <T style={[styles.stripVal, {fontSize: 11.5}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{order.bot?.id ? shortId(order.bot.id) : 'Pending'}</T>
+        </View>
+        <View style={styles.stripDivider} />
+        <View style={styles.stripCell}>
+          <T style={styles.stripKey}>Battery</T>
+          <T style={styles.stripVal}>
+            {typeof order.bot?.battery_level === 'number' ? `${order.bot.battery_level}%` : '—'}
+          </T>
+        </View>
+        <View style={styles.stripDivider} />
+        <View style={styles.stripCell}>
+          <T style={styles.stripKey}>Bay {order.compartment_id ?? '—'}</T>
+          <T style={[styles.stripVal, pickupState === 'open' && {color: C.teal}]}>{lidLabel}</T>
+        </View>
       </View>
-      <T style={styles.sensorMeta}>
+      <T style={styles.stripFoot}>
         {qa
-          ? 'Sample data · Offline QA Preview'
-          : 'Last received ' + formatTime(order.bot?.last_seen_at)}{' '}
-        · Arrival ETA will appear when supplied by the backend.
+          ? 'Offline sample preview · Telemetry is simulated locally. '
+          : order.bot?.last_seen_at
+            ? `Last pulse ${formatTime(order.bot.last_seen_at)} · `
+            : ''}
+        Arrival ETA will appear when supplied by the backend.
       </T>
     </View>
   );
@@ -143,66 +110,42 @@ export function CourierOtpRelay({
   const validCode = /^[0-9]{4,8}$/.test(courierCode);
 
   return (
-    <View style={styles.vaultCard}>
-      <View style={styles.relayHead}>
-        <View style={{flex: 1, minWidth: 0, gap: 3}}>
-          <T style={[styles.microLabel, {color: OB.amber}]}>DISPLAY-ONLY RELAY · NO LID ACCESS</T>
-          <Heading style={styles.vaultTitle}>Courier OTP · OTP 1</Heading>
+    <View style={[styles.keyPass, {borderColor: '#F5D6A7'}, WEB_GLASS_CARD]}>
+      <View style={styles.rowBetween}>
+        <View style={{flex: 1, gap: 3}}>
+          <T style={[styles.keyEyebrow, {color: C.amber}]}>COURIER HANDOFF · OTP 1</T>
+          <T style={styles.passTitleSmall}>Share loading code</T>
         </View>
-        <View style={styles.lockTag}>
-          <Icon name="lock-closed-outline" size={13} color={OB.muted} />
-          <T style={styles.lockTagText}>SEALED</T>
-        </View>
+        <Pill tone="amber">Display-only</Pill>
       </View>
-
       <T style={styles.bodyMuted}>
-        If Amazon, Flipkart or your delivery company sends a code, enter it here. HostelXpress
-        forwards it once to the assigned rover display for the delivery person. OTP 1 does not open
-        a compartment.
+        One-time code shown on the rover display at Gate 2 for the delivery rider. OTP 1 never unlocks a student compartment or authorizes payment.
       </T>
-
-      {sessionMode === 'real' ? (
-        <View style={{gap: 12}}>
-          <TextInput
-            accessibilityLabel="Delivery-company OTP 1"
-            value={courierCode}
-            onChangeText={setCourierCode}
-            placeholder="4–8 digit courier OTP"
-            placeholderTextColor="#667085"
-            keyboardType="number-pad"
-            secureTextEntry
-            maxLength={8}
-            autoComplete="off"
-            style={styles.otpInput}
-          />
-          <Button
-            variant="orange"
-            onPress={onSendCourierCode}
-            disabled={otpBusy || !validCode}
-            loading={otpBusy}
-            icon="send-outline"
-            testID="courier-otp1-send"
-          >
-            Send OTP 1 to rover display
-          </Button>
-          {courierQueued ? (
-            <View accessibilityRole="alert" style={styles.successBanner}>
-              <Icon name="checkmark-circle-outline" size={16} color={OB.emerald} />
-              <T style={styles.successBannerText}>
-                Code queued for one-time rover display. This does not confirm courier verification
-                or authorize a lid.
-              </T>
-            </View>
-          ) : null}
-        </View>
+      <TextInput
+        accessibilityLabel="Delivery-company OTP 1"
+        placeholder="4–8 digit courier OTP"
+        placeholderTextColor={C.muted}
+        value={courierCode}
+        onChangeText={t => setCourierCode(t.replace(/[^0-9]/g, '').slice(0, 8))}
+        keyboardType="number-pad"
+        secureTextEntry
+        autoComplete="off"
+        editable={!qa && !demo && !otpBusy}
+        style={styles.otp1Input}
+      />
+      {courierQueued ? (
+        <T style={{color: C.teal, fontFamily: 'DMSansBold', fontSize: 13}}>
+          Courier OTP 1 queued for the rover display.
+        </T>
       ) : null}
-
-      {qa ? (
-        <T style={styles.footNote}>Offline preview · No courier code is transmitted.</T>
-      ) : null}
-      {demo ? (
-        <T style={styles.footNote}>Courier relay requires a real assigned delivery.</T>
-      ) : null}
+      <Button
+        testID="courier-otp1-send"
+        variant="secondary"
+        disabled={qa || demo || !validCode}
+        loading={otpBusy}
+        onPress={onSendCourierCode}>
+        {qa || demo ? 'Real mode only' : 'Forward OTP 1 to rover'}
+      </Button>
     </View>
   );
 }
@@ -242,855 +185,467 @@ export function UnlockVault({
 }: UnlockVaultProps) {
   const qa = sessionMode === 'qa-preview';
   const demo = sessionMode === 'demo';
-  const unlocked = pickupState === 'open';
+  const bay = order.compartment_id ?? 1;
 
-  const expired =
-    payment?.status === 'pending' && payment.expires_at
-      ? Date.parse(payment.expires_at) <= now
-      : false;
-  const alreadyPaid = payment?.status === 'paid';
-  const refunded = payment?.status === 'refunded';
-  const paymentFailed = payment?.status === 'failed';
-  const reconciling = payment?.status === 'reconciling';
-  const needsReview = expired || refunded || paymentFailed || reconciling;
+  // Fail-closed payment state derivation
+  const expiresAtMs = payment?.expires_at ? Date.parse(payment.expires_at) : null;
+  const isExpired = payment?.status === 'pending' && expiresAtMs !== null && Number.isFinite(expiresAtMs) && expiresAtMs <= now;
+  const isPaid = payment?.status === 'paid' || order.status === 'Paid' || order.status === 'Completed';
+  const isRefunded = payment?.status === 'refunded';
+  const isFailed = payment?.status === 'failed';
+  const needsReview = (payment?.status === 'reconciling') || (payment?.status === 'pending' && isExpired);
+  const blockedRetry = isExpired || isRefunded || isFailed || ((payment?.status === 'reconciling'));
 
-  const feeVerified =
-    order.status === 'Paid' || order.status === 'Completed' || alreadyPaid;
-  const node1Color = needsReview
-    ? OB.crimson
-    : feeVerified
-      ? OB.emerald
-      : OB.orange;
-  const node1State = needsReview
-    ? 'HOLD'
-    : feeVerified
-      ? 'VERIFIED'
-      : 'DUE';
+  const safeDemoQr =
+    !!payment?.qr_payload &&
+    !/^upi:/i.test(payment.qr_payload) &&
+    !isExpired &&
+    !isPaid &&
+    !isRefunded &&
+    !isFailed &&
+    payment?.status !== 'reconciling';
 
-  const node2Color =
-    unlocked || order.status === 'Completed'
-      ? OB.emerald
-      : pickupState === 'reconciliation_required'
-        ? OB.crimson
-        : pickupState === 'otp_required' || pickupState === 'unlock_pending'
-          ? OB.orange
-          : '#4B5563';
-  const node2State =
-    order.status === 'Completed'
-      ? 'LATCHED'
-      : unlocked
-        ? 'BAY OPEN'
-        : pickupState === 'reconciliation_required'
-          ? 'REVIEW'
-          : pickupState === 'unlock_pending'
-            ? 'ACK WAIT'
-            : pickupState === 'otp_required'
-              ? 'ARMED'
-              : 'LOCKED';
+  const safeLiveQrUrl =
+    !!payment?.qr_image_url &&
+    /^https:\/\//i.test(payment.qr_image_url) &&
+    !isExpired &&
+    !isPaid &&
+    !isRefunded &&
+    !isFailed &&
+    payment?.status !== 'reconciling';
 
-  const otpLive =
-    sessionMode === 'real' && !!pickupOtp && Date.parse(pickupOtp.expires_at) > now;
-  const otpExpired =
-    sessionMode === 'real' && !!pickupOtp && Date.parse(pickupOtp.expires_at) <= now;
-  const otpDigits = otpLive && pickupOtp ? pickupOtp.code.split('') : [];
+  const otpExpired = !!pickupOtp?.expires_at && Number.isFinite(Date.parse(pickupOtp.expires_at)) && Date.parse(pickupOtp.expires_at) <= now;
+  const formattedOtp = pickupOtp?.code
+    ? pickupOtp.code.length === 6
+      ? `${pickupOtp.code.slice(0, 3)}·${pickupOtp.code.slice(3)}`
+      : pickupOtp.code
+    : null;
 
   return (
-    <View style={{gap: 14}}>
-      {/* Unified Two-Stage Interlock Circuit Header */}
-      <View style={styles.circuitCard}>
-        <View style={styles.circuitRow}>
-          <View style={styles.circuitNode}>
-            <View style={[styles.circuitLed, {backgroundColor: node1Color}]} />
-            <View style={{minWidth: 0, flexShrink: 1}}>
-              <T style={styles.circuitStep}>1. {formatAmount(order.amount)} FEE</T>
-              <T style={[styles.circuitState, {color: node1Color}]}>{node1State}</T>
-            </View>
+    <View style={styles.wrap}>
+      {/* Frosted-Glass ROVER KEY Boarding Pass (Concept A Phone 3!) */}
+      <View style={[styles.keyPass, WEB_GLASS_CARD]}>
+        {/* Header: ROVER KEY + Amount / Verified Receipt Stamp */}
+        <View style={styles.passHeader}>
+          <View style={{gap: 2}}>
+            <Text style={styles.passBrand} numberOfLines={1}>ROVER KEY</Text>
+            <T style={styles.passDest}>
+              {hostelName(order.destination_hostel_block)} · Bay {bay}
+            </T>
           </View>
-
-          <View style={styles.circuitTraceWrap}>
-            <View
-              style={[
-                styles.circuitTrace,
-                {backgroundColor: feeVerified ? OB.emerald : OB.hairlineBright},
-              ]}
-            />
-          </View>
-
-          <View style={[styles.circuitNode, {justifyContent: 'flex-end'}]}>
-            <View style={{minWidth: 0, flexShrink: 1, alignItems: 'flex-end'}}>
-              <T style={styles.circuitStep}>2. ROVER OTP 2</T>
-              <T style={[styles.circuitState, {color: node2Color}]}>{node2State}</T>
-            </View>
-            <View style={[styles.circuitLed, {backgroundColor: node2Color}]} />
+          <View style={[styles.amountStamp, isPaid && {backgroundColor: C.mint, borderColor: '#8CF0C8'}]}>
+            <T style={[styles.amountTxt, isPaid && {color: C.teal}]}>
+              {isPaid ? '✓ PAID' : formatAmount(order.amount)}
+            </T>
+            <T style={[styles.amountSub, isPaid && {color: C.teal}]}>
+              {isPaid ? formatAmount(order.amount) : 'FLAT FEE'}
+            </T>
           </View>
         </View>
+
+        <View style={styles.passDivider} />
+
+        {/* === STATE: COMPLETED === */}
+        {order.status === 'Completed' ? (
+          <View style={styles.centerBlock}>
+            <Pill tone="mint" dot={C.teal}>Delivery Complete · Compartment Latched</Pill>
+            <T style={styles.bodyMuted}>
+              Your parcel was collected and Bay {bay} closure was confirmed.
+            </T>
+            <View style={{flexDirection: 'row', gap: 10, width: '100%'}}>
+              {onHome ? <Button variant="primary" onPress={onHome} style={{flex: 1}}>Back home</Button> : null}
+              {onHistory ? <Button variant="secondary" onPress={onHistory} style={{flex: 1}}>History</Button> : null}
+            </View>
+          </View>
+        ) : order.status === 'Arrived' ? (
+          /* === STEP 1: ARRIVED — LARGE SCANNABLE HIGH-CONTRAST ₹10 UPI QR === */
+          <View style={{gap: 14}}>
+            <View style={styles.rowBetween}>
+              <Pill tone={blockedRetry ? 'danger' : 'amber'} dot={blockedRetry ? C.danger : C.amber}>
+                {blockedRetry ? 'Action required' : `Step 1 · Pay ${formatAmount(order.amount)}`}
+              </Pill>
+              <T style={styles.tinyMeta}>Bay {bay} locked</T>
+            </View>
+
+            {blockedRetry ? (
+              <View accessibilityRole="alert" style={styles.alertBox}>
+                <Icon name="alert-circle" size={18} color={C.danger} />
+                <T style={styles.alertTxt}>
+                  {isRefunded
+                    ? 'This payment was refunded. Do not pay again — contact campus support.'
+                    : isFailed
+                      ? 'This payment could not be completed. Do not retry blindly — contact campus support.'
+                      : needsReview
+                        ? 'Payment expired or needs reconciliation. Do not pay again — contact campus support.'
+                        : 'Payment window ended. Contact campus support before retrying.'}
+                </T>
+              </View>
+            ) : isPaid ? (
+              <View accessibilityRole="alert" style={styles.verifiedBox}>
+                <Icon name="checkmark-circle" size={18} color={C.teal} />
+                <T style={styles.verifiedTxt}>Payment already verified. Do not pay again.</T>
+              </View>
+            ) : safeDemoQr && payment ? (
+              <View style={styles.qrFrame}>
+                <View style={styles.qrWhiteTile}>
+                  <QRCode value={payment.qr_payload!} size={164} color="#14171C" backgroundColor="#FFFFFF" />
+                </View>
+                <T style={styles.qrCaption}>Nonpayable demo QR · Scan preview only</T>
+                {payment.expires_at ? (
+                  <T style={styles.tinyMeta}>Expires {formatTime(payment.expires_at)}</T>
+                ) : null}
+              </View>
+            ) : safeLiveQrUrl ? (
+              <View style={styles.qrFrame}>
+                <T style={styles.qrCaption}>Live Razorpay UPI QR ready</T>
+                <T style={styles.tinyMeta}>Open your UPI app to scan &amp; pay {formatAmount(order.amount)}.</T>
+              </View>
+            ) : (
+              <View style={styles.qrPlaceholder}>
+                <Icon name="qr-code-outline" size={44} color={C.muted} />
+                <T style={styles.bodyMuted}>
+                  {qa
+                    ? 'Payment creation is disabled in offline QA preview.'
+                    : 'Tap below to generate your ₹10 Razorpay UPI QR.'}
+                </T>
+              </View>
+            )}
+
+            <Button
+              testID="payment-create"
+              variant={blockedRetry ? 'danger' : 'orange'}
+              disabled={qa || (isPaid && !blockedRetry)}
+              loading={busy}
+              onPress={blockedRetry ? onHelp : onPreparePayment}>
+              {blockedRetry
+                ? 'Contact support'
+                : isPaid
+                  ? 'Payment verified'
+                  : payment
+                    ? 'Refresh payment status'
+                    : `Show ${formatAmount(order.amount)} UPI QR`}
+            </Button>
+
+            {demo && !blockedRetry ? (
+              <T style={styles.demoNote}>
+                Demo mode: payment QR is nonpayable. Use the demo control below to simulate ₹10 payment.
+              </T>
+            ) : null}
+          </View>
+        ) : order.status === 'Paid' ? (
+          /* === STEP 2: PAID — ICY-MINT OTP 2 SEAL + KEY GROOVE === */
+          <View style={{gap: 14}}>
+            <View style={styles.rowBetween}>
+              <Pill tone="mint" dot={C.teal}>
+                {pickupState === 'open' ? `✓ OTP 2 · Bay ${bay} open` : pickupState === 'otp_required' ? '✓ OTP 2 ready' : 'Payment verified'}
+              </Pill>
+              <T style={styles.tinyMeta}>Order paid</T>
+            </View>
+
+            {pickupState === 'unlock_pending' ? (
+              <View style={styles.verifiedBox}>
+                <Icon name="time-outline" size={18} color={C.teal} />
+                <T style={styles.verifiedTxt}>
+                  Waiting for a fresh unlock acknowledgement from the rover before showing Bay {bay} open.
+                </T>
+              </View>
+            ) : pickupState === 'reconciliation_required' ? (
+              <View accessibilityRole="alert" style={styles.alertBox}>
+                <Icon name="alert-circle" size={18} color={C.danger} />
+                <T style={styles.alertTxt}>
+                  Pickup requires manual reconciliation. Do not force the lid — contact campus support.
+                </T>
+              </View>
+            ) : pickupState === 'open' ? (
+              <View style={styles.verifiedBox}>
+                <Icon name="lock-open-outline" size={18} color={C.teal} />
+                <T style={styles.verifiedTxt}>
+                  Bay {bay} is open. Collect your parcel and close the lid firmly so closure is recorded.
+                </T>
+              </View>
+            ) : null}
+
+            {/* Sculpted Key Groove — OTP 2 (never auto-reissues on expiry!) */}
+            {otpExpired ? (
+              <View accessibilityRole="alert" style={styles.alertBox}>
+                <Icon name="alert-circle" size={18} color={C.danger} />
+                <T style={styles.alertTxt}>
+                  Pickup OTP 2 expired. Do not reuse this code — contact campus support or request reconciliation.
+                </T>
+              </View>
+            ) : formattedOtp ? (
+              <View style={styles.keyGroove}>
+                <T style={styles.grooveLabel}>ENTER ON KEYPAD</T>
+                <Mono style={styles.grooveCode}>{formattedOtp}</Mono>
+                {pickupOtp?.expires_at ? (
+                  <T style={styles.tinyMeta}>Valid until {formatTime(pickupOtp.expires_at)} · Bay {bay}</T>
+                ) : null}
+              </View>
+            ) : pickupState === 'otp_required' ? (
+              <SlideActionTrack
+                testID="pickup-otp2-create"
+                accessibilityLabel="Generate pickup OTP 2"
+                label="Generate pickup OTP 2"
+                hint="Rover keypad entry only"
+                accent="emerald"
+                busy={otpBusy}
+                disabled={qa}
+                onTrigger={onCreatePickupOtp}
+              />
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.centerBlock}>
+            <T style={styles.bodyMuted}>
+              Payment &amp; your Rover Key OTP 2 unlock here once the rover reaches {hostelName(order.destination_hostel_block)}.
+            </T>
+          </View>
+        )}
       </View>
 
-      {/* STAGE A: Arrived — Payment Settlement QR Viewfinder */}
-      {order.status === 'Arrived' ? (
-        <View style={styles.vaultCard}>
-          <View style={styles.payHead}>
-            <View style={{flex: 1, minWidth: 0, gap: 3}}>
-              <Label style={{color: OB.muted}}>Pay &amp; unlock</Label>
-              <Heading style={styles.vaultTitle}>Delivery Fee Settlement</Heading>
-            </View>
-            <View style={{alignItems: 'flex-end'}}>
-              <T style={styles.amountMono}>{formatAmount(order.amount)}</T>
-              <T style={styles.amountSub}>INR · DELIVERY FEE</T>
-            </View>
-          </View>
-
-          <View style={styles.upiRow}>
-            <View style={styles.upiIconBox}>
-              <Icon name="wallet-outline" color={OB.orange} size={19} />
-            </View>
-            <View style={{flex: 1, minWidth: 0}}>
-              <T style={styles.upiTitle}>UPI QR</T>
-              <T style={styles.upiSub}>
-                {qa ? 'Offline sample' : 'Scan with any UPI app on another device'}
-              </T>
-            </View>
-            <Icon name="checkmark-circle" color={OB.emerald} size={19} />
-          </View>
-
-          {payment && !alreadyPaid && !needsReview ? (
-            <View style={styles.qrStage}>
-              <T style={styles.microLabel}>
-                {payment.provider === 'demo' ? 'NONPAYABLE DEMO QR' : 'SECURE PAYMENT QR'}
-              </T>
-              <View style={styles.viewfinder}>
-                <View style={[styles.bracket, styles.bTL]} />
-                <View style={[styles.bracket, styles.bTR]} />
-                <View style={[styles.bracket, styles.bBL]} />
-                <View style={[styles.bracket, styles.bBR]} />
-
-                <View style={styles.qrPad}>
-                  {payment.provider === 'demo' &&
-                  payment.qr_payload &&
-                  !/^upi:/i.test(payment.qr_payload) ? (
-                    <QRCode
-                      value={payment.qr_payload}
-                      size={174}
-                      backgroundColor="#FFFFFF"
-                      color="#111315"
-                    />
-                  ) : payment.qr_image_url && /^https:\/\//i.test(payment.qr_image_url) ? (
-                    <Image
-                      source={{uri: payment.qr_image_url}}
-                      accessibilityLabel="Payment QR supplied by the payment provider"
-                      style={{width: 174, height: 174}}
-                    />
-                  ) : (
-                    <Icon name="qr-code-outline" size={140} color="#64748B" />
-                  )}
-                </View>
-              </View>
-              <T style={styles.qrCaption}>
-                {payment.provider === 'demo'
-                  ? 'This code is a demo reference. It cannot accept UPI payments.'
-                  : 'Wait for server verification after paying. Payment alone does not confirm the physical lid is open.'}
-              </T>
-              {payment.expires_at ? (
-                <T style={styles.expiryMono}>
-                  {expired
-                    ? 'QR expired. Contact support. Do not pay this QR.'
-                    : 'Valid until ' + formatTime(payment.expires_at)}
-                </T>
-              ) : null}
-            </View>
-          ) : null}
-
-          <View style={styles.safetyCallout}>
-            <T style={styles.safetyTitle}>Two-stage unlock safety</T>
-            <T style={styles.safetyBody}>
-              Payment and your HostelXpress pickup OTP (OTP 2) must BOTH be verified before your
-              assigned inner lid can be authorized.
-            </T>
-          </View>
-
-          {expired ? (
-            <T accessibilityRole="alert" style={styles.alertCrimson}>
-              This QR has expired. Do not pay it. Contact support so the earlier payment attempt can
-              be reconciled safely.
-            </T>
-          ) : null}
-          {refunded ? (
-            <T accessibilityRole="alert" style={styles.alertCrimson}>
-              This payment was refunded. Do not pay again until HostelXpress support reviews your
-              order.
-            </T>
-          ) : null}
-          {paymentFailed ? (
-            <T accessibilityRole="alert" style={styles.alertCrimson}>
-              The payment attempt failed. Ask support to review the booking before paying again.
-            </T>
-          ) : null}
-          {reconciling ? (
-            <T accessibilityRole="alert" style={styles.alertCrimson}>
-              The provider has not confirmed whether a payment QR was created. Do not retry a
-              charge; contact support.
-            </T>
-          ) : null}
-          {alreadyPaid ? (
-            <T accessibilityRole="alert" style={styles.alertEmerald}>
-              Payment is verified. Waiting for the order and rover state to update. Do not pay
-              again.
-            </T>
-          ) : null}
-
-          <Button
-            variant="orange"
-            onPress={needsReview ? onHelp : onPreparePayment}
-            loading={busy}
-            disabled={qa || alreadyPaid}
-            icon={needsReview ? 'headset-outline' : 'qr-code-outline'}
-            testID="payment-create"
-            accessibilityLabel={
-              needsReview
-                ? 'Contact HostelXpress support'
-                : alreadyPaid
-                  ? 'Payment already verified'
-                  : 'Show UPI payment QR'
-            }
-          >
-            {refunded
-              ? 'Refunded · Contact Support'
-              : paymentFailed
-                ? 'Failed · Contact Support'
-                : reconciling
-                  ? 'QR status unclear · Contact Support'
-                  : expired
-                    ? 'QR expired · Contact Support'
-                    : alreadyPaid
-                      ? 'Payment verified'
-                      : 'Show ' + formatAmount(order.amount) + ' UPI QR'}
-          </Button>
-          {qa ? (
-            <T style={styles.footNoteCentered}>
-              Offline sample · Payments require the connected backend.
-            </T>
-          ) : null}
-        </View>
-      ) : null}
-
-      {/* STAGE B: Paid — Interlock Status + Tactile OTP 2 Nixie Vault */}
-      {order.status === 'Paid' ? (
-        <View style={styles.vaultCard}>
-          <View style={styles.paidStatusHero}>
-            <View
-              style={[
-                styles.statusEmblem,
-                {
-                  borderColor: unlocked
-                    ? OB.emerald
-                    : pickupState === 'reconciliation_required'
-                      ? OB.crimson
-                      : OB.orange,
-                  backgroundColor: unlocked
-                    ? '#10B9811F'
-                    : pickupState === 'reconciliation_required'
-                      ? '#EF44441F'
-                      : '#FF551F1F',
-                },
-              ]}
-            >
-              <Icon
-                name={
-                  unlocked
-                    ? 'lock-open-outline'
-                    : pickupState === 'reconciliation_required'
-                      ? 'alert-circle-outline'
-                      : 'shield-checkmark-outline'
-                }
-                size={28}
-                color={
-                  unlocked
-                    ? OB.emerald
-                    : pickupState === 'reconciliation_required'
-                      ? OB.crimson
-                      : OB.orange
-                }
-              />
-            </View>
-            <Heading style={styles.paidHeading}>
-              {unlocked
-                ? 'Ready to Collect · Bay ' + order.compartment_id
-                : pickupState === 'otp_required'
-                  ? 'Payment Confirmed · Pickup OTP Required'
-                  : pickupState === 'unlock_pending'
-                    ? 'Pickup Verified · Waiting for Unlock'
-                    : pickupState === 'reconciliation_required'
-                      ? 'Pickup Needs Support'
-                      : 'Payment Confirmed · Checking Pickup Status'}
-            </Heading>
-            <T style={styles.paidBody}>
-              {unlocked
-                ? 'Take your parcel and close the lid firmly. Wait for the rover to confirm closure.'
-                : pickupState === 'otp_required'
-                  ? 'Generate OTP 2 below, then enter it on the rover display. Payment alone cannot open the compartment.'
-                  : pickupState === 'unlock_pending'
-                    ? 'Your pickup was verified. Wait for confirmation that your assigned bay is open.'
-                    : pickupState === 'reconciliation_required'
-                      ? 'Your pickup needs operator review. Contact support before trying again.'
-                      : 'Waiting for a fresh pickup status for your assigned bay. Keep the compartment closed and contact support if this continues.'}
-            </T>
-          </View>
-
-          {pickupState === 'otp_required' ? (
-            <View style={styles.otpVaultInset}>
-              <View style={styles.otpVaultHead}>
-                <Label style={{color: OB.orange}}>Student pickup vault</Label>
-                <T style={styles.keypadBadge}>ROVER KEYPAD ONLY</T>
-              </View>
-              <Heading style={styles.otpVaultTitle}>HostelXpress pickup OTP · OTP 2</Heading>
-              <T style={styles.bodyMuted}>
-                Enter this code on your assigned rover screen. Only a signed rover request and a
-                verified ₹10 payment can authorize the correct compartment.
-              </T>
-
-              {otpLive && pickupOtp ? (
-                <View style={styles.nixieWrap}>
-                  <View
-                    accessible
-                    accessibilityLabel={`Pickup OTP 2 code ${pickupOtp.code}`}
-                    style={styles.nixieRow}
-                  >
-                    {otpDigits.map((digit, index) => (
-                      <View key={`${index}-${digit}`} style={styles.nixieCell}>
-                        <T style={styles.nixieDigit}>{digit}</T>
-                        <View style={styles.nixieFilament} />
-                      </View>
-                    ))}
-                  </View>
-                  <T style={styles.expiryMono}>
-                    Bay {pickupOtp.compartment} · Valid until {formatTime(pickupOtp.expires_at)}
-                  </T>
-                </View>
-              ) : null}
-
-              {otpExpired ? (
-                <T accessibilityRole="alert" style={styles.alertCrimson}>
-                  Pickup code expired. Contact support for reconciliation.
-                </T>
-              ) : null}
-
-              {sessionMode === 'real' && !pickupOtp ? (
-                <SlideActionTrack
-                  label="Generate pickup OTP 2"
-                  hint="Slide or tap to issue rover keypad code"
-                  onTrigger={onCreatePickupOtp}
-                  busy={otpBusy}
-                  disabled={otpBusy}
-                  testID="pickup-otp2-create"
-                  accessibilityLabel="Generate pickup OTP 2"
-                  accent="orange"
-                />
-              ) : null}
-
-              {qa ? (
-                <T style={styles.footNote}>
-                  QA preview only · No real pickup code will be issued.
-                </T>
-              ) : null}
-              {demo ? (
-                <T style={styles.footNote}>
-                  This feature requires real authenticated delivery and captured payment.
-                </T>
-              ) : null}
-            </View>
-          ) : null}
-
-          <Button variant="secondary" icon="headset-outline" onPress={onHelp}>
-            Get Help
-          </Button>
-        </View>
-      ) : null}
-
-      {/* STAGE C: Completed — Latched Seal Confirmation */}
-      {order.status === 'Completed' ? (
-        <View style={[styles.vaultCard, styles.completedCard]}>
-          <View style={styles.completedSeal}>
-            <Icon name="checkmark-circle" size={46} color={OB.emerald} />
-          </View>
-          <Heading style={styles.paidHeading}>Delivery Complete · Compartment Latched</Heading>
-          <T style={styles.paidBody}>Parcel collected and physical closure confirmed.</T>
-          {onHome || onHistory ? (
-            <View style={{width: '100%', gap: 10, marginTop: 4}}>
-              {onHome ? (
-                <Button onPress={onHome} icon="home-outline">
-                  Return to Home Dashboard
-                </Button>
-              ) : null}
-              {onHistory ? (
-                <Button onPress={onHistory} variant="secondary">
-                  View delivery history
-                </Button>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      {/* Compact 56px Live Telemetry Sensor Strip */}
-      <TelemetrySensorStrip
-        order={order}
-        pickupState={pickupState}
-        stale={stale}
-        qa={qa}
-      />
+      {/* Clean Sensor Strip beneath ROVER KEY pass */}
+      <TelemetrySensorStrip order={order} pickupState={pickupState} stale={stale} qa={qa} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  circuitCard: {
-    backgroundColor: OB.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: OB.hairline,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  circuitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  circuitNode: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
-  },
-  circuitLed: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    flexShrink: 0,
-  },
-  circuitStep: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.7,
-    color: OB.ink,
-    ...TABULAR_STYLE,
-  },
-  circuitState: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    lineHeight: 13,
-    letterSpacing: 0.8,
-    ...TABULAR_STYLE,
-  },
-  circuitTraceWrap: {
-    flex: 1,
-    minWidth: 20,
-    alignItems: 'center',
-  },
-  circuitTrace: {
-    width: '100%',
-    height: 1.5,
-    borderRadius: 1,
-  },
-  vaultCard: {
-    backgroundColor: OB.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: OB.hairline,
-    padding: 18,
+  wrap: {
     gap: 14,
   },
-  relayHead: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 10,
+  keyPass: {
+    borderRadius: 30,
+    padding: 22,
+    backgroundColor: '#FFFFFFE8',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    gap: 16,
   },
-  vaultTitle: {
-    fontSize: 19,
-    lineHeight: 25,
-    letterSpacing: -0.4,
-    color: OB.ink,
-  },
-  lockTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: OB.raised,
-    borderWidth: 1,
-    borderColor: OB.hairline,
-  },
-  lockTagText: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    lineHeight: 12,
-    letterSpacing: 0.8,
-    color: OB.muted,
-    ...TABULAR_STYLE,
-  },
-  bodyMuted: {
-    fontSize: 12,
-    lineHeight: 19,
-    color: OB.muted,
-  },
-  otpInput: {
-    fontFamily: MONO_FONT,
-    backgroundColor: OB.bg,
-    color: OB.ink,
-    borderColor: OB.hairlineBright,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    fontSize: 16,
-    minHeight: 50,
-    letterSpacing: 2,
-    ...TABULAR_STYLE,
-  },
-  successBanner: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: '#10B98114',
-    borderWidth: 1,
-    borderColor: '#10B98140',
-  },
-  successBannerText: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#A7F3D0',
-  },
-  payHead: {
+  passHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 12,
   },
-  amountMono: {
-    fontFamily: MONO_FONT,
-    fontSize: 26,
-    lineHeight: 32,
-    color: OB.ink,
-    ...TABULAR_STYLE,
+  passBrand: {
+    fontFamily: 'ManropeBold',
+    fontSize: 23,
+    lineHeight: 28,
+    letterSpacing: -0.7,
+    color: C.ink,
+  },
+  passDest: {
+    fontFamily: 'DMSansMedium',
+    fontSize: 13,
+    color: C.muted,
+    marginTop: 4,
+  },
+  amountStamp: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: '#F4F5F7',
+    borderWidth: 1,
+    borderColor: C.line,
+    alignItems: 'center',
+    minWidth: 78,
+  },
+  amountTxt: {
+    fontFamily: 'ManropeBold',
+    fontSize: 16,
+    color: C.ink,
   },
   amountSub: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    lineHeight: 13,
-    letterSpacing: 0.8,
-    color: OB.muted,
-  },
-  upiRow: {
-    padding: 13,
-    backgroundColor: OB.raised,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: OB.hairline,
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-  },
-  upiIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#FF551F1A',
-    borderWidth: 1,
-    borderColor: '#FF551F40',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  upiTitle: {
     fontFamily: 'DMSansBold',
-    fontSize: 13,
-    color: OB.ink,
+    fontSize: 9.5,
+    letterSpacing: 1,
+    color: C.muted,
   },
-  upiSub: {
-    fontSize: 12,
-    color: OB.muted,
+  passDivider: {
+    height: 1,
+    backgroundColor: '#E2E5EA',
   },
-  qrStage: {
-    gap: 12,
+  rowBetween: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: OB.bg,
-    borderRadius: 18,
+    gap: 10,
+  },
+  keyEyebrow: {
+    fontFamily: 'DMSansBold',
+    fontSize: 10.5,
+    letterSpacing: 1.2,
+    color: C.muted,
+  },
+  passTitleSmall: {
+    fontFamily: 'ManropeBold',
+    fontSize: 19,
+    color: C.ink,
+  },
+  bodyMuted: {
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: C.muted,
+  },
+  tinyMeta: {
+    fontFamily: 'DMSansSemiBold',
+    fontSize: 11.5,
+    color: C.muted,
+  },
+  qrFrame: {
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+    backgroundColor: '#F4F5F7',
     borderWidth: 1,
-    borderColor: OB.hairline,
-    padding: 18,
+    borderColor: '#E2E5EA',
   },
-  viewfinder: {
-    padding: 12,
-    position: 'relative',
-  },
-  bracket: {
-    position: 'absolute',
-    width: 18,
-    height: 18,
-    borderColor: OB.orange,
-  },
-  bTL: {top: 0, left: 0, borderTopWidth: 2, borderLeftWidth: 2, borderTopLeftRadius: 6},
-  bTR: {top: 0, right: 0, borderTopWidth: 2, borderRightWidth: 2, borderTopRightRadius: 6},
-  bBL: {bottom: 0, left: 0, borderBottomWidth: 2, borderLeftWidth: 2, borderBottomLeftRadius: 6},
-  bBR: {bottom: 0, right: 0, borderBottomWidth: 2, borderRightWidth: 2, borderBottomRightRadius: 6},
-  qrPad: {
+  qrWhiteTile: {
     padding: 14,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E5EA',
   },
   qrCaption: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#CBD5E1',
-    textAlign: 'center',
-  },
-  expiryMono: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    lineHeight: 15,
-    color: OB.muted,
-    textAlign: 'center',
-    ...TABULAR_STYLE,
-  },
-  safetyCallout: {
-    backgroundColor: OB.raised,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#FF551F30',
-    padding: 13,
-    gap: 4,
-  },
-  safetyTitle: {
     fontFamily: 'DMSansBold',
-    fontSize: 12,
-    color: '#FDBA74',
+    fontSize: 12.5,
+    color: C.ink,
   },
-  safetyBody: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: OB.muted,
-  },
-  alertCrimson: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#FCA5A5',
-    backgroundColor: '#EF444418',
-    borderWidth: 1,
-    borderColor: '#EF444440',
-    borderRadius: 12,
-    padding: 12,
-  },
-  alertEmerald: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#6EE7B7',
-    backgroundColor: '#10B98118',
-    borderWidth: 1,
-    borderColor: '#10B98140',
-    borderRadius: 12,
-    padding: 12,
-  },
-  paidStatusHero: {
+  qrPlaceholder: {
     alignItems: 'center',
     gap: 10,
-    paddingTop: 6,
+    paddingVertical: 26,
+    paddingHorizontal: 18,
+    borderRadius: 22,
+    backgroundColor: '#F4F5F7',
+    borderWidth: 1,
+    borderColor: '#E2E5EA',
   },
-  statusEmblem: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 1.5,
+  keyGroove: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  paidHeading: {
-    fontSize: 19,
-    lineHeight: 25,
-    letterSpacing: -0.4,
-    textAlign: 'center',
-    color: OB.ink,
-  },
-  paidBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: 'center',
-    color: '#CBD5E1',
-  },
-  otpVaultInset: {
-    backgroundColor: OB.bg,
-    borderRadius: 18,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+    backgroundColor: '#E9ECEF',
     borderWidth: 1,
-    borderColor: OB.hairlineBright,
-    padding: 16,
-    gap: 12,
+    borderColor: '#D4D9DF',
+    gap: 4,
   },
-  otpVaultHead: {
+  grooveLabel: {
+    fontFamily: 'DMSansBold',
+    fontSize: 10.5,
+    letterSpacing: 1.4,
+    color: C.muted,
+  },
+  grooveCode: {
+    fontSize: 38,
+    lineHeight: 44,
+    letterSpacing: 2,
+    fontWeight: '800',
+    color: C.ink,
+  },
+  alertBox: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  keypadBadge: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    lineHeight: 12,
-    letterSpacing: 0.8,
-    color: OB.muted,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    backgroundColor: OB.raised,
-    borderWidth: 1,
-    borderColor: OB.hairline,
-  },
-  otpVaultTitle: {
-    fontSize: 17,
-    lineHeight: 23,
-    color: OB.ink,
-  },
-  nixieWrap: {
-    alignItems: 'center',
     gap: 10,
-    paddingVertical: 6,
-  },
-  nixieRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  nixieCell: {
-    width: 42,
-    height: 54,
-    borderRadius: 12,
-    backgroundColor: '#12161E',
-    borderWidth: 1,
-    borderColor: '#FF551F66',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  nixieDigit: {
-    fontFamily: MONO_FONT,
-    fontSize: 26,
-    lineHeight: 32,
-    color: OB.ink,
-    ...TABULAR_STYLE,
-  },
-  nixieFilament: {
-    position: 'absolute',
-    bottom: 0,
-    left: 6,
-    right: 6,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: OB.orange,
-    opacity: 0.85,
-  },
-  completedCard: {
-    alignItems: 'center',
-    paddingVertical: 24,
-  },
-  completedSeal: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: '#10B9811A',
-    borderWidth: 1,
-    borderColor: '#10B98148',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sensorWrap: {
-    backgroundColor: OB.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: OB.hairline,
     padding: 13,
-    gap: 10,
+    borderRadius: 16,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    alignItems: 'flex-start',
   },
-  sensorHeader: {
+  alertTxt: {
+    flex: 1,
+    fontFamily: 'DMSansSemiBold',
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#991B1B',
+  },
+  verifiedBox: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 13,
+    borderRadius: 16,
+    backgroundColor: C.mint,
+    borderWidth: 1,
+    borderColor: '#B7EED6',
+    alignItems: 'flex-start',
+  },
+  verifiedTxt: {
+    flex: 1,
+    fontFamily: 'DMSansSemiBold',
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#0C6F50',
+  },
+  demoNote: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: C.muted,
+    textAlign: 'center',
+  },
+  centerBlock: {
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+  },
+  otp1Input: {
+    minHeight: 48,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    backgroundColor: '#F4F5F7',
+    borderWidth: 1,
+    borderColor: C.line,
+    fontFamily: 'DMSansBold',
+    fontSize: 16,
+    letterSpacing: 3,
+    color: C.ink,
+  },
+  stripCard: {
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    backgroundColor: '#FFFFFFDC',
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    gap: 8,
+  },
+  stripRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
   },
-  microLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    lineHeight: 13,
-    letterSpacing: 1.1,
-    color: OB.muted,
-    ...TABULAR_STYLE,
-  },
-  microStatus: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.5,
-    ...TABULAR_STYLE,
-  },
-  sensorGrid: {
-    flexDirection: 'row',
-    gap: 6,
-    minHeight: 56,
-  },
-  sensorCell: {
+  stripCell: {
     flex: 1,
-    minWidth: 0,
-    backgroundColor: OB.bg,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#1D222C',
-    paddingHorizontal: 6,
-    paddingVertical: 8,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
+    gap: 2,
+    paddingHorizontal: 4,
   },
-  sensorCellLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 8.5,
-    lineHeight: 11,
-    letterSpacing: 0.9,
-    color: OB.muted,
+  stripDivider: {
+    width: 1,
+    height: 26,
+    backgroundColor: '#E2E5EA',
   },
-  sensorValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    maxWidth: '100%',
+  stripKey: {
+    fontFamily: 'DMSansBold',
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: C.muted,
   },
-  sensorCellValue: {
-    fontFamily: MONO_FONT,
+  stripVal: {
+    fontFamily: 'DMSansBold',
+    fontSize: 13,
+    color: C.ink,
+  },
+  stripFoot: {
     fontSize: 11,
     lineHeight: 15,
-    textAlign: 'center',
-    ...TABULAR_STYLE,
-  },
-  sensorMeta: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: OB.muted,
-  },
-  footNote: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: OB.muted,
-  },
-  footNoteCentered: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: OB.muted,
+    color: C.muted,
     textAlign: 'center',
   },
 });

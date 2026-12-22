@@ -1,10 +1,10 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Image, Pressable, View} from 'react-native';
+import {Image, Pressable, StyleSheet, View} from 'react-native';
+import Svg, {Defs, LinearGradient, Rect, Stop} from 'react-native-svg';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {SurfaceGradient} from '../components/SurfaceGradient';
 import {TelemetryOrb} from '../components/TelemetryOrb';
-import {COLORS as C, formatAmount} from '../model';
-import {COCKPIT} from '../motion';
+import {formatAmount} from '../model';
 import {
   getItems,
   getMerchants,
@@ -18,12 +18,65 @@ import {
 } from '../pilot';
 import {useApp} from '../state';
 import {hostelName} from '../campus';
-import {Button, Card, ErrorNotice, Heading, Icon, Label, Loading, Mono, PageTitle, Pill, T} from '../ui';
+import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label as CeramicLabel, Loading, Mono, PageTitle, Pill, T} from '../ui';
 
 const QUOTE_VALID_MS = 10 * 60 * 1000; // the server rejects orders on expired quotes
 
 // Tuck Shop / hot food ordering: browse, cart, checkout. Prices and fees come
 // only from the server quote; the client never computes what a student pays.
+
+const DUSK_COCKPIT = {
+  obsidian: '#120D13',
+  canvas: '#120D13',
+  surface: '#1F1720',
+  surfaceRaised: '#2A202B',
+  raised: '#2A202B',
+  surfaceDeep: '#0D090E',
+  deep: '#0D090E',
+  hairline: '#3A2C34',
+  hairlineStrong: '#D8925C55',
+  ink: '#F7F3EE',
+  inkSoft: '#E2D8D1',
+  muted: '#B5A69E',
+  dim: '#7E706A',
+  orange: '#D8925C',
+  orangeSoft: '#F0B078',
+  emerald: '#34D399',
+  emeraldSoft: '#6EE7B7',
+  amber: '#F5B041',
+  amberSoft: '#FCD34D',
+  crimson: '#F87171',
+  crimsonSoft: '#FCA5A5',
+  hudBg: '#161017E0',
+  white: '#FFFFFF',
+} as const;
+
+const COCKPIT = DUSK_COCKPIT;
+
+function Label({children, style}: React.ComponentProps<typeof CeramicLabel>) {
+  return (
+    <CeramicLabel style={[{color: DUSK_COCKPIT.muted}, style]}>
+      {children}
+    </CeramicLabel>
+  );
+}
+
+function Heading({children, style}: React.ComponentProps<typeof CeramicHeading>) {
+  return (
+    <CeramicHeading style={[{color: DUSK_COCKPIT.ink}, style]}>
+      {children}
+    </CeramicHeading>
+  );
+}
+
+function Card({children, style}: React.ComponentProps<typeof CeramicCard>) {
+  return (
+    <CeramicCard style={[{backgroundColor: '#1F1720EB', borderColor: '#3A2C34'}, style]}>
+      {children}
+    </CeramicCard>
+  );
+}
+
 export default function TuckShop() {
   const {session} = useApp();
   // Preview sessions carry no credential field; the QA-preview notice renders
@@ -152,7 +205,7 @@ export default function TuckShop() {
             QA Preview · ordering unavailable
           </T>
         </View>
-        <T style={{fontSize: 13, color: C.muted, lineHeight: 20}}>
+        <T style={{fontSize: 13, color: '#B5A69E', lineHeight: 20}}>
           Tuck Shop quotes and departures come from the backend, which the offline QA preview does not reach. Exit preview and sign in to order for real.
         </T>
       </Card>
@@ -173,6 +226,7 @@ export default function TuckShop() {
   return (
     <View style={{gap: 20}}>
       <PageTitle
+        light
         eyebrow={merchant.kind === 'hot_food' ? 'After-hours hot food' : 'Tuck Shop Express'}
         title={merchant.name}
         description={`Batched delivery to ${hostelName(departure?.hostel_block ?? merchant.hostel_block)}.`}
@@ -185,9 +239,28 @@ export default function TuckShop() {
         }
       />
 
+      <View style={{width: '100%', height: 144, borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: '#D8925C38', backgroundColor: '#19121B', position: 'relative'}}>
+        <Image source={require('../../assets/rover-dusk/dusk-open-hatch.jpg')} style={{width: '100%', height: '100%'}} resizeMode="cover" />
+        <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 100" preserveAspectRatio="none" pointerEvents="none">
+          <Defs>
+            <LinearGradient id="tuckHeroFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0.32" stopColor="#120D13" stopOpacity="0" />
+              <Stop offset="0.72" stopColor="#120D13" stopOpacity="0.62" />
+              <Stop offset="1" stopColor="#120D13" stopOpacity="0.92" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100" height="100" fill="url(#tuckHeroFade)" />
+        </Svg>
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, padding: 16, justifyContent: 'flex-end'}}>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: '#F0B078'}}>INSULATED BAY · CHROMATIC DUSK</T>
+          <T style={{fontFamily: 'ManropeBold', fontSize: 19, color: '#F7F3EE'}}>Fresh from campus kitchens</T>
+        </View>
+
+      </View>
+
       <SurfaceGradient
-        from="#171D28"
-        to="#0B0E13"
+        from="#251A24"
+        to="#120D13"
         radialAccent={merchant.kind === 'hot_food' ? COCKPIT.orange : COCKPIT.emerald}
         radialOpacity={0.16}
         borderRadius={20}
@@ -202,7 +275,7 @@ export default function TuckShop() {
             <Label style={{color: COCKPIT.muted}}>YOUR CAMPUS COUNTER</Label>
             <Heading style={{fontSize: 23, lineHeight: 30, color: COCKPIT.ink}}>
               {merchant.kind === 'hot_food'
-                ? 'Something warm.\\nSomewhere close.'
+                ? 'Something warm.\nSomewhere close.'
                 : 'Your late-night\\nstudy essentials.'}
             </Heading>
             <T style={{fontSize: 12, lineHeight: 19, color: COCKPIT.inkSoft}}>
@@ -254,7 +327,7 @@ export default function TuckShop() {
           {paidFor === placedId ? (
             <View
               style={{
-                backgroundColor: '#10B9811A',
+                backgroundColor: '#0F2E24',
                 borderWidth: 1,
                 borderColor: '#10B98155',
                 borderRadius: 14,
@@ -271,7 +344,7 @@ export default function TuckShop() {
           ) : (
             <View style={{width: '100%'}}>
               <Button
-                variant="orange"
+                variant="copper"
                 icon="card-outline"
                 loading={busy}
                 onPress={() => {
@@ -295,7 +368,7 @@ export default function TuckShop() {
               After Hours home
             </Button>
             <Button
-              variant="ghost"
+              variant="secondary"
               onPress={() => {
                 setPlacedId(null);
                 setCart({});
@@ -338,7 +411,7 @@ export default function TuckShop() {
                   <Mono style={{fontSize: 20, lineHeight: 26, color: COCKPIT.ink, fontWeight: '700'}}>
                     {departure.window_start.slice(11, 16)}
                   </Mono>
-                  <Mono style={{fontSize: 10, color: C.muted}}>
+                  <Mono style={{fontSize: 10, color: '#B5A69E'}}>
                     Closes {departure.window_end.slice(11, 16)}
                   </Mono>
                 </View>
@@ -358,10 +431,10 @@ export default function TuckShop() {
                   <Mono style={{fontSize: 20, lineHeight: 26, color: COCKPIT.emeraldSoft, fontWeight: '700'}}>
                     {departure.remaining} / {departure.capacity}
                   </Mono>
-                  <T style={{fontSize: 10, color: C.muted}}>Server-confirmed capacity</T>
+                  <T style={{fontSize: 10, color: '#B5A69E'}}>Server-confirmed capacity</T>
                 </View>
               </View>
-              <T style={{fontSize: 12, color: C.muted}}>
+              <T style={{fontSize: 12, color: '#B5A69E'}}>
                 {departure.remaining}/{departure.capacity} compartments left in this window. Cutoff closes when the window is full.
               </T>
             </Card>
@@ -382,7 +455,7 @@ export default function TuckShop() {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 12,
-                    borderColor: qty > 0 ? '#FF551F66' : COCKPIT.hairline,
+                    borderColor: qty > 0 ? '#D8925C88' : COCKPIT.hairline,
                   }}
                 >
                   <View style={{flex: 1, minWidth: 0, gap: 3}}>
@@ -417,7 +490,7 @@ export default function TuckShop() {
                     >
                       <Icon name="remove-outline" size={17} color={COCKPIT.ink} />
                     </Pressable>
-                    <Mono style={{fontSize: 14, fontWeight: '700', minWidth: 20, textAlign: 'center'}}>
+                    <Mono style={{fontSize: 15, fontWeight: '700', minWidth: 24, textAlign: 'center', color: COCKPIT.ink}}>
                       {qty}
                     </Mono>
                     <Pressable
@@ -448,8 +521,8 @@ export default function TuckShop() {
           </View>
 
           <SurfaceGradient
-            from="#151A22"
-            to="#0D1016"
+            from="#251A24"
+            to="#120D13"
             radialAccent={quoteValid ? COCKPIT.emerald : COCKPIT.orange}
             radialOpacity={0.12}
             borderRadius={20}
@@ -506,14 +579,14 @@ export default function TuckShop() {
                 ))}
 
                 <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
-                  <T style={{fontSize: 13, color: C.muted}}>Items</T>
+                  <T style={{fontSize: 13, color: '#B5A69E'}}>Items</T>
                   <Mono style={{fontSize: 13, color: COCKPIT.inkSoft}}>
                     {formatAmount(quoteValid ? quote!.total_paise - quote!.fee_paise : itemsTotal)}
                   </Mono>
                 </View>
 
                 <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
-                  <T style={{fontSize: 13, color: C.muted}}>Delivery fee</T>
+                  <T style={{fontSize: 13, color: '#B5A69E'}}>Delivery fee</T>
                   <Mono style={{fontSize: 13, color: COCKPIT.inkSoft}}>
                     {formatAmount(quoteValid ? quote!.fee_paise : (feePreview ?? 0))}
                   </Mono>
@@ -540,7 +613,7 @@ export default function TuckShop() {
                 {quoteValid && quote && (
                   <View
                     style={{
-                      backgroundColor: '#0E2019',
+                      backgroundColor: '#0F2E24',
                       borderWidth: 1,
                       borderColor: '#10B98155',
                       padding: 13,
@@ -573,7 +646,7 @@ export default function TuckShop() {
                 {quote && !quoteValid && (
                   <View
                     style={{
-                      backgroundColor: '#231A0B',
+                      backgroundColor: '#2E2010',
                       borderWidth: 1,
                       borderColor: '#F59E0B55',
                       borderRadius: 12,
@@ -596,7 +669,7 @@ export default function TuckShop() {
                       Get a new quote
                     </Button>
                     <Button
-                      variant="orange"
+                      variant="copper"
                       icon="lock-closed-outline"
                       onPress={() => void confirmOrder()}
                       loading={busy}
@@ -607,7 +680,7 @@ export default function TuckShop() {
                   </View>
                 ) : (
                   <Button
-                    variant="primary"
+                    variant="copper"
                     icon="receipt-outline"
                     onPress={() => void requestQuote()}
                     loading={busy}
@@ -618,12 +691,12 @@ export default function TuckShop() {
                   </Button>
                 )}
 
-                <Mono style={{fontSize: 10, color: C.muted}}>
+                <Mono style={{fontSize: 10, color: '#B5A69E'}}>
                   Simulated checkout — no real money moves. Payment is confirmed separately from loading.
                 </Mono>
               </>
             ) : (
-              <T style={{fontSize: 13, color: C.muted}}>
+              <T style={{fontSize: 13, color: '#B5A69E'}}>
                 Add something from the catalogue to see fees and the total before confirming.
               </T>
             )}

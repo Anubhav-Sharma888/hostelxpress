@@ -131,7 +131,7 @@ function DeliveryContent() {
     };
   }, [paymentToken, paymentOrderId, paymentOrderStatus, paymentPickupState, session?.mode]);
 
-  const topPad = desktop ? 18 : insets.top + 68;
+  const topPad = desktop ? insets.top + 74 : insets.top + 68;
   const padX = desktop ? 24 : 16;
 
   if (!storedOrder) {
@@ -343,8 +343,8 @@ function DeliveryContent() {
     <View style={styles.root}>
       {/* Full-Bleed Dual-Mode Hardware / Tactical Map Hero */}
       <SurfaceGradient
-        from="#141923"
-        to={COCKPIT.obsidian}
+        from="#F7F8FA"
+        to={C.canvas}
         radialAccent={
           order.status === 'Failed'
             ? COCKPIT.crimson
@@ -352,7 +352,7 @@ function DeliveryContent() {
               ? COCKPIT.emerald
               : COCKPIT.orange
         }
-        radialOpacity={0.18}
+        radialOpacity={0.05}
         style={[
           styles.heroStage,
           {paddingTop: topPad, paddingHorizontal: padX},
@@ -386,7 +386,7 @@ function DeliveryContent() {
                   {
                     color:
                       order.status === 'Failed'
-                        ? '#FCA5A5'
+                        ? COCKPIT.crimson
                         : unlocked || order.status === 'Completed'
                           ? COCKPIT.emerald
                           : COCKPIT.orange,
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
     marginTop: -16,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    backgroundColor: '#0D1016',
+    backgroundColor: '#F4F5F7',
     borderTopWidth: 1,
     borderColor: COCKPIT.hairline,
     paddingTop: 12,
@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#2B3240',
+    backgroundColor: '#D2D7DE',
     alignSelf: 'center',
     marginBottom: 2,
   },
@@ -734,10 +734,10 @@ const styles = StyleSheet.create({
   pickupStepActive: {
     backgroundColor: COCKPIT.surfaceRaised,
     borderWidth: 1,
-    borderColor: '#FF551F70',
+    borderColor: '#EA4E2470',
   },
   pickupStepDone: {
-    backgroundColor: '#10B98114',
+    backgroundColor: '#DDF7EC',
   },
   pickupStepTitle: {
     fontFamily: MONO_FONT,
@@ -776,9 +776,9 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 14,
     color: COCKPIT.orange,
-    backgroundColor: '#FF551F1A',
+    backgroundColor: '#FDECE6',
     borderWidth: 1,
-    borderColor: '#FF551F44',
+    borderColor: '#EA4E2444',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,

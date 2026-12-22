@@ -8,32 +8,40 @@ HostelXpress is a full-stack campus rover delivery platform built for university
 
 ---
 
-## Visual Showcase — v1.8.0 Machined Obsidian Cockpit UI
+## Visual Showcase — v1.9.0 Dual-World UI (Daylight Ceramic Spatial + Chromatic Dusk Glass)
 
-All screenshots below are **live rendered captures** from the implemented Expo Web / React Native application (`PR #10`, `v1.8.0`).
+All screenshots below are **live rendered captures** from the implemented Expo Web / React Native application (`feat/dual-world-ceramic-dusk`, `v1.9.0`).
 
-![HostelXpress v1.8.0 Desktop Home — Machined Obsidian Cockpit](docs/preview/desktop-home.png)
+### Daylight Ceramic Spatial (Parcel Routes)
 
-| Desktop · Vector Live Tracking Map | Desktop · 3-Bay Cutaway & ₹10 Interlock Vault |
+![HostelXpress v1.9.0 Desktop Home — Daylight Ceramic Spatial](docs/preview/desktop-home.png)
+
+| Desktop · Tilted 3D Campus Diorama | Desktop · Rover Key & ₹10 QR Pass |
 | :---: | :---: |
 | ![Desktop Live Tracking](docs/preview/desktop-tracking.png) | ![Desktop Pay & Unlock](docs/preview/desktop-payment.png) |
 
-| Mobile · Sign-In & QA Preview | Mobile · Vector Tracking Map | Mobile · Arrived · Pay Due Vault |
-| :---: | :---: | :---: |
-| ![Mobile Sign-In](docs/preview/v1.8-obsidian-cockpit/mobile-sign-in.png) | ![Mobile Tracking](docs/preview/mobile-tracking.png) | ![Mobile Payment](docs/preview/mobile-payment.png) |
+| Mobile · GATE 2 & RadialArcDock | Mobile · Live Tracking Strip | Mobile · Rover Key QR | Tablet · Daylight Ceramic |
+| :---: | :---: | :---: | :---: |
+| ![Mobile Home](docs/preview/mobile-home.png) | ![Mobile Tracking](docs/preview/mobile-tracking.png) | ![Mobile Payment](docs/preview/mobile-payment.png) | ![Tablet Home](docs/preview/tablet-home.png) |
 
-| Mobile · Paid · Bay 01 Open | Mobile · After Hours Delivery | Tablet · Obsidian Cockpit |
-| :---: | :---: | :---: |
-| ![Mobile Handover Open](docs/preview/v1.8-obsidian-cockpit/mobile-handover-paid.png) | ![Mobile After Hours](docs/preview/v1.8-obsidian-cockpit/mobile-afterhours.png) | ![Tablet Home](docs/preview/tablet-home.png) |
+### Chromatic Dusk Glass (After Hours · Tuck Shop · Merchant Queue)
 
-*Previous design archive:* [Figma — v2 Studio Editorial](https://www.figma.com/design/iTGrxATS73FWD67DmjhLOQ?node-id=5-68) · [Design Spec](docs/design/v2-studio-editorial.md)
+| Desktop · After Hours (Open Window) | Desktop · Tuck Shop (Locked ₹280 Quote) | Desktop · Merchant Queue (Bay 01 · Insulated) |
+| :---: | :---: | :---: |
+| ![Desktop After Hours](docs/preview/desktop-afterhours-open.png) | ![Desktop Tuck Shop Quote](docs/preview/desktop-tuckshop-quote.png) | ![Desktop Merchant Queue](docs/preview/desktop-merchant.png) |
+
+| Mobile · After Hours Hero | Mobile · Locked ₹280 Quote | Mobile · Merchant Queue |
+| :---: | :---: | :---: |
+| ![Mobile After Hours](docs/preview/mobile-afterhours-open.png) | ![Mobile Tuck Shop Quote](docs/preview/mobile-tuckshop-quote.png) | ![Mobile Merchant Queue](docs/preview/mobile-merchant.png) |
+
+*Previous design archives:* [v1.8.0 Machined Obsidian Cockpit](docs/preview/v1.8-obsidian-cockpit/) · [Figma — v2 Studio Editorial](https://www.figma.com/design/iTGrxATS73FWD67DmjhLOQ?node-id=5-68) · [Design Spec](docs/design/v2-studio-editorial.md)
 
 ---
 
 ## Download the Android App
 
-* **Latest Release (`v1.8.0` — Machined Obsidian Cockpit):** [v1.8.0 Release](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.8.0) · [All Releases](https://github.com/Anubhav-Sharma888/hostelxpress/releases) · [Actions Build Status](https://github.com/Anubhav-Sharma888/hostelxpress/actions)
-* **Previous Releases:** [v1.7.0 (Studio Editorial)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.7.0) · [v1.6.0 (Six Campus Hostels)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.6.0)
+* **Latest Release (`v1.9.0` — Dual-World: Daylight Ceramic & Chromatic Dusk):** [v1.9.0 Release](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.9.0) · [All Releases](https://github.com/Anubhav-Sharma888/hostelxpress/releases) · [Actions Build Status](https://github.com/Anubhav-Sharma888/hostelxpress/actions)
+* **Previous Releases:** [v1.8.0 (Machined Obsidian Cockpit)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.8.0) · [v1.7.0 (Studio Editorial)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.7.0) · [v1.6.0 (Six Campus Hostels)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.6.0)
 
 > **Testing build notice:** Android APKs published on GitHub Releases are standalone debug-signed staging/QA builds (they bundle JavaScript and require no Metro server). They are tester artifacts, not Play Store production builds. Always verify the `.sha256` checksum attached to each release before installing.
 
@@ -69,7 +77,7 @@ All screenshots below are **live rendered captures** from the implemented Expo W
 1. **Sign In & Set Your Hostel:** Sign in with your campus account (or demo session locally) and select your default hostel under **Profile**.
 2. **Send Your Package to Gate 2:** When ordering on Amazon, Flipkart, Swiggy, or Zomato, set the drop address to **"Gate 2 HostelXpress Desk"**.
 3. **Book a Rover (`₹10`):**
-   * Tap **Book a Delivery (₹10)** on the Home screen.
+   * Tap **₹10 DISPATCH** on the Home screen radial dial (or **SEND**).
    * Confirm your **Destination Hostel**, enter your **Room & Wing**, pick the **Courier Carrier**, and enter the **AWB / Delivery Slip ID**.
    * Tap **Confirm booking**. A compartment bay is reserved automatically.
 4. **Courier Loading (`OTP 1`):** If your courier requires a delivery OTP at Gate 2, enter it in the **Courier OTP · OTP 1** card on your active order screen so the rover displays it once to the rider.
@@ -81,7 +89,7 @@ All screenshots below are **live rendered captures** from the implemented Expo W
    * Wait for **Ready to Collect · Bay #** confirmation, collect your parcel, and **close the lid firmly** so the rover confirms closure.
 
 ### 4. Ordering Late-Night Snacks (After Hours / Tuckshop)
-1. From Home, tap **Night Delivery Window** (*After Hours*).
+1. From Home, tap **NIGHT** on the radial dial (or the **After Hours Delivery** card on desktop).
 2. Pick an open campus merchant and departure window, add items to your cart, and tap **Get quote**.
 3. Review the server-locked total and tap **Confirm This Order**.
 
@@ -101,7 +109,8 @@ All screenshots below are **live rendered captures** from the implemented Expo W
 | **`v1.5.0` – `v1.5.2`** | 20 – 21 Nov 2026 | Automated GitHub Actions Android Staging pipeline, cold-start staging sign-in resilience, dedicated Delivery History screen (`/history`), and support dialer integration. |
 | **`v1.6.0`** | 21 – 24 Nov 2026 | Six confirmed campus hostels, strict `OTP 1` (courier display) vs `OTP 2` (paid student pickup) architecture (`0004` & `0005` migrations), read-only Razorpay payment recovery, audit remediation, and zero-vulnerability dependency lockfile. |
 | **`v1.7.0`** | Dec 2026 | Complete **v2 · Studio Editorial** UI redesign across all screens in Figma and `apps/student` with daylight studio 3D rover photography, 3D campus map, matte-carbon Pay & Unlock vault, full codebase flaw audit fixes (hostel names, factual profile/delivery states, modal navigation, demo merchant fast-track, refreshed TypeScript router types), and automated `v1.7.0` Android Staging release workflow. |
-| **`v1.8.0`** *(Current)* | Dec 2026 | **Machined Obsidian Cockpit (Direction B)** full dark spatial redesign across all 25 student & pilot app files (`PR #10`): illuminated wireframe **3-Bay `RoverCutaway`** (lid closed until `pickupState === 'open'`), dark vector **`CampusMap`** schematic (6 real hostels, discrete status beacon, 15s-gated fresh GPS readout), unified Two-Stage **`UnlockVault`** (`1. ₹10 FEE ── 2. ROVER OTP 2`, `SlideActionTrack` + Nixie digit cells + display-only `OTP 1`), floating carbon HUD/dock, zero new npm dependencies (`0` moderate+ audit vulnerabilities), and signed `v1.8.0` Android Staging APK (`versionCode: 13`, `phoneTested: false`). |
+| **`v1.8.0`** | Dec 2026 | **Machined Obsidian Cockpit (Direction B)** full dark spatial redesign across all 25 student & pilot app files (`PR #10`): illuminated wireframe **3-Bay `RoverCutaway`**, dark vector **`CampusMap`** schematic, unified Two-Stage **`UnlockVault`**, floating carbon HUD/dock, zero new npm dependencies, and signed `v1.8.0` Android Staging APK (`versionCode: 13`, `phoneTested: false`). |
+| **`v1.9.0`** *(Current)* | Dec 2026 | **Dual-World UI Redesign** (`Daylight Ceramic Spatial` for parcel routes + `Chromatic Dusk Glass` for After Hours, Tuck Shop, and Merchant Queue): sunlit ceramic 6-wheel rover hero with monumental `GATE 2` backdrop and curved frosted **`RadialArcDock`** (`SEND / LIVE / NIGHT` + `₹10 DISPATCH` dial), tilted 3D campus diorama (`GATE 2` + confirmed hostel markers), two-state frosted **`ROVER KEY`** boarding pass, smoked-plum Dusk screens with smooth SVG gradient fades, brushed copper CTAs, live-seeded pilot QA polish, zero new npm dependencies, and `v1.9.0` Android Staging APK (`versionCode: 14`, `phoneTested: false`). |
 
 ---
 
@@ -109,12 +118,12 @@ All screenshots below are **live rendered captures** from the implemented Expo W
 
 | Path | Purpose |
 | :--- | :--- |
-| `apps/student/` | Expo SDK 58 React Native + Web student application (`v1.8.0`, Machined Obsidian Cockpit UI) |
+| `apps/student/` | Expo SDK 58 React Native + Web student application (`v1.9.0`, Dual-World Ceramic & Dusk UI) |
 | `services/api/` | FastAPI backend: authenticated student API, reservations, timers, Razorpay QR/webhooks, OTP1/OTP2 store, device ingest, MQTT bridge/worker |
 | `integrations/device_connector/` | Drop-in Python connector (`hostelxpress_link`) for the robotics team: TLS MQTT, signed HTTP, durable ledger, local safety guards |
 | `supabase/` | Database schema (`init.sql`), migrations (`0001`–`0005`), and disposable PostgreSQL RLS/concurrency tests |
 | `contracts/mqtt/` | Versioned MQTT JSON payload schemas (`wire.schema.json`) |
-| `docs/` | Architecture, MQTT contract, hardware handoff, OTP1/OTP2 design, live `v1.8.0` Obsidian Cockpit screenshots & `v2` archive, and phase/audit review records |
+| `docs/` | Architecture, MQTT contract, hardware handoff, OTP1/OTP2 design, live `v1.9.0` Dual-World screenshots plus `v1.8.0` & `v2` archives, and phase/audit review records |
 | `scripts/` | Ubuntu setup, Phase 0 checks, local demo stack (`run_demo.sh` / `stop_demo.sh`), and local Android APK build script |
 | `tests/` | Contract tests, Playwright E2E journeys, and loopback adapter/MQTT TLS acceptance harnesses |
 | `.github/workflows/` | CI pipelines (`phase0.yml`, `phase1.yml`) and verified Android Staging release workflows |

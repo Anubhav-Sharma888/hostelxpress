@@ -1,46 +1,46 @@
-import React, {useEffect} from 'react';
+import {useEffect} from 'react';
 import {Platform, View} from 'react-native';
-import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
+import {usePathname} from 'expo-router';
 import {useFonts} from 'expo-font';
+import {COLORS as C, DUSK} from '../model';
 import {AppProvider} from '../state';
 import {AppShell} from '../components/AppShell';
-import {COLORS} from '../model';
 import {Loading} from '../ui';
 
-export default function Layout() {
-  const [loaded, error] = useFonts({
+const DUSK_ROUTES = ['/afterhours', '/tuckshop', '/merchant'];
+
+export default function RootLayout() {
+  const pathname = usePathname();
+  const isDusk = DUSK_ROUTES.some(r => pathname.startsWith(r));
+  const bg = isDusk ? DUSK.canvas : C.canvas;
+
+  const [fontsLoaded] = useFonts({
     DMSans: require('../../assets/fonts/PlusJakartaSans-Regular.ttf'),
     DMSansMedium: require('../../assets/fonts/PlusJakartaSans-Medium.ttf'),
-    DMSansBold: require('../../assets/fonts/PlusJakartaSans-Bold.ttf'),
-    ManropeBold: require('../../assets/fonts/PlusJakartaSans-Bold.ttf'),
+    DMSansSemiBold: require('../../assets/fonts/PlusJakartaSans-Bold.ttf'),
     JakartaExtraBold: require('../../assets/fonts/PlusJakartaSans-ExtraBold.ttf'),
+    DMSansBold: require('../../assets/fonts/PlusJakartaSans-Bold.ttf'),
+    ManropeBold: require('../../assets/fonts/PlusJakartaSans-ExtraBold.ttf'),
   });
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      document.documentElement.style.backgroundColor = COLORS.canvas;
-      document.body.style.backgroundColor = COLORS.canvas;
+      document.documentElement.style.backgroundColor = bg;
+      document.body.style.backgroundColor = bg;
+      document.body.style.color = isDusk ? DUSK.ink : C.ink;
     }
-  }, []);
-
-  if (!loaded && !error) {
-    return (
-      <View style={{flex: 1, backgroundColor: COLORS.canvas, justifyContent: 'center'}}>
-        <StatusBar style="light" />
-        <Loading label="Opening your campus space…" />
-      </View>
-    );
-  }
+  }, [bg, isDusk]);
 
   return (
-    <SafeAreaProvider style={{flex: 1, backgroundColor: COLORS.canvas}}>
-      <View style={{flex: 1, backgroundColor: COLORS.canvas}}>
-        <AppProvider>
-          <StatusBar style="light" />
-          <AppShell />
-        </AppProvider>
-      </View>
+    <SafeAreaProvider style={{flex: 1, backgroundColor: bg}}>
+      <StatusBar style={isDusk ? 'light' : 'dark'} />
+      <AppProvider>
+        <View style={{flex: 1, backgroundColor: bg}}>
+          {fontsLoaded ? <AppShell /> : <Loading label="Launching HostelXpress…" />}
+        </View>
+      </AppProvider>
     </SafeAreaProvider>
   );
 }
