@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Image, Pressable, View} from 'react-native';
+import {Image, Pressable, StyleSheet, View} from 'react-native';
+import Svg, {Defs, LinearGradient, Rect, Stop} from 'react-native-svg';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {SurfaceGradient} from '../components/SurfaceGradient';
 import {TelemetryOrb} from '../components/TelemetryOrb';
@@ -17,7 +18,7 @@ import {
 } from '../pilot';
 import {useApp} from '../state';
 import {hostelName} from '../campus';
-import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label, Loading, Mono, PageTitle, Pill, T} from '../ui';
+import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label as CeramicLabel, Loading, Mono, PageTitle, Pill, T} from '../ui';
 
 const QUOTE_VALID_MS = 10 * 60 * 1000; // the server rejects orders on expired quotes
 
@@ -51,6 +52,14 @@ const DUSK_COCKPIT = {
 } as const;
 
 const COCKPIT = DUSK_COCKPIT;
+
+function Label({children, style}: React.ComponentProps<typeof CeramicLabel>) {
+  return (
+    <CeramicLabel style={[{color: DUSK_COCKPIT.muted}, style]}>
+      {children}
+    </CeramicLabel>
+  );
+}
 
 function Heading({children, style}: React.ComponentProps<typeof CeramicHeading>) {
   return (
@@ -232,7 +241,17 @@ export default function TuckShop() {
 
       <View style={{width: '100%', height: 144, borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: '#D8925C38', backgroundColor: '#19121B', position: 'relative'}}>
         <Image source={require('../../assets/rover-dusk/dusk-open-hatch.jpg')} style={{width: '100%', height: '100%'}} resizeMode="cover" />
-        <View style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(18, 13, 19, 0.36)', padding: 16, justifyContent: 'flex-end'}}>
+        <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 100" preserveAspectRatio="none" pointerEvents="none">
+          <Defs>
+            <LinearGradient id="tuckHeroFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0.32" stopColor="#120D13" stopOpacity="0" />
+              <Stop offset="0.72" stopColor="#120D13" stopOpacity="0.62" />
+              <Stop offset="1" stopColor="#120D13" stopOpacity="0.92" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100" height="100" fill="url(#tuckHeroFade)" />
+        </Svg>
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, padding: 16, justifyContent: 'flex-end'}}>
           <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: '#F0B078'}}>INSULATED BAY · CHROMATIC DUSK</T>
           <T style={{fontFamily: 'ManropeBold', fontSize: 19, color: '#F7F3EE'}}>Fresh from campus kitchens</T>
         </View>
@@ -349,7 +368,7 @@ export default function TuckShop() {
               After Hours home
             </Button>
             <Button
-              variant="ghost"
+              variant="secondary"
               onPress={() => {
                 setPlacedId(null);
                 setCart({});
@@ -471,7 +490,7 @@ export default function TuckShop() {
                     >
                       <Icon name="remove-outline" size={17} color={COCKPIT.ink} />
                     </Pressable>
-                    <Mono style={{fontSize: 14, fontWeight: '700', minWidth: 20, textAlign: 'center'}}>
+                    <Mono style={{fontSize: 15, fontWeight: '700', minWidth: 24, textAlign: 'center', color: COCKPIT.ink}}>
                       {qty}
                     </Mono>
                     <Pressable
@@ -502,8 +521,8 @@ export default function TuckShop() {
           </View>
 
           <SurfaceGradient
-            from="#151A22"
-            to="#0D1016"
+            from="#251A24"
+            to="#120D13"
             radialAccent={quoteValid ? COCKPIT.emerald : COCKPIT.orange}
             radialOpacity={0.12}
             borderRadius={20}
@@ -661,7 +680,7 @@ export default function TuckShop() {
                   </View>
                 ) : (
                   <Button
-                    variant="primary"
+                    variant="copper"
                     icon="receipt-outline"
                     onPress={() => void requestQuote()}
                     loading={busy}

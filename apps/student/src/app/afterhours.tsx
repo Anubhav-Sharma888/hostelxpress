@@ -8,7 +8,7 @@ import {formatAmount} from '../model';
 import {getMerchants, PilotMerchant, PilotSchedule} from '../pilot';
 import {useApp} from '../state';
 import {hostelName} from '../campus';
-import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label, Loading, Mono, PageTitle, Pill, T} from '../ui';
+import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label as CeramicLabel, Loading, Mono, PageTitle, Pill, T} from '../ui';
 
 const merchantPhotos = {
   hot_food: require('../../assets/stitch/wraps.jpg'),
@@ -43,6 +43,14 @@ const DUSK_COCKPIT = {
 } as const;
 
 const COCKPIT = DUSK_COCKPIT;
+
+function Label({children, style}: React.ComponentProps<typeof CeramicLabel>) {
+  return (
+    <CeramicLabel style={[{color: DUSK_COCKPIT.muted}, style]}>
+      {children}
+    </CeramicLabel>
+  );
+}
 
 function Heading({children, style}: React.ComponentProps<typeof CeramicHeading>) {
   return (
@@ -144,14 +152,14 @@ export default function AfterHours() {
           <Defs>
             <LinearGradient id="duskHeroFade" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0.38" stopColor="#120D13" stopOpacity="0" />
-              <Stop offset="0.75" stopColor="#120D13" stopOpacity="0.55" />
-              <Stop offset="1" stopColor="#120D13" stopOpacity="0.88" />
+              <Stop offset="0.75" stopColor="#120D13" stopOpacity="0.68" />
+              <Stop offset="1" stopColor="#120D13" stopOpacity="0.94" />
             </LinearGradient>
           </Defs>
           <Rect x="0" y="0" width="100" height="100" fill="url(#duskHeroFade)" />
         </Svg>
         <View style={{position: 'absolute', left: 18, right: 64, bottom: 16, gap: 2}}>
-          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: '#F0B078'}}>CHROMATIC DUSK · 11 PM – 2 AM</T>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: '#F0B078'}}>CHROMATIC DUSK · AFTER HOURS</T>
           <T style={{fontFamily: 'ManropeBold', fontSize: 21, color: '#F7F3EE'}}>Night rover on standby</T>
         </View>
         <View style={{position: 'absolute', right: 14, top: 18, bottom: 18, justifyContent: 'space-between', alignItems: 'flex-end'}}>
@@ -397,7 +405,7 @@ export default function AfterHours() {
                   </Pill>
                 )}
                 <Button
-                  variant={merchant.kind === 'hot_food' ? 'orange' : 'primary'}
+                  variant={merchant.kind === 'hot_food' ? 'copper' : 'emerald'}
                   icon={merchant.kind === 'hot_food' ? 'flame-outline' : 'basket-outline'}
                   disabled={!next || full || closed}
                   onPress={() =>

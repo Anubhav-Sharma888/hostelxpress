@@ -1,11 +1,12 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {useRouter} from 'expo-router';
-import {Image, TextInput, useWindowDimensions, View} from 'react-native';
+import {Image, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
+import Svg, {Defs, LinearGradient, Rect, Stop} from 'react-native-svg';
 import {SurfaceGradient} from '../components/SurfaceGradient';
 import {TelemetryOrb} from '../components/TelemetryOrb';
 import {formatAmount} from '../model';
 import {getMerchantOrders, merchantAction, PilotOrder} from '../pilot';
-import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label, Mono, PageTitle, Pill, T} from '../ui';
+import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label as CeramicLabel, Mono, PageTitle, Pill, T} from '../ui';
 
 const ACTIONS: {
   action: 'accept' | 'reject' | 'ready' | 'request_rover' | 'confirm_loading';
@@ -65,6 +66,14 @@ const DUSK_COCKPIT = {
 } as const;
 
 const COCKPIT = DUSK_COCKPIT;
+
+function Label({children, style}: React.ComponentProps<typeof CeramicLabel>) {
+  return (
+    <CeramicLabel style={[{color: DUSK_COCKPIT.muted}, style]}>
+      {children}
+    </CeramicLabel>
+  );
+}
 
 function Heading({children, style}: React.ComponentProps<typeof CeramicHeading>) {
   return (
@@ -146,7 +155,17 @@ export default function MerchantQueue() {
 
       <View style={{width: '100%', height: 120, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#D8925C38', backgroundColor: '#19121B', position: 'relative'}}>
         <Image source={require('../../assets/rover-dusk/dusk-campus-map.jpg')} style={{width: '100%', height: '100%'}} resizeMode="cover" />
-        <View style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(18, 13, 19, 0.45)', padding: 16, justifyContent: 'flex-end'}}>
+        <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 100" preserveAspectRatio="none" pointerEvents="none">
+          <Defs>
+            <LinearGradient id="merchHeroFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0.22" stopColor="#120D13" stopOpacity="0" />
+              <Stop offset="0.68" stopColor="#120D13" stopOpacity="0.65" />
+              <Stop offset="1" stopColor="#120D13" stopOpacity="0.92" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100" height="100" fill="url(#merchHeroFade)" />
+        </Svg>
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, padding: 16, justifyContent: 'flex-end'}}>
           <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: '#F0B078'}}>DUSK DISPATCH QUEUE</T>
           <T style={{fontFamily: 'ManropeBold', fontSize: 18, color: '#F7F3EE'}}>Gate 2 · After Hours Rover Operations</T>
         </View>
@@ -324,12 +343,10 @@ export default function MerchantQueue() {
                         small
                         variant={
                           entry.action === 'reject'
-                            ? 'ghost'
+                            ? 'danger'
                             : entry.action === 'confirm_loading'
                               ? 'emerald'
-                              : entry.action === 'accept' || entry.action === 'request_rover'
-                                ? 'orange'
-                                : 'primary'
+                              : 'copper'
                         }
                         icon={entry.icon as never}
                         loading={busyId === order.order_id + entry.action}
