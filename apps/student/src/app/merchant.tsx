@@ -1,12 +1,11 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {useRouter} from 'expo-router';
-import {TextInput, useWindowDimensions, View} from 'react-native';
+import {Image, TextInput, useWindowDimensions, View} from 'react-native';
 import {SurfaceGradient} from '../components/SurfaceGradient';
 import {TelemetryOrb} from '../components/TelemetryOrb';
-import {COLORS as C, formatAmount} from '../model';
-import {COCKPIT} from '../motion';
+import {formatAmount} from '../model';
 import {getMerchantOrders, merchantAction, PilotOrder} from '../pilot';
-import {Button, Card, ErrorNotice, Heading, Icon, Label, Mono, PageTitle, Pill, T} from '../ui';
+import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label, Mono, PageTitle, Pill, T} from '../ui';
 
 const ACTIONS: {
   action: 'accept' | 'reject' | 'ready' | 'request_rover' | 'confirm_loading';
@@ -38,6 +37,51 @@ const ACTIONS: {
 
 // Merchant staff queue (tablet-first). The staff token scopes every response
 // to one merchant, and the backend owns departure and safety decisions.
+
+const DUSK_COCKPIT = {
+  obsidian: '#120D13',
+  canvas: '#120D13',
+  surface: '#1F1720',
+  surfaceRaised: '#2A202B',
+  raised: '#2A202B',
+  surfaceDeep: '#0D090E',
+  deep: '#0D090E',
+  hairline: '#3A2C34',
+  hairlineStrong: '#D8925C55',
+  ink: '#F7F3EE',
+  inkSoft: '#E2D8D1',
+  muted: '#B5A69E',
+  dim: '#7E706A',
+  orange: '#D8925C',
+  orangeSoft: '#F0B078',
+  emerald: '#34D399',
+  emeraldSoft: '#6EE7B7',
+  amber: '#F5B041',
+  amberSoft: '#FCD34D',
+  crimson: '#F87171',
+  crimsonSoft: '#FCA5A5',
+  hudBg: '#161017E0',
+  white: '#FFFFFF',
+} as const;
+
+const COCKPIT = DUSK_COCKPIT;
+
+function Heading({children, style}: React.ComponentProps<typeof CeramicHeading>) {
+  return (
+    <CeramicHeading style={[{color: DUSK_COCKPIT.ink}, style]}>
+      {children}
+    </CeramicHeading>
+  );
+}
+
+function Card({children, style}: React.ComponentProps<typeof CeramicCard>) {
+  return (
+    <CeramicCard style={[{backgroundColor: '#1F1720EB', borderColor: '#3A2C34'}, style]}>
+      {children}
+    </CeramicCard>
+  );
+}
+
 export default function MerchantQueue() {
   const router = useRouter();
   const {width} = useWindowDimensions();
@@ -84,6 +128,7 @@ export default function MerchantQueue() {
   return (
     <View style={{gap: 20}}>
       <PageTitle
+        light
         eyebrow="Merchant counter"
         title="Tonight's queue."
         description="Accept orders, mark them ready, and call rovers. Departure and safety checks stay with the backend."
@@ -99,9 +144,18 @@ export default function MerchantQueue() {
         }
       />
 
+      <View style={{width: '100%', height: 120, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#D8925C38', backgroundColor: '#19121B', position: 'relative'}}>
+        <Image source={require('../../assets/rover-dusk/dusk-campus-map.jpg')} style={{width: '100%', height: '100%'}} resizeMode="cover" />
+        <View style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(18, 13, 19, 0.45)', padding: 16, justifyContent: 'flex-end'}}>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: '#F0B078'}}>DUSK DISPATCH QUEUE</T>
+          <T style={{fontFamily: 'ManropeBold', fontSize: 18, color: '#F7F3EE'}}>Gate 2 · After Hours Rover Operations</T>
+        </View>
+
+      </View>
+
       <SurfaceGradient
-        from="#171D28"
-        to="#0B0E13"
+        from="#251A24"
+        to="#120D13"
         radialAccent={orders ? COCKPIT.emerald : COCKPIT.orange}
         radialOpacity={0.16}
         borderRadius={22}
@@ -135,14 +189,14 @@ export default function MerchantQueue() {
           <Icon name="key-outline" size={16} color={COCKPIT.orangeSoft} />
           <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: COCKPIT.ink}}>Staff token</T>
         </View>
-        <T style={{fontSize: 11, color: C.muted, lineHeight: 17}}>
+        <T style={{fontSize: 11, color: '#B5A69E', lineHeight: 17}}>
           Provided by the backend operator for your merchant account. It scopes this view to your orders only.
         </T>
         <TextInput
           value={staffToken}
           onChangeText={setStaffToken}
           placeholder="Paste your staff token"
-          placeholderTextColor={C.muted}
+          placeholderTextColor={DUSK_COCKPIT.muted}
           autoComplete="off"
           secureTextEntry
           accessibilityLabel="Merchant staff token"
@@ -161,7 +215,7 @@ export default function MerchantQueue() {
       </Card>
 
       {error && <ErrorNotice message={error} />}
-      {!orders && !error && <Mono style={{fontSize: 11, color: C.muted}}>Waiting for a staff token.</Mono>}
+      {!orders && !error && <Mono style={{fontSize: 11, color: '#B5A69E'}}>Waiting for a staff token.</Mono>}
 
       {orders && !orders.length && (
         <Card style={{padding: 26, alignItems: 'center', gap: 10}}>
@@ -229,11 +283,11 @@ export default function MerchantQueue() {
             >
               <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
                 <Heading style={{fontSize: 19, lineHeight: 26}}>{group.title}</Heading>
-                <Pill tone="neutral">{String(grouped.length)}</Pill>
+                <Pill tone="stone">{String(grouped.length)}</Pill>
               </View>
               {!grouped.length && (
                 <Card style={{padding: 18}}>
-                  <T style={{fontSize: 12, color: C.muted}}>All clear for now.</T>
+                  <T style={{fontSize: 12, color: '#B5A69E'}}>All clear for now.</T>
                 </Card>
               )}
               {grouped.map(order => (
@@ -254,7 +308,7 @@ export default function MerchantQueue() {
                       {order.status}
                     </Pill>
                   </View>
-                  <Mono style={{fontSize: 11, color: C.muted, lineHeight: 17}}>
+                  <Mono style={{fontSize: 11, color: '#B5A69E', lineHeight: 17}}>
                     {order.hostel_block} block · {formatAmount(order.total_paise)} total (incl.{' '}
                     {formatAmount(order.fee_paise)} fee) · payment {order.payment_status}
                   </Mono>

@@ -1,37 +1,59 @@
 import type {Bot, DemoAction, Order, OrderStatus, PickupState, Session} from './api';
 
-// HostelXpress v2 Direction B — Machined Obsidian Cockpit palette.
+// HostelXpress v3 Dual-World: Daylight Ceramic Spatial (parcels) + Chromatic Dusk Glass (After Hours).
 export const COLORS = {
-  // Core semantic tokens (all existing keys preserved)
-  ink: '#F4F6F9',
-  muted: '#8B94A3',
-  forest: '#10B981',
-  dark: '#0C0F14',
-  mint: '#0F2920',
-  primary: '#FF551F',
-  lime: '#FF551F',
+  // Core semantic tokens (all existing keys preserved — Daylight Ceramic Spatial)
+  ink: '#14171C',
+  muted: '#646B75',
+  forest: '#0F9D6F',
+  dark: '#14171C',
+  mint: '#DDF7EC',
+  primary: '#EA4E24',
+  lime: '#EA4E24',
   onLime: '#FFFFFF',
-  lavender: '#171B22',
-  orange: '#FF551F',
-  peach: '#2A1610',
-  canvas: '#090B0E',
-  white: '#111419',
-  line: '#252A33',
-  danger: '#EF4444',
-  pale: '#14181F',
-  teal: '#10B981',
-  stone: '#171B22',
-  // Additive Direction B cockpit tokens
-  surface: '#111419',
-  surfaceRaised: '#171B22',
-  surfaceDeep: '#0C0F14',
-  hairline: '#2E3542',
-  amber: '#F59E0B',
-  glowOrange: '#FF551F33',
-  glowEmerald: '#10B98133',
-  hudBg: '#111419EB',
+  lavender: '#E5E8EC',
+  orange: '#EA4E24',
+  peach: '#FDECE6',
+  canvas: '#ECEEF0',
+  white: '#FFFFFF',
+  line: '#D8DCE2',
+  danger: '#DC2626',
+  pale: '#F4F5F7',
+  teal: '#0F9D6F',
+  stone: '#E6E9ED',
+  // Additive Ceramic Spatial tokens
+  surface: '#FFFFFF',
+  surfaceRaised: '#F8F9FA',
+  surfaceDeep: '#E2E5E9',
+  hairline: '#D2D7DE',
+  amber: '#C26A0E',
+  glowOrange: '#EA4E2428',
+  glowEmerald: '#0F9D6F28',
+  hudBg: '#FFFFFFCC',
   pureWhite: '#FFFFFF',
 };
+
+// Chromatic Dusk Glass palette (Concept B — After Hours, Tuck Shop, Merchant Queue)
+export const DUSK = {
+  canvas: '#120D13',
+  surface: '#1F1720',
+  surfaceRaised: '#2A202B',
+  surfaceDeep: '#0B080C',
+  glass: '#211920D9',
+  line: '#3A2C34',
+  hairline: '#D8925C38',
+  ink: '#F7F3EE',
+  muted: '#B5A69E',
+  copper: '#D8925C',
+  copperBright: '#F0B078',
+  copperSoft: '#D8925C24',
+  emerald: '#34D399',
+  emeraldSoft: '#0F2E24',
+  amber: '#F5B041',
+  danger: '#F87171',
+  hudBg: '#161017E0',
+};
+
 export const STATUS_COPY: Record<OrderStatus, {label: string; title: string; description: string}> = {
   Pending: {label: 'Awaiting rider', title: 'A little closer to your door.', description: 'Your compartment is reserved. Waiting for the rider to load your parcel at Gate 2.'},
   Loaded: {label: 'Getting ready', title: 'Packed. Locked. Almost off.', description: 'Your parcel is safely loaded. The bot departs when full or when its loading window ends.'},

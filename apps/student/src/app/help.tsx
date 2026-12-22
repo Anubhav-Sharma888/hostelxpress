@@ -92,7 +92,7 @@ export default function Help() {
                   borderRadius: 13,
                   backgroundColor: C.peach,
                   borderWidth: 1,
-                  borderColor: '#FF551F55',
+                  borderColor: '#EA4E2455',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}

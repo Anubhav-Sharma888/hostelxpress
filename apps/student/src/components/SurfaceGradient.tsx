@@ -1,9 +1,17 @@
 import React, {useId} from 'react';
 import {Platform, StyleProp, StyleSheet, View, ViewStyle} from 'react-native';
 import Svg, {Defs, LinearGradient, RadialGradient, Rect, Stop} from 'react-native-svg';
-import {COCKPIT} from '../motion';
 
-export type SurfaceGradientProps = {
+export function SurfaceGradient({
+  from = '#ECEEF0',
+  to = '#F7F8FA',
+  radialAccent,
+  radialOpacity = 0.16,
+  horizontal = false,
+  borderRadius = 0,
+  style,
+  children,
+}: {
   from?: string;
   to?: string;
   radialAccent?: string;
@@ -12,109 +20,62 @@ export type SurfaceGradientProps = {
   borderRadius?: number;
   style?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
-};
-
-export function SurfaceGradient({
-  from = '#151922',
-  to = COCKPIT.obsidian,
-  radialAccent,
-  radialOpacity = 0.16,
-  horizontal = false,
-  borderRadius,
-  style,
-  children,
-}: SurfaceGradientProps) {
-  const rawId = useId();
-  const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
-  const linId = `sg-lin-${safeId}`;
-  const radId = `sg-rad-${safeId}`;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const linId = `lin_${uid}`;
+  const radId = `rad_${uid}`;
 
   return (
-    <View style={[styles.container, borderRadius !== undefined ? {borderRadius} : null, style]}>
-      <View
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          styles.backdrop,
-          borderRadius !== undefined ? {borderRadius} : null,
-        ]}
-      >
-        <Svg width="100%" height="100%" preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient
-              id={linId}
-              x1="0%"
-              y1="0%"
-              x2={horizontal ? '100%' : '0%'}
-              y2={horizontal ? '0%' : '100%'}
-            >
-              <Stop offset="0%" stopColor={from} stopOpacity="1" />
-              <Stop offset="100%" stopColor={to} stopOpacity="1" />
-            </LinearGradient>
-            {radialAccent ? (
-              <RadialGradient id={radId} cx="50%" cy="18%" rx="65%" ry="55%">
-                <Stop offset="0%" stopColor={radialAccent} stopOpacity={String(radialOpacity)} />
-                <Stop offset="100%" stopColor={radialAccent} stopOpacity="0" />
-              </RadialGradient>
-            ) : null}
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${linId})`} />
+    <View style={[{position: 'relative', overflow: 'hidden', borderRadius}, style]}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+        <Defs>
+          <LinearGradient id={linId} x1="0%" y1="0%" x2={horizontal ? '100%' : '0%'} y2={horizontal ? '0%' : '100%'}>
+            <Stop offset="0%" stopColor={from} stopOpacity="1" />
+            <Stop offset="100%" stopColor={to} stopOpacity="1" />
+          </LinearGradient>
           {radialAccent ? (
-            <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${radId})`} />
+            <RadialGradient id={radId} cx="50%" cy="18%" rx="65%" ry="60%">
+              <Stop offset="0%" stopColor={radialAccent} stopOpacity={radialOpacity} />
+              <Stop offset="100%" stopColor={radialAccent} stopOpacity="0" />
+            </RadialGradient>
           ) : null}
-        </Svg>
-      </View>
+        </Defs>
+        <Rect x="0" y="0" width="100" height="100" fill={`url(#${linId})`} />
+        {radialAccent ? <Rect x="0" y="0" width="100" height="100" fill={`url(#${radId})`} /> : null}
+      </Svg>
       {children}
     </View>
   );
 }
 
-export type CarbonGlassProps = {
+export function CarbonGlass({
+  children,
+  style,
+  elevated = false,
+}: {
   children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   elevated?: boolean;
-};
-
-export function CarbonGlass({children, style, elevated = false}: CarbonGlassProps) {
-  const webBlur: ViewStyle | undefined =
-    Platform.OS === 'web'
-      ? ({backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)'} as unknown as ViewStyle)
-      : undefined;
-
+}) {
   return (
     <View
       style={[
-        styles.glass,
-        elevated ? styles.glassElevated : null,
-        webBlur,
+        {
+          backgroundColor: elevated ? '#FFFFFFEE' : '#FFFFFFD8',
+          borderWidth: 1,
+          borderColor: '#FFFFFF',
+          borderRadius: 22,
+          ...(Platform.OS === 'web'
+            ? ({
+                backdropFilter: 'blur(18px)',
+                WebkitBackdropFilter: 'blur(18px)',
+                boxShadow: '0 8px 26px rgba(20,23,28,0.06)',
+              } as unknown as ViewStyle)
+            : {}),
+        },
         style,
-      ]}
-    >
+      ]}>
       {children}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  backdrop: {
-    overflow: 'hidden',
-  },
-  glass: {
-    backgroundColor: COCKPIT.hudBg,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    borderRadius: 20,
-  },
-  glassElevated: {
-    backgroundColor: '#141820F2',
-    borderColor: COCKPIT.hairlineStrong,
-    shadowColor: '#000000',
-    shadowOffset: {width: 0, height: 12},
-    shadowOpacity: 0.42,
-    shadowRadius: 24,
-  },
-});

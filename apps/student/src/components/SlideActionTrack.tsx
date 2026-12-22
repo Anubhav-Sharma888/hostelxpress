@@ -39,7 +39,7 @@ export function SlideActionTrack({
   busy = false,
   testID,
   accessibilityLabel,
-  accent = 'orange',
+  accent = 'emerald',
   style,
 }: SlideActionTrackProps) {
   const reducedMotion = useReducedMotion();

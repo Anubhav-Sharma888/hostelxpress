@@ -1,19 +1,30 @@
 import React, {ComponentProps, useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {Animated, Platform, Pressable, ScrollView, useWindowDimensions, View, ViewStyle} from 'react-native';
+import {Animated, Platform, Pressable, useWindowDimensions, View, ViewStyle} from 'react-native';
 import {router, Slot, usePathname} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import {COLORS as C, isActive} from '../model';
+import {hostelName} from '../campus';
+import {COLORS as C, DUSK, isActive} from '../model';
 import {useApp} from '../state';
 import {Icon, T} from '../ui';
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
-const MONO_FONT = Platform.select({ios: 'Menlo', android: 'monospace', default: 'monospace'});
-const WEB_BLUR_16: ViewStyle = Platform.OS === 'web'
-  ? ({backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)'} as unknown as ViewStyle)
+const DUSK_ROUTES = ['/afterhours', '/tuckshop', '/merchant'];
+
+const WEB_BLUR_LIGHT: ViewStyle = Platform.OS === 'web'
+  ? ({
+      backdropFilter: 'blur(22px) saturate(160%)',
+      WebkitBackdropFilter: 'blur(22px) saturate(160%)',
+      boxShadow: '0 8px 28px rgba(20, 23, 28, 0.08)',
+    } as unknown as ViewStyle)
   : {};
-const WEB_BLUR_18: ViewStyle = Platform.OS === 'web'
-  ? ({backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)'} as unknown as ViewStyle)
+
+const WEB_BLUR_DUSK: ViewStyle = Platform.OS === 'web'
+  ? ({
+      backdropFilter: 'blur(22px) saturate(150%)',
+      WebkitBackdropFilter: 'blur(22px) saturate(150%)',
+      boxShadow: '0 10px 32px rgba(0, 0, 0, 0.42)',
+    } as unknown as ViewStyle)
   : {};
 
 export const ScrollYContext = React.createContext<Animated.Value | null>(null);
@@ -38,7 +49,7 @@ const links: {path: '/' | '/deliveries' | '/help'; label: string; icon: Componen
 ];
 
 export function Wordmark({
-  light = true,
+  light = false,
   small = false,
   subtitle = 'Gate 2 Campus Hub',
   status = 'online',
@@ -48,53 +59,32 @@ export function Wordmark({
   subtitle?: string;
   status?: 'online' | 'offline' | 'preview';
 }) {
-  const dotColor = status === 'offline' ? C.danger : status === 'preview' ? C.amber : C.teal;
-  const dotGlow = status === 'offline' ? '#EF444444' : status === 'preview' ? '#F59E0B44' : C.glowEmerald;
-  const titleColor = light ? C.ink : C.ink;
+  const dotColor = status === 'offline' ? C.danger : status === 'preview' ? C.amber : light ? DUSK.emerald : C.teal;
+  const titleColor = light ? DUSK.ink : C.ink;
+  const subColor = light ? DUSK.muted : C.muted;
+  const accent = light ? DUSK.copper : C.orange;
   return (
     <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1}}>
       <View
         style={{
           width: small ? 34 : 38,
           height: small ? 34 : 38,
-          borderRadius: 11,
-          backgroundColor: C.surfaceRaised,
+          borderRadius: 12,
+          backgroundColor: light ? '#2A202B' : '#FFFFFF',
           borderWidth: 1,
-          borderColor: C.hairline,
+          borderColor: light ? '#D8925C55' : '#D8DCE2',
           alignItems: 'center',
           justifyContent: 'center',
-          shadowColor: C.orange,
-          shadowOffset: {width: 0, height: 0},
-          shadowOpacity: 0.22,
-          shadowRadius: 8,
         }}>
-        <Icon name="cube-outline" color={C.orange} size={small ? 18 : 20} />
+        <MaterialCommunityIcons name="cube-outline" size={small ? 18 : 20} color={accent} />
       </View>
       <View style={{flexShrink: 1}}>
-        <T style={{fontFamily: 'ManropeBold', fontSize: small ? 15 : 18, lineHeight: 20, letterSpacing: -0.5, color: titleColor}}>
+        <T style={{fontFamily: 'ManropeBold', fontSize: small ? 16 : 18, lineHeight: small ? 20 : 22, color: titleColor, letterSpacing: -0.4}}>
           HostelXpress
         </T>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2}}>
-          <View
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: 5,
-              backgroundColor: dotGlow,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <View style={{width: 5, height: 5, borderRadius: 2.5, backgroundColor: dotColor}} />
-          </View>
-          <T
-            numberOfLines={1}
-            style={{
-              fontFamily: MONO_FONT,
-              fontSize: 10,
-              lineHeight: 13,
-              letterSpacing: 0.4,
-              color: C.muted,
-            }}>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1}}>
+          <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: dotColor}} />
+          <T style={{fontFamily: 'DMSansMedium', fontSize: 11, lineHeight: 14, color: subColor}} numberOfLines={1}>
             {subtitle}
           </T>
         </View>
@@ -103,505 +93,409 @@ export function Wordmark({
   );
 }
 
-export function AppShell({fullBleedHero}: {fullBleedHero?: boolean} = {}) {
-  const {width} = useWindowDimensions();
-  const desktop = width >= 1000;
+export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
+  const {session, orders, signOut} = useApp();
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const path = usePathname();
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const {width} = useWindowDimensions();
+  const wide = width >= 980;
+  const isDusk = DUSK_ROUTES.some(r => pathname.startsWith(r));
+  const [childFullBleed, setChildFullBleed] = useState(false);
+  const bleed = fullBleedHero || childFullBleed;
   const [scrollY] = useState(() => new Animated.Value(0));
-  const [routeFullBleed, setRouteFullBleed] = useState(false);
-
-  const isFullBleed = typeof fullBleedHero === 'boolean' ? fullBleedHero : routeFullBleed;
+  const scrollRef = useRef<any>(null);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo?.({y: 0, animated: false});
     scrollY.setValue(0);
-  }, [path, scrollY]);
+    scrollRef.current?.scrollTo?.({y: 0, animated: false});
+  }, [pathname, scrollY]);
 
-  const {session, user, signOut, orders, error} = useApp();
   useEffect(() => {
-    if (!session && path !== '/sign-in') router.replace('/sign-in');
-    if (session && path === '/sign-in') router.replace('/');
-  }, [session, path]);
+    if (!session && pathname !== '/sign-in') router.replace('/sign-in');
+    if (session && pathname === '/sign-in') router.replace('/');
+  }, [session, pathname]);
 
-  const onScroll = useMemo(
-    () =>
-      Animated.event([{nativeEvent: {contentOffset: {y: scrollY}}}], {
-        useNativeDriver: NATIVE_DRIVER,
-      }),
-    [scrollY],
-  );
+  const activeCount = orders.filter(isActive).length;
+  const isOrderDetail = pathname.startsWith('/order/');
+  const currentOrder = useMemo(() => {
+    if (!isOrderDetail) return undefined;
+    const id = pathname.split('/')[2];
+    return orders.find(o => o.id === id);
+  }, [isOrderDetail, pathname, orders]);
 
-  if (path === '/sign-in' || !session) {
+  const isHandoverOrder = !!currentOrder && ['Arrived', 'Paid', 'Completed'].includes(currentOrder.status);
+  const routeTitle = isOrderDetail
+    ? isHandoverOrder
+      ? 'Rover Key Pickup'
+      : 'Rover Live Tracking'
+    : pathname === '/deliveries'
+      ? 'Active Orders'
+      : pathname === '/help'
+        ? 'Help & History'
+        : pathname === '/history'
+          ? 'Delivery History'
+          : pathname === '/profile'
+            ? 'My Profile'
+            : pathname === '/afterhours'
+              ? 'After Hours'
+              : pathname === '/tuckshop'
+                ? 'Midnight Menu'
+                : pathname === '/merchant'
+                  ? 'Merchant Queue'
+                  : 'HostelXpress';
+
+  const bg = isDusk ? DUSK.canvas : C.canvas;
+  const hudBg = isDusk ? DUSK.hudBg : '#FFFFFFD4';
+  const hudBorder = isDusk ? DUSK.hairline : '#FFFFFF';
+  const textInk = isDusk ? DUSK.ink : C.ink;
+  const textMuted = isDusk ? DUSK.muted : C.muted;
+  const accent = isDusk ? DUSK.copper : C.orange;
+  const glassStyle = isDusk ? WEB_BLUR_DUSK : WEB_BLUR_LIGHT;
+  const modeStatus: 'online' | 'offline' | 'preview' = session?.mode === 'qa-preview' ? 'preview' : 'online';
+
+  if (pathname === '/sign-in' || !session) {
     return (
-      <View style={{flex: 1, backgroundColor: C.canvas}}>
-        <Slot />
-      </View>
+      <FullBleedSetterContext.Provider value={setChildFullBleed}>
+        <ScrollYContext.Provider value={scrollY}>
+          <View style={{flex: 1, backgroundColor: bg}}>
+            <Slot />
+          </View>
+        </ScrollYContext.Provider>
+      </FullBleedSetterContext.Provider>
     );
   }
 
-  const segments = path.split('/').filter(Boolean);
-  const shownOrder =
-    segments[0] === 'order' && segments[1]
-      ? orders.find(item => item.id === decodeURIComponent(segments[1]))
-      : undefined;
-  const handover = !!shownOrder && ['Arrived', 'Paid', 'Completed'].includes(shownOrder.status);
-  const orderTitle =
-    session.mode === 'real' && shownOrder?.is_demo
-      ? 'Test booking'
-      : handover
-        ? 'Locker Pin Pickup'
-        : 'Rover Live Tracking';
-  const historyOrder = !!shownOrder && !isActive(shownOrder);
-  const activeCount = orders.filter(isActive).length;
-  const telemetryStatus: 'online' | 'offline' | 'preview' = error
-    ? 'offline'
-    : session.mode === 'qa-preview'
-      ? 'preview'
-      : 'online';
-  const ledColor =
-    telemetryStatus === 'offline' ? C.danger : telemetryStatus === 'preview' ? C.amber : C.teal;
-  const ledGlow =
-    telemetryStatus === 'offline' ? '#EF444444' : telemetryStatus === 'preview' ? '#F59E0B44' : C.glowEmerald;
-  const telemetryLabel =
-    telemetryStatus === 'offline'
-      ? 'LINK DEGRADED'
-      : telemetryStatus === 'preview'
-        ? 'QA PREVIEW'
-        : activeCount > 0
-          ? `${activeCount} ACTIVE MISSION${activeCount > 1 ? 'S' : ''}`
-          : 'GATE 2 · STANDBY';
-
-  const selected = (target: string) => {
-    if (target === '/deliveries') return path === '/deliveries' || (segments[0] === 'order' && !historyOrder);
-    if (target === '/help') return path === '/help' || path === '/history' || historyOrder;
-    return path === '/';
+  const go = (path: '/' | '/deliveries' | '/help' | '/profile') => {
+    router.push(path);
   };
 
-  function navigate(target: (typeof links)[number]['path']) {
-    if (target === '/deliveries') {
-      const order = orders.find(isActive);
-      if (order) router.push({pathname: '/order/[id]', params: {id: order.id}});
-      else router.push({pathname: '/deliveries', params: {view: 'active'}});
-    } else {
-      router.push(target);
-    }
-  }
+  const initials = (session.user.name || 'S')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(w => w[0]?.toUpperCase() ?? '')
+    .join('');
 
-  const hudTopBar = (
-    <View
-      style={[
-        {
-          minHeight: (desktop ? 62 : 60) + (desktop ? 0 : insets.top),
-          paddingTop: desktop ? 0 : insets.top,
-          paddingHorizontal: desktop ? 24 : 16,
-          backgroundColor: C.hudBg,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          borderBottomWidth: 1,
-          borderBottomColor: '#2A303B',
-          zIndex: 30,
-        },
-        isFullBleed && !desktop ? {position: 'absolute', top: 0, left: 0, right: 0} : null,
-        WEB_BLUR_16,
-      ]}>
-      {segments[0] === 'order' ? (
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1}}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={historyOrder ? 'Back to delivery history' : 'Back to active orders'}
-            onPress={() => router.push(historyOrder ? '/history' : {pathname: '/deliveries', params: {view: 'active'}})}
-            style={({pressed}) => ({
-              width: 38,
-              height: 38,
-              borderRadius: 19,
-              backgroundColor: C.surfaceRaised,
-              borderWidth: 1,
-              borderColor: C.hairline,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: pressed ? 0.8 : 1,
-            })}>
-            <Icon name="arrow-back-outline" size={19} color={C.ink} />
-          </Pressable>
-          <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1}}>
-            <View
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: 5,
-                backgroundColor: ledGlow,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              <View style={{width: 5, height: 5, borderRadius: 2.5, backgroundColor: ledColor}} />
-            </View>
-            <T
-              numberOfLines={1}
-              style={{fontFamily: 'ManropeBold', fontSize: 17, lineHeight: 22, letterSpacing: -0.4, color: C.ink}}>
-              {orderTitle}
-            </T>
-          </View>
-        </View>
-      ) : desktop ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            paddingHorizontal: 12,
-            paddingVertical: 6,
-            borderRadius: 999,
-            backgroundColor: C.surfaceDeep,
-            borderWidth: 1,
-            borderColor: C.line,
-          }}>
-          <View
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: 5,
-              backgroundColor: ledGlow,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <View style={{width: 5, height: 5, borderRadius: 2.5, backgroundColor: ledColor}} />
-          </View>
-          <T
-            style={{
-              fontFamily: MONO_FONT,
-              fontSize: 11,
-              letterSpacing: 0.9,
-              color: C.ink,
-              fontVariant: ['tabular-nums'],
-            }}>
-            {telemetryLabel}
-          </T>
-        </View>
-      ) : (
-        <Wordmark small status={telemetryStatus} />
-      )}
+  const showMobileDock = !wide && pathname !== '/tuckshop' && pathname !== '/merchant';
 
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Notifications and alerts"
-          onPress={() => router.push('/deliveries')}
-          style={({pressed}) => ({
-            minWidth: 42,
-            minHeight: 42,
-            borderRadius: 21,
-            backgroundColor: C.surfaceRaised,
-            borderWidth: 1,
-            borderColor: C.line,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.8 : 1,
-          })}>
-          <Icon name="notifications-outline" color={C.ink} size={19} />
-          {activeCount > 0 && (
-            <View
-              style={{
-                position: 'absolute',
-                top: 9,
-                right: 10,
-                width: 6,
-                height: 6,
-                borderRadius: 3,
-                backgroundColor: C.orange,
-              }}
-            />
-          )}
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open my profile"
-          onPress={() => router.push('/profile')}
-          style={({pressed}) => ({
-            minWidth: 42,
-            minHeight: 42,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.82 : 1,
-          })}>
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: C.surfaceRaised,
-              borderWidth: 1.5,
-              borderColor: path === '/profile' ? C.orange : C.hairline,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <T style={{color: C.ink, fontSize: 12, fontFamily: 'DMSansBold'}}>
-              {user?.name.slice(0, 1).toUpperCase() || 'S'}
-            </T>
-          </View>
-        </Pressable>
-      </View>
-    </View>
-  );
-
-  const mainViewport = (
-    <View style={{flex: 1, minWidth: 0, backgroundColor: C.canvas}}>
-      {hudTopBar}
+  return (
+    <FullBleedSetterContext.Provider value={setChildFullBleed}>
       <ScrollYContext.Provider value={scrollY}>
-        <FullBleedSetterContext.Provider value={setRouteFullBleed}>
-          <Animated.ScrollView
-            ref={scrollRef}
-            style={{flex: 1, backgroundColor: C.canvas}}
-            scrollEventThrottle={16}
-            onScroll={onScroll}
-            contentContainerStyle={{
-              paddingHorizontal: isFullBleed ? 0 : desktop ? 28 : 16,
-              paddingTop: isFullBleed ? 0 : 18,
-              paddingBottom: desktop ? 40 : 114 + insets.bottom,
-              alignItems: 'center',
-              flexGrow: 1,
-            }}
-            keyboardShouldPersistTaps="handled">
+        <View style={{flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: bg}}>
+          {/* Desktop Sidebar (Ceramic Light on Parcel Routes, Dusk Plum on After Hours) */}
+          {wide ? (
             <View
               style={{
-                width: '100%',
-                maxWidth: isFullBleed ? (desktop ? 1040 : undefined) : desktop ? 940 : 640,
+                width: 248,
+                paddingTop: Math.max(insets.top, 24),
+                paddingBottom: 24,
+                paddingHorizontal: 18,
+                backgroundColor: isDusk ? '#171118' : '#F6F7F8',
+                borderRightWidth: 1,
+                borderRightColor: isDusk ? DUSK.line : '#DFE3E8',
+                justifyContent: 'space-between',
+                gap: 20,
               }}>
-              <Slot />
-            </View>
-          </Animated.ScrollView>
-        </FullBleedSetterContext.Provider>
-      </ScrollYContext.Provider>
+              <View style={{gap: 26}}>
+                <Pressable accessibilityRole="link" accessibilityLabel="HostelXpress Home" onPress={() => go('/')}>
+                  <Wordmark light={isDusk} subtitle={isDusk ? 'After Hours · Dusk' : 'Gate 2 Campus Hub'} status={modeStatus} />
+                </Pressable>
 
-      {!desktop && (
-        <View
-          pointerEvents="box-none"
-          style={{
-            position: 'absolute',
-            left: 16,
-            right: 16,
-            bottom: Math.max(insets.bottom, 10) + 8,
-            alignItems: 'center',
-            zIndex: 40,
-          }}>
-          <View
-            style={[
-              {
-                width: '100%',
-                maxWidth: 420,
-                borderRadius: 28,
-                backgroundColor: '#111419F2',
-                borderWidth: 1,
-                borderColor: '#2E3542',
-                paddingHorizontal: 8,
-                paddingVertical: 6,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                shadowColor: '#000000',
-                shadowOffset: {width: 0, height: 12},
-                shadowOpacity: 0.5,
-                shadowRadius: 24,
-                elevation: 12,
-              },
-              WEB_BLUR_18,
-            ]}>
-            {links.map(item => {
-              const isSel = selected(item.path);
-              return (
+                <View style={{gap: 6}}>
+                  <T style={{fontFamily: 'DMSansBold', fontSize: 10.5, letterSpacing: 1.4, color: textMuted, paddingHorizontal: 12, marginBottom: 4}}>
+                    {isDusk ? 'NIGHT WINDOW' : 'NAVIGATION'}
+                  </T>
+                  {links.map(link => {
+                    const active =
+                      link.path === '/'
+                        ? pathname === '/'
+                        : link.path === '/deliveries'
+                          ? pathname === '/deliveries' || pathname.startsWith('/order/')
+                          : pathname === '/help' || pathname === '/history';
+                    return (
+                      <Pressable
+                        key={link.path}
+                        accessibilityRole="link"
+                        accessibilityLabel={link.label}
+                        accessibilityState={{selected: active}}
+                        onPress={() => go(link.path)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          paddingHorizontal: 14,
+                          paddingVertical: 12,
+                          borderRadius: 16,
+                          backgroundColor: active ? (isDusk ? '#2A202B' : '#FFFFFF') : 'transparent',
+                          borderWidth: active ? 1 : 0,
+                          borderColor: active ? (isDusk ? DUSK.hairline : '#DFE3E8') : 'transparent',
+                        }}>
+                        <View style={{flexDirection: 'row', alignItems: 'center', gap: 11}}>
+                          <MaterialCommunityIcons
+                            name={link.icon}
+                            size={19}
+                            color={active ? accent : textMuted}
+                          />
+                          <T style={{fontFamily: active ? 'DMSansBold' : 'DMSansMedium', fontSize: 14.5, color: active ? textInk : textMuted}}>
+                            {link.label}
+                          </T>
+                        </View>
+                        {link.path === '/deliveries' && activeCount > 0 ? (
+                          <View style={{minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: accent, alignItems: 'center', justifyContent: 'center'}}>
+                            <T style={{fontFamily: 'DMSansBold', fontSize: 11, color: '#FFFFFF'}}>{activeCount}</T>
+                          </View>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={{gap: 10}}>
                 <Pressable
-                  key={item.path}
-                  accessibilityRole="link"
-                  accessibilityLabel={item.label}
-                  accessibilityState={{selected: isSel}}
-                  onPress={() => navigate(item.path)}
-                  style={({pressed}) => ({
-                    flex: 1,
-                    minHeight: 54,
-                    borderRadius: 22,
+                  accessibilityRole="button"
+                  accessibilityLabel="View student account"
+                  onPress={() => go('/profile')}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: 12,
+                    borderRadius: 16,
+                    backgroundColor: isDusk ? '#241B25' : '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: isDusk ? DUSK.line : '#E2E5EA',
+                  }}>
+                  <View style={{width: 34, height: 34, borderRadius: 17, backgroundColor: isDusk ? DUSK.copper : C.ink, alignItems: 'center', justifyContent: 'center'}}>
+                    <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: isDusk ? '#160E09' : '#FFFFFF'}}>{initials || 'S'}</T>
+                  </View>
+                  <View style={{flex: 1}}>
+                    <T style={{fontFamily: 'DMSansBold', fontSize: 13.5, color: textInk}} numberOfLines={1}>
+                      {session.user.name}
+                    </T>
+                    <T style={{fontSize: 11.5, color: textMuted}} numberOfLines={1}>
+                      {hostelName(session.user.hostel_block)}
+                    </T>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign out"
+                                    onPress={() => {
+                    void signOut();
+                  }}
+                  style={{
+                    flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 3,
-                    backgroundColor: isSel ? C.surfaceRaised : 'transparent',
+                    gap: 8,
+                    paddingVertical: 11,
+                    borderRadius: 14,
                     borderWidth: 1,
-                    borderColor: isSel ? '#2A303B' : 'transparent',
-                    opacity: pressed ? 0.85 : 1,
-                  })}>
-                  <MaterialCommunityIcons
-                    name={item.icon}
-                    color={isSel ? C.ink : C.muted}
-                    size={21}
-                  />
-                  <T
-                    numberOfLines={1}
-                    style={{
-                      fontSize: 10,
-                      lineHeight: 13,
-                      color: isSel ? C.ink : C.muted,
-                      fontFamily: isSel ? 'DMSansBold' : 'DMSansMedium',
-                    }}>
-                    {item.label}
-                  </T>
-                  <View
-                    style={{
-                      width: 5,
-                      height: 5,
-                      borderRadius: 2.5,
-                      backgroundColor: isSel ? C.orange : 'transparent',
-                      shadowColor: C.orange,
-                      shadowOffset: {width: 0, height: 0},
-                      shadowOpacity: isSel ? 0.9 : 0,
-                      shadowRadius: 4,
-                    }}
-                  />
+                    borderColor: isDusk ? DUSK.line : '#DFE3E8',
+                    backgroundColor: 'transparent',
+                  }}>
+                  <Icon name="log-out-outline" size={16} color={textMuted} />
+                  <T style={{fontFamily: 'DMSansSemiBold', fontSize: 13.5, color: textMuted}}>Sign out</T>
                 </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      )}
-    </View>
-  );
-
-  if (desktop) {
-    return (
-      <View style={{flex: 1, flexDirection: 'row', backgroundColor: C.canvas}}>
-        <View
-          style={{
-            width: 248,
-            backgroundColor: C.surfaceDeep,
-            borderRightWidth: 1,
-            borderRightColor: C.line,
-            paddingTop: Math.max(insets.top, 20),
-            paddingBottom: Math.max(insets.bottom, 18),
-            paddingHorizontal: 14,
-            justifyContent: 'space-between',
-          }}>
-          <View style={{gap: 22}}>
-            <View style={{paddingHorizontal: 6}}>
-              <Wordmark status={telemetryStatus} />
+              </View>
             </View>
-            <View style={{height: 1, backgroundColor: C.line}} />
-            <View style={{gap: 6}}>
-              <T
-                style={{
-                  fontFamily: MONO_FONT,
-                  fontSize: 10,
-                  letterSpacing: 1.4,
-                  color: C.muted,
-                  paddingHorizontal: 10,
-                  marginBottom: 4,
-                }}>
-                COCKPIT NAV
-              </T>
-              {links.map(item => {
-                const isSel = selected(item.path);
-                return (
-                  <Pressable
-                    key={item.path}
-                    accessibilityRole="link"
-                    accessibilityLabel={item.label}
-                    accessibilityState={{selected: isSel}}
-                    onPress={() => navigate(item.path)}
-                    style={({pressed}) => ({
-                      minHeight: 46,
-                      paddingHorizontal: 12,
-                      borderRadius: 14,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 11,
-                      backgroundColor: isSel ? C.surfaceRaised : 'transparent',
-                      borderWidth: 1,
-                      borderColor: isSel ? C.hairline : 'transparent',
-                      opacity: pressed ? 0.85 : 1,
-                    })}>
-                    <View
-                      style={{
-                        width: 3,
-                        height: 18,
-                        borderRadius: 2,
-                        backgroundColor: isSel ? C.orange : 'transparent',
-                      }}
-                    />
-                    <MaterialCommunityIcons
-                      name={item.icon}
-                      size={19}
-                      color={isSel ? C.ink : C.muted}
-                    />
-                    <T
-                      style={{
-                        flex: 1,
-                        fontFamily: isSel ? 'DMSansBold' : 'DMSansMedium',
-                        fontSize: 13,
-                        color: isSel ? C.ink : C.muted,
-                      }}>
-                      {item.label}
-                    </T>
-                    {isSel && (
-                      <View
-                        style={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: 3,
-                          backgroundColor: C.orange,
-                        }}
-                      />
-                    )}
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
+          ) : null}
 
-          <View style={{gap: 10}}>
+          {/* Main Content Area */}
+          <View style={{flex: 1, backgroundColor: bg}}>
+            {/* Floating Frosted HUD Header (compact on mobile, clean on desktop) */}
             <View
               style={{
-                padding: 12,
-                borderRadius: 14,
-                backgroundColor: C.surface,
-                borderWidth: 1,
-                borderColor: C.line,
-                gap: 6,
-              }}>
-              <View style={{flexDirection: 'row', alignItems: 'center', gap: 7}}>
-                <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: ledColor}} />
-                <T style={{fontFamily: MONO_FONT, fontSize: 10, letterSpacing: 0.9, color: C.ink}}>
-                  {telemetryLabel}
-                </T>
-              </View>
-              <T style={{fontSize: 11, lineHeight: 15, color: C.muted}}>
-                Autonomous Campus Delivery
-              </T>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Sign out"
-              onPress={signOut}
-              style={({pressed}) => ({
-                minHeight: 44,
-                paddingHorizontal: 14,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: C.line,
-                backgroundColor: C.surface,
+                position: bleed ? 'absolute' : 'relative',
+                top: 0,
+                left: 0,
+                right: 0,
+                zIndex: 30,
+                paddingTop: Math.max(insets.top, 10) + (wide ? 6 : 2),
+                paddingBottom: 10,
+                paddingHorizontal: wide ? 28 : 16,
                 flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                opacity: pressed ? 0.8 : 1,
-              })}>
-              <Icon name="log-out-outline" size={16} color={C.muted} />
-              <T style={{fontSize: 12, fontFamily: 'DMSansBold', color: C.ink}}>Sign out</T>
-            </Pressable>
+                justifyContent: 'space-between',
+                gap: 12,
+                backgroundColor: bleed ? 'transparent' : bg,
+              }}>
+              <View
+                style={[
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingHorizontal: isOrderDetail ? 12 : 14,
+                    paddingVertical: 7,
+                    borderRadius: 999,
+                    backgroundColor: hudBg,
+                    borderWidth: 1,
+                    borderColor: hudBorder,
+                    maxWidth: '72%',
+                  },
+                  glassStyle,
+                ]}>
+                {isOrderDetail || pathname === '/tuckshop' || pathname === '/merchant' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
+                    onPress={() => {
+                      if (router.canGoBack()) router.back();
+                      else go('/');
+                    }}
+                    style={{width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center'}}>
+                    <Icon name="chevron-back" size={18} color={textInk} />
+                  </Pressable>
+                ) : (
+                  <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: activeCount > 0 ? accent : isDusk ? DUSK.emerald : C.teal}} />
+                )}
+                <T
+                  style={{fontFamily: 'ManropeBold', fontSize: 14.5, lineHeight: 18, color: textInk, letterSpacing: -0.2}}
+                  numberOfLines={1}>
+                  {routeTitle}
+                </T>
+              </View>
+
+              <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+                {!wide ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Open my profile"
+                    onPress={() => go('/profile')}
+                    style={[
+                      {
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
+                        backgroundColor: hudBg,
+                        borderWidth: 1,
+                        borderColor: hudBorder,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      },
+                      glassStyle,
+                    ]}>
+                    <T style={{fontFamily: 'DMSansBold', fontSize: 12.5, color: textInk}}>{initials || 'S'}</T>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Open my profile"
+                    onPress={() => go('/profile')}
+                    style={[
+                      {
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
+                        backgroundColor: hudBg,
+                        borderWidth: 1,
+                        borderColor: hudBorder,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      },
+                      glassStyle,
+                    ]}>
+                    <T style={{fontFamily: 'DMSansBold', fontSize: 12.5, color: textInk}}>{initials || 'S'}</T>
+                  </Pressable>
+                )}
+              </View>
+            </View>
+
+            <Animated.ScrollView
+              ref={scrollRef}
+              style={{flex: 1, backgroundColor: bg}}
+              contentContainerStyle={{
+                paddingTop: bleed ? 0 : 6,
+                paddingBottom: (showMobileDock ? 102 : 28) + insets.bottom,
+                paddingHorizontal: bleed ? 0 : wide ? 28 : 16,
+                flexGrow: 1,
+              }}
+              scrollEventThrottle={16}
+              onScroll={Animated.event([{nativeEvent: {contentOffset: {y: scrollY}}}], {useNativeDriver: NATIVE_DRIVER})}>
+              <View style={{width: '100%', maxWidth: bleed ? undefined : 920, alignSelf: 'center', flex: 1}}>
+                <Slot />
+              </View>
+            </Animated.ScrollView>
+
+            {/* Minimal Floating Glass Mobile Bottom Pill (hidden on detail/checkout routes!) */}
+            {showMobileDock ? (
+              <View
+                pointerEvents="box-none"
+                style={{
+                  position: 'absolute',
+                  left: 20,
+                  right: 20,
+                  bottom: Math.max(insets.bottom, 14),
+                  alignItems: 'center',
+                  zIndex: 40,
+                }}>
+                <View
+                  style={[
+                    {
+                      width: '100%',
+                      maxWidth: 380,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-around',
+                      paddingVertical: 8,
+                      paddingHorizontal: 10,
+                      borderRadius: 999,
+                      backgroundColor: isDusk ? '#1F1720E8' : '#FFFFFFE0',
+                      borderWidth: 1,
+                      borderColor: isDusk ? DUSK.hairline : '#FFFFFF',
+                    },
+                    glassStyle,
+                  ]}>
+                  {links.map(link => {
+                    const active =
+                      link.path === '/'
+                        ? pathname === '/'
+                        : link.path === '/deliveries'
+                          ? pathname === '/deliveries'
+                          : pathname === '/help' || pathname === '/history';
+                    return (
+                      <Pressable
+                        key={link.path}
+                        accessibilityRole="link"
+                        accessibilityLabel={link.label}
+                        accessibilityState={{selected: active}}
+                        onPress={() => go(link.path)}
+                        style={{
+                          flex: 1,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          backgroundColor: active ? (isDusk ? '#D8925C22' : '#14171C0D') : 'transparent',
+                          gap: 2,
+                        }}>
+                        <MaterialCommunityIcons
+                          name={link.icon}
+                          size={20}
+                          color={active ? (isDusk ? DUSK.copperBright : C.ink) : textMuted}
+                        />
+                        <T
+                          style={{
+                            fontFamily: active ? 'DMSansBold' : 'DMSansMedium',
+                            fontSize: 10.5,
+                            lineHeight: 13,
+                            color: active ? (isDusk ? DUSK.copperBright : C.ink) : textMuted,
+                          }}
+                          numberOfLines={1}>
+                          {link.label === 'Active Orders' ? 'Orders' : link.label === 'Help & History' ? 'Help' : 'Home'}
+                        </T>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
           </View>
         </View>
-        {mainViewport}
-      </View>
-    );
-  }
-
-  return mainViewport;
+      </ScrollYContext.Provider>
+    </FullBleedSetterContext.Provider>
+  );
 }
