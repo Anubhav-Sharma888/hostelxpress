@@ -1,0 +1,40 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Runs every 3 days at 06:00 UTC (11:30 IST) — well within Supabase's 7-day pause window.
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping staging /health (SELECT 1 on Supabase)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Wake Render API and verify Supabase database readiness
+        env:
+          HEALTH_URL: https://hostelxpress-api-staging.onrender.com/health
+        run: |
+          response="$(curl --fail --silent --show-error \
+            --max-time 90 \
+            --retry 3 \
+            --retry-delay 15 \
+            --retry-all-errors \
+            "$HEALTH_URL")"
+          printf 'Health response: %s\n' "$response"
+          RESPONSE="$response" python3 - <<'PY'
+          import json, os, sys
+          data = json.loads(os.environ["RESPONSE"])
+          if data.get("status") != "ok" or data.get("database") != "ready":
+              print(f"Unexpected health payload: {data}", file=sys.stderr)
+              sys.exit(1)
+          print("Supabase DB keep-alive verified: status=ok, database=ready")
+          PY
