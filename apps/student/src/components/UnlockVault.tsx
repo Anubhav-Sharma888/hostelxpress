@@ -1,5 +1,5 @@
 import React from 'react';
-import {Platform, StyleSheet, Text, TextInput, View, ViewStyle} from 'react-native';
+import {Image, Platform, StyleSheet, Text, TextInput, View, ViewStyle} from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import {Order, Payment, PickupOtp2, PickupState, Session} from '../api';
 import {hostelName} from '../campus';
@@ -295,10 +295,22 @@ export function UnlockVault({
                   <T style={styles.tinyMeta}>Expires {formatTime(payment.expires_at)}</T>
                 ) : null}
               </View>
-            ) : safeLiveQrUrl ? (
+            ) : safeLiveQrUrl && payment?.qr_image_url ? (
               <View style={styles.qrFrame}>
-                <T style={styles.qrCaption}>Live Razorpay UPI QR ready</T>
-                <T style={styles.tinyMeta}>Open your UPI app to scan &amp; pay {formatAmount(order.amount)}.</T>
+                <View style={styles.qrWhiteTile}>
+                  <Image
+                    source={{uri: payment.qr_image_url}}
+                    accessibilityLabel="Payment QR supplied by the payment provider"
+                    resizeMode="contain"
+                    style={{width: 210, height: 210}}
+                  />
+                </View>
+                <T style={styles.qrCaption}>Scan with any UPI app to pay {formatAmount(order.amount)}</T>
+                {payment.expires_at ? (
+                  <T style={styles.tinyMeta}>Expires {formatTime(payment.expires_at)} · Issued by Razorpay</T>
+                ) : (
+                  <T style={styles.tinyMeta}>Issued by Razorpay · Single-use fixed amount</T>
+                )}
               </View>
             ) : (
               <View style={styles.qrPlaceholder}>
