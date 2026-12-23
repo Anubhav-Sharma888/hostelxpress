@@ -99,13 +99,26 @@ def create_app(settings:Settings | None=None) -> FastAPI:
         app.state.webhook_throttle=throttle.FailureThrottle(limit=30)
         warn_unconfigured(settings)
         async def worker():
+            backoff = 1
             while True:
                 try:
                     await asyncio.to_thread(service.tick,app.state.db)
                     if bridge:
                         await asyncio.to_thread(bridge.publish_pending)
-                except Exception:
-                    log.error('Background reconciliation failed; devices remain guarded',exc_info=False)
+                    backoff = 1
+                except Exception as exc:
+                    sqlstate = getattr(exc, 'sqlstate', None)
+                    log.error(
+                        'Background reconciliation failed (%s, sqlstate=%s); devices remain guarded; retrying in %ss',
+                        type(exc).__name__,
+                        sqlstate or 'none',
+                        backoff,
+                        exc_info=False,
+                    )
+                    delay = backoff
+                    backoff = min(backoff * 2, 30)
+                    await asyncio.sleep(delay)
+                    continue
                 await asyncio.sleep(1)
         task=asyncio.create_task(worker()) if settings.worker_enabled else None
         try:
