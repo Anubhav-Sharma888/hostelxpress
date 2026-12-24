@@ -15,7 +15,7 @@ export const COCKPIT = {
   ink: '#14171C',
   inkSoft: '#374151',
   muted: '#646B75',
-  dim: '#8A919C',
+  dim: '#5C6370',
   orange: '#EA4E24',
   orangeSoft: '#FDECE6',
   emerald: '#0F9D6F',

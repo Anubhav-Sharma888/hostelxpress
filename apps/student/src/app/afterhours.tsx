@@ -29,7 +29,7 @@ const DUSK_COCKPIT = {
   ink: '#F7F3EE',
   inkSoft: '#E2D8D1',
   muted: '#B5A69E',
-  dim: '#7E706A',
+  dim: '#9B8C85',
   orange: '#D8925C',
   orangeSoft: '#F0B078',
   emerald: '#34D399',

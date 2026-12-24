@@ -171,7 +171,7 @@ export function Button({
           onPress?.();
         }}
         style={{
-          minHeight: small ? 38 : 50,
+          minHeight: small ? 44 : 50,
           borderRadius: 999,
           paddingHorizontal: small ? 14 : 20,
           paddingVertical: small ? 8 : 12,
@@ -212,10 +212,10 @@ export function Pill({
   const map = {
     stone: {bg: '#F2F4F6', fg: C.ink, bd: '#DDE1E6'},
     neutral: {bg: '#F2F4F6', fg: C.ink, bd: '#DDE1E6'},
-    lime: {bg: C.mint, fg: C.teal, bd: '#B7EED6'},
-    teal: {bg: C.mint, fg: C.teal, bd: '#B7EED6'},
-    mint: {bg: C.mint, fg: C.teal, bd: '#B7EED6'},
-    green: {bg: C.mint, fg: C.teal, bd: '#B7EED6'},
+    lime: {bg: C.mint, fg: '#0C6F50', bd: '#B7EED6'},
+    teal: {bg: C.mint, fg: '#0C6F50', bd: '#B7EED6'},
+    mint: {bg: C.mint, fg: '#0C6F50', bd: '#B7EED6'},
+    green: {bg: C.mint, fg: '#0C6F50', bd: '#B7EED6'},
     orange: {bg: '#FDECE6', fg: '#C83B15', bd: '#F8C9B9'},
     amber: {bg: '#FEF3E2', fg: '#9A5108', bd: '#F7D8A8'},
     danger: {bg: '#FEE2E2', fg: '#B91C1C', bd: '#FECACA'},
