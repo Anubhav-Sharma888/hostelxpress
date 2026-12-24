@@ -8,13 +8,13 @@ HostelXpress is a full-stack campus rover delivery platform built for university
 
 ---
 
-## Visual Showcase — v1.9.0 Dual-World UI (Daylight Ceramic Spatial + Chromatic Dusk Glass)
+## Visual Showcase — v1.9.1 Dual-World UI (Daylight Ceramic Spatial + Chromatic Dusk Glass)
 
-All screenshots below are **live rendered captures** from the implemented Expo Web / React Native application (`feat/dual-world-ceramic-dusk`, `v1.9.0`).
+All screenshots below are **live rendered captures** from the implemented Expo Web / React Native application (`main`, `v1.9.1` — including `44×44px` touch targets, WCAG AA contrast upgrades, and PR #14's live Razorpay HTTPS QR image render).
 
 ### Daylight Ceramic Spatial (Parcel Routes)
 
-![HostelXpress v1.9.0 Desktop Home — Daylight Ceramic Spatial](docs/preview/desktop-home.png)
+![HostelXpress v1.9.1 Desktop Home — Daylight Ceramic Spatial](docs/preview/desktop-home.png)
 
 | Desktop · Tilted 3D Campus Diorama | Desktop · Rover Key & ₹10 QR Pass |
 | :---: | :---: |
@@ -40,8 +40,8 @@ All screenshots below are **live rendered captures** from the implemented Expo W
 
 ## Download the Android App
 
-* **Latest Release (`v1.9.0` — Dual-World: Daylight Ceramic & Chromatic Dusk):** [v1.9.0 Release](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.9.0) · [All Releases](https://github.com/Anubhav-Sharma888/hostelxpress/releases) · [Actions Build Status](https://github.com/Anubhav-Sharma888/hostelxpress/actions)
-* **Previous Releases:** [v1.8.0 (Machined Obsidian Cockpit)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.8.0) · [v1.7.0 (Studio Editorial)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.7.0) · [v1.6.0 (Six Campus Hostels)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.6.0)
+* **Latest Release (`v1.9.1` — Dual-World Live QR + A11y Polish):** [v1.9.1 Release](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.9.1) · [All Releases](https://github.com/Anubhav-Sharma888/hostelxpress/releases) · [Actions Build Status](https://github.com/Anubhav-Sharma888/hostelxpress/actions)
+* **Previous Releases:** [v1.9.0 (Dual-World Ceramic & Dusk)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.9.0) · [v1.8.0 (Machined Obsidian Cockpit)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.8.0) · [v1.7.0 (Studio Editorial)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.7.0) · [v1.6.0 (Six Campus Hostels)](https://github.com/Anubhav-Sharma888/hostelxpress/releases/tag/v1.6.0)
 
 > **Testing build notice:** Android APKs published on GitHub Releases are standalone debug-signed staging/QA builds (they bundle JavaScript and require no Metro server). They are tester artifacts, not Play Store production builds. Always verify the `.sha256` checksum attached to each release before installing.
 
@@ -110,7 +110,8 @@ All screenshots below are **live rendered captures** from the implemented Expo W
 | **`v1.6.0`** | 21 – 24 Nov 2026 | Six confirmed campus hostels, strict `OTP 1` (courier display) vs `OTP 2` (paid student pickup) architecture (`0004` & `0005` migrations), read-only Razorpay payment recovery, audit remediation, and zero-vulnerability dependency lockfile. |
 | **`v1.7.0`** | Dec 2026 | Complete **v2 · Studio Editorial** UI redesign across all screens in Figma and `apps/student` with daylight studio 3D rover photography, 3D campus map, matte-carbon Pay & Unlock vault, full codebase flaw audit fixes (hostel names, factual profile/delivery states, modal navigation, demo merchant fast-track, refreshed TypeScript router types), and automated `v1.7.0` Android Staging release workflow. |
 | **`v1.8.0`** | Dec 2026 | **Machined Obsidian Cockpit (Direction B)** full dark spatial redesign across all 25 student & pilot app files (`PR #10`): illuminated wireframe **3-Bay `RoverCutaway`**, dark vector **`CampusMap`** schematic, unified Two-Stage **`UnlockVault`**, floating carbon HUD/dock, zero new npm dependencies, and signed `v1.8.0` Android Staging APK (`versionCode: 13`, `phoneTested: false`). |
-| **`v1.9.0`** *(Current)* | Dec 2026 | **Dual-World UI Redesign** (`Daylight Ceramic Spatial` for parcel routes + `Chromatic Dusk Glass` for After Hours, Tuck Shop, and Merchant Queue): sunlit ceramic 6-wheel rover hero with monumental `GATE 2` backdrop and curved frosted **`RadialArcDock`** (`SEND / LIVE / NIGHT` + `₹10 DISPATCH` dial), tilted 3D campus diorama (`GATE 2` + confirmed hostel markers), two-state frosted **`ROVER KEY`** boarding pass, smoked-plum Dusk screens with smooth SVG gradient fades, brushed copper CTAs, live-seeded pilot QA polish, zero new npm dependencies, and `v1.9.0` Android Staging APK (`versionCode: 14`, `phoneTested: false`). |
+| **`v1.9.0`** | 22 Dec 2026 | **Dual-World UI Redesign** (`Daylight Ceramic Spatial` + `Chromatic Dusk Glass`), live-seeded pilot QA polish, targeted `plist ^5.0.1` override (`0` vulnerabilities), and `v1.9.0` Android Staging APK (`versionCode: 14`, `phoneTested: false`). |
+| **`v1.9.1`** *(Current)* | 25 Dec 2026 | **Live Razorpay QR, Accessibility & Backend Reliability Update:** restored real Razorpay HTTPS QR `<Image>` inside `UnlockVault.tsx` (`PR #14`, verified by APK bundle assertion), enforced **`44×44px` minimum touch targets** and **WCAG AA contrast** across both Dual-World themes (`PR #16`, verified at `360×800` & `390×844` with `0` overflow / `0` small controls), added zero-secret GitHub Actions **Supabase Keep-Alive** workflow + paired `css-select`/`domutils` overrides (`PR #13`), added background `worker()` error-type/`sqlstate` logging and exponential backoff (`PR #15`), applied migrations `0004`/`0005` on Supabase and cut Render over from `develop` → `main`, refreshed live `v1.9.1` screenshots, and cut `v1.9.1` Android Staging APK (`versionCode: 15`, `phoneTested: false`). |
 
 ---
 
@@ -118,15 +119,15 @@ All screenshots below are **live rendered captures** from the implemented Expo W
 
 | Path | Purpose |
 | :--- | :--- |
-| `apps/student/` | Expo SDK 58 React Native + Web student application (`v1.9.0`, Dual-World Ceramic & Dusk UI) |
+| `apps/student/` | Expo SDK 58 React Native + Web student application (`v1.9.1`, Dual-World Ceramic & Dusk UI, WCAG AA + live Razorpay QR) |
 | `services/api/` | FastAPI backend: authenticated student API, reservations, timers, Razorpay QR/webhooks, OTP1/OTP2 store, device ingest, MQTT bridge/worker |
 | `integrations/device_connector/` | Drop-in Python connector (`hostelxpress_link`) for the robotics team: TLS MQTT, signed HTTP, durable ledger, local safety guards |
 | `supabase/` | Database schema (`init.sql`), migrations (`0001`–`0005`), and disposable PostgreSQL RLS/concurrency tests |
 | `contracts/mqtt/` | Versioned MQTT JSON payload schemas (`wire.schema.json`) |
-| `docs/` | Architecture, MQTT contract, hardware handoff, OTP1/OTP2 design, live `v1.9.0` Dual-World screenshots plus `v1.8.0` & `v2` archives, and phase/audit review records |
+| `docs/` | Architecture, MQTT contract, hardware handoff, OTP1/OTP2 design, live `v1.9.1` Dual-World screenshots plus `v1.8.0` & `v2` archives, and phase/audit review records |
 | `scripts/` | Ubuntu setup, Phase 0 checks, local demo stack (`run_demo.sh` / `stop_demo.sh`), and local Android APK build script |
 | `tests/` | Contract tests, Playwright E2E journeys, and loopback adapter/MQTT TLS acceptance harnesses |
-| `.github/workflows/` | CI pipelines (`phase0.yml`, `phase1.yml`) and verified Android Staging release workflows |
+| `.github/workflows/` | CI pipelines (`phase0.yml`, `phase1.yml`), zero-secret `supabase-keepalive.yml`, and verified Android Staging release workflows |
 
 ---
 
@@ -190,4 +191,4 @@ HOSTELXPRESS_TEST_DATABASE=disposable bash scripts/check_phase0.sh --database
 
 * Local PostgreSQL, demo, and QA Preview checks do **not** claim live Supabase Auth/API behavior, live HiveMQ ACLs, real Razorpay money movement, or physical robot actuation — each requires its own separately authorized integration acceptance.
 * Never commit backend, database, MQTT, or payment secrets to the repository or bundle them in `apps/student`.
-* For detailed historical audit records and deployment gates (including `0004`/`0005` migration prerequisites before deploying to staging), see [docs/progress.md](docs/progress.md), [docs/reviews/2026-11-24-audit-and-merge.md](docs/reviews/2026-11-24-audit-and-merge.md), and [docs/hardware-handoff.md](docs/hardware-handoff.md).
+* For detailed historical audit records and deployment gates (migrations `0004`/`0005` are now applied on staging Supabase; rotate exposed credentials and switch Render off the `postgres` owner role to a least-privilege role before live payments), see [docs/progress.md](docs/progress.md), [docs/reviews/2026-11-24-audit-and-merge.md](docs/reviews/2026-11-24-audit-and-merge.md), and [docs/hardware-handoff.md](docs/hardware-handoff.md).
