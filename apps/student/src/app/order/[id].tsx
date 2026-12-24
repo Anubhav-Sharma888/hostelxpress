@@ -386,10 +386,10 @@ function DeliveryContent() {
                   {
                     color:
                       order.status === 'Failed'
-                        ? COCKPIT.crimson
+                        ? '#B91C1C'
                         : unlocked || order.status === 'Completed'
-                          ? COCKPIT.emerald
-                          : COCKPIT.orange,
+                          ? '#0C6F50'
+                          : '#C83B15',
                   },
                 ]}
               >
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
   bayTag: {
     fontSize: 10,
     lineHeight: 14,
-    color: COCKPIT.orange,
+    color: '#C83B15',
     backgroundColor: '#FDECE6',
     borderWidth: 1,
     borderColor: '#EA4E2444',

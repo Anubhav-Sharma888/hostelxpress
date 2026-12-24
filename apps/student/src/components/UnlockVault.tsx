@@ -52,7 +52,7 @@ export function TelemetrySensorStrip({
           <T style={styles.stripKey}>Link</T>
           <View style={{flexDirection: 'row', alignItems: 'center', gap: 5}}>
             <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: stale ? C.muted : C.teal}} />
-            <T style={[styles.stripVal, {color: stale ? C.muted : C.teal}]}>{stale ? 'Stale' : 'Fresh'}</T>
+            <T style={[styles.stripVal, {color: stale ? C.muted : '#0C6F50'}]}>{stale ? 'Stale' : 'Fresh'}</T>
           </View>
         </View>
         <View style={styles.stripDivider} />
@@ -70,7 +70,7 @@ export function TelemetrySensorStrip({
         <View style={styles.stripDivider} />
         <View style={styles.stripCell}>
           <T style={styles.stripKey}>Bay {order.compartment_id ?? '—'}</T>
-          <T style={[styles.stripVal, pickupState === 'open' && {color: C.teal}]}>{lidLabel}</T>
+          <T style={[styles.stripVal, pickupState === 'open' && {color: '#0C6F50'}]}>{lidLabel}</T>
         </View>
       </View>
       <T style={styles.stripFoot}>
@@ -113,7 +113,7 @@ export function CourierOtpRelay({
     <View style={[styles.keyPass, {borderColor: '#F5D6A7'}, WEB_GLASS_CARD]}>
       <View style={styles.rowBetween}>
         <View style={{flex: 1, gap: 3}}>
-          <T style={[styles.keyEyebrow, {color: C.amber}]}>COURIER HANDOFF · OTP 1</T>
+          <T style={[styles.keyEyebrow, {color: '#9A5108'}]}>COURIER HANDOFF · OTP 1</T>
           <T style={styles.passTitleSmall}>Share loading code</T>
         </View>
         <Pill tone="amber">Display-only</Pill>
@@ -134,7 +134,7 @@ export function CourierOtpRelay({
         style={styles.otp1Input}
       />
       {courierQueued ? (
-        <T style={{color: C.teal, fontFamily: 'DMSansBold', fontSize: 13}}>
+        <T style={{color: '#0C6F50', fontFamily: 'DMSansBold', fontSize: 13}}>
           Courier OTP 1 queued for the rover display.
         </T>
       ) : null}
@@ -234,10 +234,10 @@ export function UnlockVault({
             </T>
           </View>
           <View style={[styles.amountStamp, isPaid && {backgroundColor: C.mint, borderColor: '#8CF0C8'}]}>
-            <T style={[styles.amountTxt, isPaid && {color: C.teal}]}>
+            <T style={[styles.amountTxt, isPaid && {color: '#0C6F50'}]}>
               {isPaid ? '✓ PAID' : formatAmount(order.amount)}
             </T>
-            <T style={[styles.amountSub, isPaid && {color: C.teal}]}>
+            <T style={[styles.amountSub, isPaid && {color: '#0C6F50'}]}>
               {isPaid ? formatAmount(order.amount) : 'FLAT FEE'}
             </T>
           </View>

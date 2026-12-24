@@ -78,7 +78,7 @@ export function BookModal({
               borderBottomColor: '#E2E5EA',
             }}>
             <View style={{gap: 2}}>
-              <Label style={{color: C.orange}}>GATE 2 DISPATCH</Label>
+              <Label style={{color: '#C83B15'}}>GATE 2 DISPATCH</Label>
               <Heading style={{fontSize: 21, lineHeight: 25}}>Book a delivery</Heading>
             </View>
             <Pressable
@@ -86,9 +86,9 @@ export function BookModal({
               accessibilityLabel="Close booking modal"
               onPress={onClose}
               style={{
-                width: 38,
-                height: 38,
-                borderRadius: 19,
+                width: 44,
+                height: 44,
+                borderRadius: 22,
                 backgroundColor: '#F4F5F7',
                 borderWidth: 1,
                 borderColor: C.line,
@@ -140,8 +140,12 @@ export function BookModal({
                     <Pressable
                       key={c}
                       accessibilityRole="button"
+                      accessibilityLabel={`Select carrier ${c}`}
+                      accessibilityState={{selected: sel}}
                       onPress={() => setCarrier(c)}
                       style={{
+                        minHeight: 44,
+                        justifyContent: 'center',
                         paddingHorizontal: 14,
                         paddingVertical: 9,
                         borderRadius: 999,

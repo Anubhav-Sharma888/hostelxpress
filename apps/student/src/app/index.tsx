@@ -253,6 +253,7 @@ const styles = StyleSheet.create({
   hostelPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 44,
     gap: 7,
     paddingHorizontal: 13,
     paddingVertical: 8,

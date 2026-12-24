@@ -187,21 +187,25 @@ const styles = StyleSheet.create({
   },
   arcLabel: {
     position: 'absolute',
+    minWidth: 56,
+    minHeight: 44,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   arcLeft: {
-    left: 22,
-    top: 98,
+    left: 16,
+    top: 89,
   },
   arcCenter: {
-    top: 22,
+    top: 13,
     alignSelf: 'center',
   },
   arcRight: {
-    right: 18,
-    top: 98,
+    right: 12,
+    top: 89,
   },
   arcTxt: {
     fontFamily: 'DMSansBold',

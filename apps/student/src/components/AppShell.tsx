@@ -328,8 +328,9 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 10,
-                    paddingHorizontal: isOrderDetail ? 12 : 14,
-                    paddingVertical: 7,
+                    paddingLeft: isOrderDetail || pathname === '/tuckshop' || pathname === '/merchant' ? 4 : 14,
+                    paddingRight: 14,
+                    paddingVertical: isOrderDetail || pathname === '/tuckshop' || pathname === '/merchant' ? 2 : 7,
                     borderRadius: 999,
                     backgroundColor: hudBg,
                     borderWidth: 1,
@@ -346,7 +347,7 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                       if (router.canGoBack()) router.back();
                       else go('/');
                     }}
-                    style={{width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center'}}>
+                    style={{width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center'}}>
                     <Icon name="chevron-back" size={18} color={textInk} />
                   </Pressable>
                 ) : (
@@ -367,9 +368,9 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                     onPress={() => go('/profile')}
                     style={[
                       {
-                        width: 40,
-                        height: 40,
-                        borderRadius: 20,
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
                         backgroundColor: hudBg,
                         borderWidth: 1,
                         borderColor: hudBorder,
@@ -387,9 +388,9 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                     onPress={() => go('/profile')}
                     style={[
                       {
-                        width: 40,
-                        height: 40,
-                        borderRadius: 20,
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
                         backgroundColor: hudBg,
                         borderWidth: 1,
                         borderColor: hudBorder,
