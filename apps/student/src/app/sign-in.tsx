@@ -9,13 +9,23 @@ import {HostelPicker} from '../components/HostelPicker';
 import {RoverCutaway} from '../components/RoverCutaway';
 import {SurfaceGradient} from '../components/SurfaceGradient';
 import {Wordmark} from '../components/AppShell';
-import {COLORS as C} from '../model';
+import {HM} from '../model';
 import {useApp} from '../state';
 import {Button, Card, common, ErrorNotice, Heading, Icon, Label, Mono, T} from '../ui';
 
 const WEB_BLUR_16: ViewStyle = Platform.OS === 'web'
   ? ({backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)'} as unknown as ViewStyle)
   : {};
+
+const SIGNIN = {
+  border: '#D6DCE3',
+  inputBg: '#F4F6F8',
+  inputBorder: '#CBD5E1',
+  hudBg: '#FFFFFFDC',
+  brassTint: `${HM.brass}1C`,
+  brassBorder: `${HM.brass}55`,
+  carbonTint: `${HM.carbon}0B`,
+} as const;
 
 function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: string) => void}) {
   const {signIn} = useApp();
@@ -40,7 +50,7 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
   return (
     <View style={{gap: 16}}>
       <View>
-        <Label>Student Name</Label>
+        <Label style={{color: HM.muted}}>Student Name</Label>
         <TextInput
           testID="name-input"
           accessibilityLabel="Your name"
@@ -48,16 +58,16 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
           textContentType="givenName"
           value={name}
           onChangeText={setName}
-          placeholderTextColor={C.muted}
+          placeholderTextColor={HM.muted}
           maxLength={80}
           returnKeyType="next"
           style={[
             common.input,
             {
               marginTop: 6,
-              backgroundColor: C.surfaceDeep,
-              borderColor: C.hairline,
-              color: C.ink,
+              backgroundColor: SIGNIN.inputBg,
+              borderColor: SIGNIN.inputBorder,
+              color: HM.ink,
             },
           ]}
         />
@@ -65,7 +75,7 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
       <HostelPicker hostel={hostel} setHostel={setHostel} note="Choose your hostel drop-off point." />
       {error && <ErrorNotice message={error} />}
       <Button
-        variant="orange"
+        variant="primary"
         icon="arrow-forward-outline"
         onPress={() => void submit()}
         loading={busy}
@@ -81,15 +91,15 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
           marginTop: 4,
           padding: 14,
           borderRadius: 16,
-          backgroundColor: C.surfaceDeep,
+          backgroundColor: SIGNIN.inputBg,
           borderWidth: 1,
-          borderColor: C.line,
+          borderColor: SIGNIN.border,
           gap: 10,
         }}
       >
         <View style={common.between}>
-          <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: C.ink}}>Quick Demo Access</T>
-          <Mono style={{fontSize: 10, letterSpacing: 1, color: C.orange}}>LOCAL DEMO</Mono>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: HM.ink}}>Quick Demo Access</T>
+          <Mono style={{fontSize: 10, letterSpacing: 1, color: HM.brassTextDark}}>LOCAL DEMO</Mono>
         </View>
         <View style={{gap: 8}}>
           <Pressable
@@ -101,9 +111,9 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
               minHeight: 50,
               padding: 12,
               borderRadius: 12,
-              backgroundColor: C.surface,
+              backgroundColor: HM.porcelain,
               borderWidth: 1,
-              borderColor: C.line,
+              borderColor: SIGNIN.border,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -116,21 +126,21 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
                   width: 34,
                   height: 34,
                   borderRadius: 17,
-                  backgroundColor: C.surfaceRaised,
+                  backgroundColor: SIGNIN.carbonTint,
                   borderWidth: 1,
-                  borderColor: C.hairline,
+                  borderColor: SIGNIN.inputBorder,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Icon name="person-outline" size={16} color={C.ink} />
+                <Icon name="person-outline" size={16} color={HM.ink} />
               </View>
               <View>
-                <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.ink}}>Student Demo</T>
-                <T style={{fontSize: 11, color: C.muted}}>Alex · {hostelName('ratan-tata')}</T>
+                <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: HM.ink}}>Student Demo</T>
+                <T style={{fontSize: 11, color: HM.muted}}>Alex · {hostelName('ratan-tata')}</T>
               </View>
             </View>
-            <Icon name="chevron-forward-outline" size={16} color={C.muted} />
+            <Icon name="chevron-forward-outline" size={16} color={HM.muted} />
           </Pressable>
 
           <Pressable
@@ -142,9 +152,9 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
               minHeight: 50,
               padding: 12,
               borderRadius: 12,
-              backgroundColor: C.surface,
+              backgroundColor: HM.porcelain,
               borderWidth: 1,
-              borderColor: C.line,
+              borderColor: SIGNIN.border,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -157,21 +167,21 @@ function DemoForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
                   width: 34,
                   height: 34,
                   borderRadius: 17,
-                  backgroundColor: C.peach,
+                  backgroundColor: SIGNIN.brassTint,
                   borderWidth: 1,
-                  borderColor: '#EA4E2444',
+                  borderColor: SIGNIN.brassBorder,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Icon name="storefront-outline" size={16} color={C.orange} />
+                <Icon name="storefront-outline" size={16} color={HM.brassTextDark} />
               </View>
               <View>
-                <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.ink}}>Merchant Staff</T>
-                <T style={{fontSize: 11, color: C.muted}}>Open Campus Merchant Queue</T>
+                <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: HM.ink}}>Merchant Staff</T>
+                <T style={{fontSize: 11, color: HM.muted}}>Open Campus Merchant Queue</T>
               </View>
             </View>
-            <Icon name="chevron-forward-outline" size={16} color={C.muted} />
+            <Icon name="chevron-forward-outline" size={16} color={HM.muted} />
           </Pressable>
         </View>
       </View>
@@ -207,7 +217,7 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
     <View style={{gap: 16}}>
       {create && (
         <View>
-          <Label>Your name</Label>
+          <Label style={{color: HM.muted}}>Your name</Label>
           <TextInput
             testID="name-input"
             accessibilityLabel="Your name"
@@ -215,23 +225,23 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
             textContentType="name"
             value={name}
             onChangeText={setName}
-            placeholderTextColor={C.muted}
+            placeholderTextColor={HM.muted}
             maxLength={80}
             returnKeyType="next"
             style={[
               common.input,
               {
                 marginTop: 6,
-                backgroundColor: C.surfaceDeep,
-                borderColor: C.hairline,
-                color: C.ink,
+                backgroundColor: SIGNIN.inputBg,
+                borderColor: SIGNIN.inputBorder,
+                color: HM.ink,
               },
             ]}
           />
         </View>
       )}
       <View>
-        <Label>Campus Email</Label>
+        <Label style={{color: HM.muted}}>Campus Email</Label>
         <TextInput
           testID="email-input"
           accessibilityLabel="Email"
@@ -244,20 +254,20 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
           maxLength={254}
           returnKeyType="next"
           placeholder="name@campus.edu"
-          placeholderTextColor={C.muted}
+          placeholderTextColor={HM.muted}
           style={[
             common.input,
             {
               marginTop: 6,
-              backgroundColor: C.surfaceDeep,
-              borderColor: C.hairline,
-              color: C.ink,
+              backgroundColor: SIGNIN.inputBg,
+              borderColor: SIGNIN.inputBorder,
+              color: HM.ink,
             },
           ]}
         />
       </View>
       <View>
-        <Label>Password</Label>
+        <Label style={{color: HM.muted}}>Password</Label>
         <TextInput
           testID="password-input"
           accessibilityLabel="Password"
@@ -266,7 +276,7 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
           textContentType={create ? 'newPassword' : 'password'}
           value={password}
           onChangeText={setPassword}
-          placeholderTextColor={C.muted}
+          placeholderTextColor={HM.muted}
           maxLength={72}
           returnKeyType="go"
           returnKeyLabel={create ? 'Create account' : 'Sign in'}
@@ -275,9 +285,9 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
             common.input,
             {
               marginTop: 6,
-              backgroundColor: C.surfaceDeep,
-              borderColor: C.hairline,
-              color: C.ink,
+              backgroundColor: SIGNIN.inputBg,
+              borderColor: SIGNIN.inputBorder,
+              color: HM.ink,
             },
           ]}
         />
@@ -285,7 +295,7 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
       {create && <HostelPicker hostel={hostel} setHostel={setHostel} note="Choose one of the six campus hostels." />}
       {error && <ErrorNotice message={error} />}
       <Button
-        variant="orange"
+        variant="primary"
         icon="arrow-forward-outline"
         onPress={() => void submit()}
         loading={busy}
@@ -305,7 +315,7 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
         }}
         style={{alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center'}}
       >
-        <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: C.ink}}>
+        <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: HM.ink}}>
           {create ? 'Already registered? Sign in' : 'New student? Create an account'}
         </T>
       </Pressable>
@@ -319,17 +329,17 @@ export default function SignIn() {
   const [hostel, setHostel] = useState<string>(DEFAULT_HOSTEL);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{flex: 1, backgroundColor: C.canvas}}>
-      <SurfaceGradient from="#E7EAEE" to="#F6F7F8" radialAccent={C.orange} radialOpacity={0.14} style={{flex: 1}}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{flex: 1, backgroundColor: HM.mist}}>
+      <SurfaceGradient from={HM.mistTop} to={HM.mist} radialAccent={HM.brass} radialOpacity={0.1} style={{flex: 1}}>
         <View
           style={[
             {
               paddingTop: insets.top,
               minHeight: 62 + insets.top,
               paddingHorizontal: 18,
-              backgroundColor: C.hudBg,
+              backgroundColor: SIGNIN.hudBg,
               borderBottomWidth: 1,
-              borderBottomColor: '#2A303B',
+              borderBottomColor: SIGNIN.border,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -338,13 +348,11 @@ export default function SignIn() {
           ]}
         >
           <Wordmark
-            small
-            subtitle="Gate 2 Campus Hub"
             status={AUTH_MODE === 'real' ? 'online' : 'preview'}
           />
           <View
             style={{
-              backgroundColor: C.surfaceDeep,
+              backgroundColor: SIGNIN.inputBg,
               borderRadius: 999,
               paddingVertical: 5,
               paddingHorizontal: 11,
@@ -352,11 +360,11 @@ export default function SignIn() {
               gap: 6,
               alignItems: 'center',
               borderWidth: 1,
-              borderColor: C.line,
+              borderColor: SIGNIN.border,
             }}
           >
-            <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: C.teal}} />
-            <Mono style={{fontSize: 10, letterSpacing: 0.8, color: C.ink}}>
+            <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: HM.jadeDark}} />
+            <Mono style={{fontSize: 10, letterSpacing: 0.8, color: HM.ink}}>
               {HOSTELS.length} HOSTELS · ₹10
             </Mono>
           </View>
@@ -374,10 +382,10 @@ export default function SignIn() {
           <View style={{width: '100%', maxWidth: 464, gap: 16}}>
             <View
               style={{
-                backgroundColor: C.surface,
+                backgroundColor: HM.porcelain,
                 borderRadius: 22,
                 borderWidth: 1,
-                borderColor: C.hairline,
+                borderColor: SIGNIN.border,
                 overflow: 'hidden',
               }}
             >
@@ -387,14 +395,14 @@ export default function SignIn() {
                 stale={false}
                 stageLabel="GATE 2 HUB · STANDBY"
               />
-              <View style={{paddingHorizontal: 20, paddingBottom: 20, paddingTop: 10, gap: 5, borderTopWidth: 1, borderTopColor: C.line}}>
-                <Mono style={{fontSize: 10, letterSpacing: 1.3, color: C.orange}}>
+              <View style={{paddingHorizontal: 20, paddingBottom: 20, paddingTop: 10, gap: 5, borderTopWidth: 1, borderTopColor: SIGNIN.border}}>
+                <Mono style={{fontSize: 10, letterSpacing: 1.3, color: HM.brassTextDark}}>
                   AUTONOMOUS CAMPUS ROVER
                 </Mono>
-                <Heading style={{fontSize: 24, lineHeight: 30, color: C.ink}}>
+                <Heading style={{fontSize: 24, lineHeight: 30, color: HM.ink}}>
                   Gate 2 to your hostel.
                 </Heading>
-                <T style={{fontSize: 13, lineHeight: 19, color: C.muted}}>
+                <T style={{fontSize: 13, lineHeight: 19, color: HM.muted}}>
                   {AUTH_MODE === 'demo'
                     ? 'Sign in with a name or use quick demo access below.'
                     : 'Sign in with your campus account to book and track rover deliveries.'}
@@ -402,30 +410,30 @@ export default function SignIn() {
               </View>
             </View>
 
-            <Card style={{gap: 18, backgroundColor: C.surface, borderColor: C.line}}>
+            <Card style={{gap: 18, backgroundColor: HM.porcelain, borderColor: SIGNIN.border}}>
               {QA_PREVIEW && (
                 <View
                   style={{
                     padding: 16,
                     borderRadius: 16,
-                    backgroundColor: C.surfaceDeep,
+                    backgroundColor: SIGNIN.inputBg,
                     borderWidth: 1,
-                    borderColor: C.hairline,
+                    borderColor: SIGNIN.brassBorder,
                     gap: 10,
                   }}
                 >
                   <View style={[common.between, {flexWrap: 'wrap', rowGap: 4}]}>
                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 7}}>
-                      <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: C.amber}} />
-                      <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: C.ink}}>QA Preview Mode</T>
+                      <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: HM.brass}} />
+                      <T style={{fontFamily: 'DMSansBold', fontSize: 12, color: HM.ink}}>QA Preview Mode</T>
                     </View>
-                    <Mono numberOfLines={1} style={{fontSize: 10, color: C.muted}}>Offline · Local only</Mono>
+                    <Mono numberOfLines={1} style={{fontSize: 10, color: HM.muted}}>Offline · Local only</Mono>
                   </View>
-                  <T style={{fontSize: 12, lineHeight: 17, color: C.muted}}>
+                  <T style={{fontSize: 12, lineHeight: 17, color: HM.muted}}>
                     Explore the app with local sample orders without signing in.
                   </T>
                   <Button
-                    variant="orange"
+                    variant="brass"
                     small
                     icon="play-skip-forward-outline"
                     onPress={() => {
@@ -445,9 +453,9 @@ export default function SignIn() {
             <View
               style={{
                 alignSelf: 'center',
-                backgroundColor: C.surface,
+                backgroundColor: HM.porcelain,
                 borderWidth: 1,
-                borderColor: C.line,
+                borderColor: SIGNIN.border,
                 borderRadius: 999,
                 paddingHorizontal: 14,
                 paddingVertical: 8,
@@ -456,9 +464,9 @@ export default function SignIn() {
                 gap: 8,
               }}
             >
-              <Icon name="moon-outline" color={C.orange} size={15} />
-              <T style={{fontSize: 11, color: C.muted}}>
-                Curfew porch drop-off policy <T style={{fontFamily: 'DMSansBold', color: C.ink}}>(1:30 AM – 6:00 AM)</T>
+              <Icon name="moon-outline" color={HM.brassTextDark} size={15} />
+              <T style={{fontSize: 11, color: HM.muted}}>
+                Curfew porch drop-off policy <T style={{fontFamily: 'DMSansBold', color: HM.ink}}>(1:30 AM – 6:00 AM)</T>
               </T>
             </View>
           </View>

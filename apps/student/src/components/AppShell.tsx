@@ -70,7 +70,7 @@ export function Wordmark({
           width: small ? 34 : 38,
           height: small ? 34 : 38,
           borderRadius: 12,
-          backgroundColor: light ? '#2A202B' : '#FFFFFF',
+          backgroundColor: light ? '#1B1A17' : '#FFFFFF',
           borderWidth: 1,
           borderColor: light ? '#D4943A66' : '#D4943A55',
           alignItems: 'center',
@@ -176,7 +176,7 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
     .map(w => w[0]?.toUpperCase() ?? '')
     .join('');
 
-  const showMobileDock = !wide && pathname !== '/tuckshop' && pathname !== '/merchant';
+  const showMobileDock = !wide && pathname !== '/tuckshop' && pathname !== '/merchant' && !pathname.startsWith('/order/');
 
   return (
     <FullBleedSetterContext.Provider value={setChildFullBleed}>
@@ -226,7 +226,7 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                           paddingHorizontal: 14,
                           paddingVertical: 12,
                           borderRadius: 16,
-                          backgroundColor: active ? (isDusk ? '#2A202B' : '#FFFFFF') : 'transparent',
+                          backgroundColor: active ? (isDusk ? '#1B1A17' : '#FFFFFF') : 'transparent',
                           borderWidth: active ? 1 : 0,
                           borderColor: active ? (isDusk ? DUSK.hairline : '#DFE3E8') : 'transparent',
                         }}>

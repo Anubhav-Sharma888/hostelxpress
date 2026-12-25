@@ -6,6 +6,9 @@ import {ApiError, Order, Payment, PickupOtp2, request} from '../../api';
 import {hostelName} from '../../campus';
 import {useFullBleedHero, useScrollY} from '../../components/AppShell';
 import {CampusMap} from '../../components/CampusMap';
+import {OrderHeroHeader} from '../../components/order/OrderHeroHeader';
+import {PickupStageRail} from '../../components/order/PickupStageRail';
+import {QaPreviewBar} from '../../components/order/QaPreviewBar';
 import {RoverCutaway} from '../../components/RoverCutaway';
 import {SurfaceGradient} from '../../components/SurfaceGradient';
 import {HorizontalProgress, Timeline} from '../../components/Timeline';
@@ -23,11 +26,9 @@ import {
   shortId,
   STATUS_COPY,
 } from '../../model';
-import {COCKPIT, MONO_FONT, TABULAR_STYLE, useReducedMotion} from '../../motion';
+import {COCKPIT, useReducedMotion} from '../../motion';
 import {useApp} from '../../state';
 import {Button, Card, ErrorNotice, Heading, Icon, Label, Loading, Mono, T} from '../../ui';
-
-const pickupLabels = ['Pay Due', 'Verify', 'Assigned', 'Done'];
 
 export default function DeliveryDetail() {
   const {id} = useLocalSearchParams<{id: string}>();
@@ -292,56 +293,8 @@ function DeliveryContent() {
 
   const help = () => router.push('/help');
 
-  const previewControls = qa ? (
-    <View style={{gap: 8}}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Toggle offline sample states"
-        accessibilityState={{expanded: showPreviewControls}}
-        onPress={() => setShowPreviewControls(value => !value)}
-        style={styles.qaBar}
-      >
-        <Mono style={styles.qaBarText}>QA PREVIEW · OFFLINE SAMPLE STATES</Mono>
-        <Icon
-          name={showPreviewControls ? 'chevron-up' : 'chevron-down'}
-          size={17}
-          color={COCKPIT.muted}
-        />
-      </Pressable>
-      {showPreviewControls ? (
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
-          <Button
-            small
-            variant="secondary"
-            onPress={() => {
-              setPreviewStage(null);
-              setShowPreviewControls(false);
-            }}
-          >
-            Tracking sample
-          </Button>
-          {pickupLabels.map((label, index) => (
-            <Button
-              key={label}
-              small
-              variant={previewStage === index ? 'orange' : 'secondary'}
-              onPress={() => {
-                setPreviewStage(index);
-                setShowPreviewControls(false);
-              }}
-              testID={'qa-pickup-' + index}
-            >
-              {label}
-            </Button>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  ) : null;
-
   return (
     <View style={styles.root}>
-      {/* Full-Bleed Dual-Mode Hardware / Tactical Map Hero */}
       <SurfaceGradient
         from="#F7F8FA"
         to={C.canvas}
@@ -353,79 +306,17 @@ function DeliveryContent() {
               : COCKPIT.orange
         }
         radialOpacity={0.05}
-        style={[
-          styles.heroStage,
-          {paddingTop: topPad, paddingHorizontal: padX},
-        ]}
+        style={[styles.heroStage, {paddingTop: topPad, paddingHorizontal: padX}]}
       >
-        {/* Mission Summary Header inside Hero */}
-        <View style={styles.heroHeader}>
-          <View style={styles.heroTopBadges}>
-            <View
-              style={[
-                styles.liveTag,
-                {
-                  borderColor:
-                    order.status === 'Failed'
-                      ? '#EF444466'
-                      : unlocked || order.status === 'Completed'
-                        ? '#10B98166'
-                        : '#FF551F66',
-                  backgroundColor:
-                    order.status === 'Failed'
-                      ? '#EF44441F'
-                      : unlocked || order.status === 'Completed'
-                        ? '#10B9811F'
-                        : '#FF551F1F',
-                },
-              ]}
-            >
-              <Mono
-                style={[
-                  styles.liveTagText,
-                  {
-                    color:
-                      order.status === 'Failed'
-                        ? '#B91C1C'
-                        : unlocked || order.status === 'Completed'
-                          ? '#0C6F50'
-                          : '#C83B15',
-                  },
-                ]}
-              >
-                {qa
-                  ? 'QA SAMPLE DELIVERY'
-                  : order.status === 'Transit'
-                    ? 'LIVE EN ROUTE'
-                    : status.toUpperCase()}
-              </Mono>
-            </View>
-            <View style={styles.idBadge}>
-              <Mono style={styles.idBadgeText}>{shortId(order.id)}</Mono>
-            </View>
-          </View>
+        <OrderHeroHeader
+          order={order}
+          destination={destination}
+          handover={handover}
+          unlocked={unlocked}
+          qa={qa}
+          statusLabel={status}
+        />
 
-          <Heading style={styles.heroTitle}>
-            {order.status === 'Transit'
-              ? 'Arriving at ' + destination
-              : handover
-                ? destination + ' entrance'
-                : STATUS_COPY[order.status].title}
-          </Heading>
-          <T style={styles.heroSubtitle}>
-            {handover
-              ? qa
-                ? 'QA sample rover · ' + (order.compartment_id ? 'Bay ' + order.compartment_id : 'Bay pending')
-                : (order.bot ? 'Rover Bot ' + shortId(order.bot.id) : 'Campus rover') +
-                  (order.compartment_id ? ' · Bay ' + order.compartment_id : '')
-              : `Meet rover at ${destination} porch on arrival.` +
-                (!qa && ['Pending', 'Loaded', 'Transit'].includes(order.status)
-                  ? ' Payment opens when the rover arrives.'
-                  : '')}
-          </T>
-        </View>
-
-        {/* Dual-Mode Viewport: RoverCutaway for Handover vs Vector CampusMap for Pre-Arrival */}
         <Animated.View style={{transform: [{translateY: parallaxY}]}}>
           {handover ? (
             <RoverCutaway
@@ -452,12 +343,21 @@ function DeliveryContent() {
         </Animated.View>
       </SurfaceGradient>
 
-      {/* Overlapping Machined Obsidian Command Sheet */}
       <View style={[styles.commandSheet, {paddingHorizontal: padX}]}>
         <View style={styles.grabber} />
 
         {error ? <ErrorNotice message={error} /> : null}
-        {previewControls}
+        {qa ? (
+          <QaPreviewBar
+            previewStage={previewStage}
+            expanded={showPreviewControls}
+            onToggleExpanded={() => setShowPreviewControls(value => !value)}
+            onSelectStage={stage => {
+              setPreviewStage(stage);
+              setShowPreviewControls(false);
+            }}
+          />
+        ) : null}
         {qa && !handover ? (
           <Button
             variant="secondary"
@@ -471,43 +371,8 @@ function DeliveryContent() {
 
         {handover ? (
           <>
-            {/* 4-Stage Handover Step Rail */}
-            <View style={styles.pickupRail}>
-              {pickupLabels.map((label, index) => {
-                const activeStep = pickupStage === index && order.status !== 'Failed';
-                const doneStep = pickupStage > index && order.status !== 'Failed';
-                return (
-                  <View
-                    key={label}
-                    style={[
-                      styles.pickupStep,
-                      activeStep && styles.pickupStepActive,
-                      doneStep && styles.pickupStepDone,
-                    ]}
-                  >
-                    <Mono
-                      style={[
-                        styles.pickupStepTitle,
-                        {
-                          color: activeStep
-                            ? COCKPIT.ink
-                            : doneStep
-                              ? COCKPIT.emerald
-                              : COCKPIT.muted,
-                        },
-                      ]}
-                    >
-                      {index + 1}. {label}
-                    </Mono>
-                    <T style={styles.pickupStepSub}>
-                      {['Payment', 'Verify', 'Bay open', 'Closed'][index]}
-                    </T>
-                  </View>
-                );
-              })}
-            </View>
+            <PickupStageRail pickupStage={pickupStage} orderStatus={order.status} />
 
-            {/* Unified Interlock Vault (Payment QR / OTP 2 Nixie / Latched Seal + Sensor Strip) */}
             <UnlockVault
               order={order}
               sessionMode={session?.mode ?? 'real'}
@@ -525,7 +390,6 @@ function DeliveryContent() {
               onHistory={() => router.push('/history')}
             />
 
-            {/* Compact Mission Log */}
             <View style={styles.panel}>
               <Label>Mission log</Label>
               <HorizontalProgress order={order} />
@@ -545,7 +409,6 @@ function DeliveryContent() {
           </>
         ) : (
           <>
-            {/* Courier OTP 1 Relay (Pending + assigned bot only) */}
             <CourierOtpRelay
               order={order}
               sessionMode={session?.mode ?? 'real'}
@@ -556,7 +419,6 @@ function DeliveryContent() {
               onSendCourierCode={() => void sendCourierCode()}
             />
 
-            {/* Live Sensor Strip */}
             <TelemetrySensorStrip
               order={order}
               pickupState={pickupState}
@@ -564,7 +426,6 @@ function DeliveryContent() {
               qa={qa}
             />
 
-            {/* Order Progress Instrument Timeline */}
             <View style={styles.panel}>
               <View style={styles.between}>
                 <Heading style={styles.sectionHeading}>Order Progress</Heading>
@@ -576,7 +437,6 @@ function DeliveryContent() {
               <Timeline order={order} />
             </View>
 
-            {/* Assistance & Remote Hold Policy */}
             <View style={{gap: 8}}>
               <View style={{flexDirection: 'row', gap: 10, flexWrap: 'wrap'}}>
                 <View style={{flex: 1, minWidth: 145}}>
@@ -597,7 +457,6 @@ function DeliveryContent() {
           </>
         )}
 
-        {/* Demo Controls (strictly hidden on Completed/Failed where next === null) */}
         {demo && next ? (
           <View style={styles.demoPanel}>
             <Label style={{color: COCKPIT.amber}}>Demo controls · Simulation only</Label>
@@ -633,50 +492,6 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: 14,
   },
-  heroHeader: {
-    gap: 6,
-  },
-  heroTopBadges: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  liveTag: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  liveTagText: {
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-  },
-  idBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: COCKPIT.surface,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairlineStrong,
-  },
-  idBadgeText: {
-    fontSize: 10,
-    lineHeight: 14,
-    color: COCKPIT.ink,
-  },
-  heroTitle: {
-    fontSize: 23,
-    lineHeight: 29,
-    letterSpacing: -0.6,
-    color: COCKPIT.ink,
-  },
-  heroSubtitle: {
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: COCKPIT.muted,
-  },
   commandSheet: {
     marginTop: -16,
     borderTopLeftRadius: 28,
@@ -695,62 +510,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#D2D7DE',
     alignSelf: 'center',
     marginBottom: 2,
-  },
-  qaBar: {
-    minHeight: 46,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: COCKPIT.surface,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  qaBarText: {
-    fontSize: 10.5,
-    lineHeight: 15,
-    letterSpacing: 0.7,
-    color: COCKPIT.ink,
-  },
-  pickupRail: {
-    backgroundColor: COCKPIT.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COCKPIT.hairline,
-    padding: 4,
-    flexDirection: 'row',
-    gap: 4,
-  },
-  pickupStep: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 8,
-    paddingHorizontal: 3,
-    borderRadius: 11,
-    alignItems: 'center',
-    gap: 2,
-  },
-  pickupStepActive: {
-    backgroundColor: COCKPIT.surfaceRaised,
-    borderWidth: 1,
-    borderColor: '#EA4E2470',
-  },
-  pickupStepDone: {
-    backgroundColor: '#DDF7EC',
-  },
-  pickupStepTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    lineHeight: 13,
-    textAlign: 'center',
-    ...TABULAR_STYLE,
-  },
-  pickupStepSub: {
-    fontSize: 9.5,
-    lineHeight: 13,
-    color: COCKPIT.muted,
-    textAlign: 'center',
   },
   panel: {
     backgroundColor: COCKPIT.surface,
