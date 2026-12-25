@@ -29,8 +29,7 @@ export const COCKPIT = {
 } as const;
 
 export const NATIVE_DRIVER: boolean = Platform.OS !== 'web';
-export const MONO_FONT: string =
-  Platform.select({ios: 'Menlo', android: 'monospace', default: 'monospace'}) ?? 'monospace';
+export const MONO_FONT: string = 'IBMPlexMonoMedium';
 
 export const TABULAR_STYLE: TextStyle = {
   fontVariant: ['tabular-nums'],

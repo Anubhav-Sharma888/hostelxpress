@@ -33,6 +33,39 @@ const WEB_GLASS: ViewStyle = Platform.OS === 'web'
       elevation: 4,
     };
 
+function roverStageAnchor(status: OrderStatus): {svgX: number; svgY: number; pinStyle: ViewStyle} {
+  switch (status) {
+    case 'Pending':
+      return {
+        svgX: 88,
+        svgY: 310,
+        pinStyle: {bottom: 132, left: 18},
+      };
+    case 'Loaded':
+      return {
+        svgX: 146,
+        svgY: 262,
+        pinStyle: {top: '55%', left: '26%'},
+      };
+    case 'Arrived':
+    case 'Paid':
+    case 'Completed':
+      return {
+        svgX: 298,
+        svgY: 78,
+        pinStyle: {top: 100, right: 16},
+      };
+    case 'Transit':
+    case 'Failed':
+    default:
+      return {
+        svgX: 194,
+        svgY: 194,
+        pinStyle: {top: '41%', alignSelf: 'center'},
+      };
+  }
+}
+
 export function CampusMap({
   status = 'Transit',
   hostel = 'APJ Abdul Kalam Hostel',
@@ -47,6 +80,7 @@ export function CampusMap({
   const gps = sessionMode === 'real' && now !== undefined ? freshRoverPosition(bot, now) : null;
   const battery = bot?.battery_level;
   const destShort = hostelName(hostel).replace(' Hostel', '').toUpperCase();
+  const anchor = roverStageAnchor(status);
 
   return (
     <View style={[styles.outer, fullBleed && styles.outerBleed]}>
@@ -79,12 +113,12 @@ export function CampusMap({
             fill="none"
           />
           <Circle cx={88} cy={310} r={7} fill={HM.vermilion} stroke="#FFFFFF" strokeWidth={2.5} />
-          <Circle cx={194} cy={194} r={13} fill={HM.vermilion} fillOpacity={0.24} />
-          <Circle cx={194} cy={194} r={6.5} fill={HM.carbon} stroke={HM.vermilion} strokeWidth={3} />
           <Circle cx={298} cy={78} r={7.5} fill={HM.vermilion} stroke="#FFFFFF" strokeWidth={2.5} />
+          <Circle cx={anchor.svgX} cy={anchor.svgY} r={13} fill={HM.vermilion} fillOpacity={0.26} />
+          <Circle cx={anchor.svgX} cy={anchor.svgY} r={6.5} fill={HM.carbon} stroke={HM.brass} strokeWidth={3} />
         </Svg>
 
-        {/* Top pitch-carbon Kinetic Telemetry HUD */}
+        {/* Top pitch-carbon telemetry HUD */}
         <View style={[styles.statusChip, WEB_GLASS]}>
           <View style={[styles.markerDot, {backgroundColor: stale ? '#E5A93C' : HM.voltJade}]} />
           <T style={styles.statusChipTxt} numberOfLines={1}>
@@ -94,7 +128,7 @@ export function CampusMap({
           </T>
         </View>
 
-        {/* Kinetic Prism Numbered Waypoint Pins */}
+        {/* Numbered Waypoint Pins */}
         <View style={[styles.pin, styles.pinGate, WEB_GLASS]}>
           <View style={[styles.pinIdx, {backgroundColor: HM.vermilion}]}>
             <T style={styles.pinIdxTxt}>01</T>
@@ -102,7 +136,7 @@ export function CampusMap({
           <T style={styles.pinTxt}>GATE 2</T>
         </View>
 
-        <View style={[styles.pin, styles.pinRover, WEB_GLASS]}>
+        <View style={[styles.pin, anchor.pinStyle, WEB_GLASS]}>
           <View style={[styles.pinIdx, {backgroundColor: HM.brass}]}>
             <T style={[styles.pinIdxTxt, {color: HM.carbon}]}>02</T>
           </View>
@@ -110,41 +144,28 @@ export function CampusMap({
         </View>
 
         <View style={[styles.pin, styles.pinHostel, WEB_GLASS]}>
-          <View style={[styles.pinIdx, {backgroundColor: HM.vermilion}]}>
-            <T style={styles.pinIdxTxt}>03</T>
+          <View style={[styles.pinIdx, {backgroundColor: HM.voltJade}]}>
+            <T style={[styles.pinIdxTxt, {color: HM.carbon}]}>03</T>
           </View>
           <T style={styles.pinTxt} numberOfLines={1}>{destShort}</T>
         </View>
 
-        {/* Bottom Kinetic Stage Progress Ribbon */}
+        {/* Bottom Stage Progress Ribbon */}
         <View style={[styles.ribbon, WEB_GLASS]}>
           <View style={styles.ribbonTrack}>
-            {['Pending', 'Loaded', 'Transit', 'Arrived'].map((s, i) => {
-              const reached = stageIdx >= i;
-              const current = stageIdx === i;
+            {[0, 1, 2, 3].map(idx => {
+              const done = stageIdx >= idx;
+              const current = stageIdx === idx || (idx === 3 && stageIdx > 3);
               return (
-                <React.Fragment key={s}>
-                  <View
-                    style={[
-                      styles.ribbonNode,
-                      reached && styles.ribbonNodeDone,
-                      current && styles.ribbonNodeCurrent,
-                    ]}
-                  />
-                  {i < 3 ? (
-                    <View
-                      style={[
-                        styles.ribbonLine,
-                        stageIdx > i && styles.ribbonLineDone,
-                      ]}
-                    />
-                  ) : null}
+                <React.Fragment key={idx}>
+                  <View style={[styles.ribbonNode, done && styles.ribbonNodeDone, current && styles.ribbonNodeCurrent]} />
+                  {idx < 3 ? <View style={[styles.ribbonLine, stageIdx > idx && styles.ribbonLineDone]} /> : null}
                 </React.Fragment>
               );
             })}
           </View>
           <View style={styles.ribbonLabels}>
-            <T style={[styles.ribbonLbl, stageIdx >= 0 && styles.ribbonLblActive]}>01 BOOKED</T>
+            <T style={[styles.ribbonLbl, stageIdx >= 0 && styles.ribbonLblActive]}>01 GATE 2</T>
             <T style={[styles.ribbonLbl, stageIdx >= 1 && styles.ribbonLblActive]}>02 LOADED</T>
             <T style={[styles.ribbonLbl, stageIdx >= 2 && styles.ribbonLblActive]}>03 EN ROUTE</T>
             <T style={[styles.ribbonLbl, stageIdx >= 3 && styles.ribbonLblActive]}>04 ARRIVED</T>
@@ -156,7 +177,7 @@ export function CampusMap({
       <View style={styles.disclaimerRow}>
         <Icon name="information-circle-outline" size={14} color={C.muted} />
         <T style={styles.disclaimerTxt}>
-          Kinetic isometric stage map reflects order status, not turn-by-turn satellite routing.{' '}
+          Stage-based campus map reflects order status, not turn-by-turn satellite routing.{' '}
           {gps ? 'Fresh GPS fix recorded.' : 'A fresh rover GPS fix is unavailable.'}
         </T>
       </View>
@@ -207,8 +228,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   statusChipTxt: {
-    fontFamily: 'DMSansBold',
-    fontSize: 10.5,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 10,
     letterSpacing: 0.7,
     color: HM.bone,
   },
@@ -229,10 +250,6 @@ const styles = StyleSheet.create({
     bottom: 92,
     left: 18,
   },
-  pinRover: {
-    top: '42%',
-    alignSelf: 'center',
-  },
   pinHostel: {
     top: 56,
     right: 16,
@@ -246,7 +263,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pinIdxTxt: {
-    fontFamily: 'DMSansBold',
+    fontFamily: 'IBMPlexMonoBold',
     fontSize: 9.5,
     color: '#FFFFFF',
   },
@@ -305,9 +322,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   ribbonLbl: {
-    fontFamily: 'DMSansBold',
-    fontSize: 9.5,
-    letterSpacing: 0.5,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 9,
+    letterSpacing: 0.4,
     color: '#94A3B8',
   },
   ribbonLblActive: {

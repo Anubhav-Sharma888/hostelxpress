@@ -1,5 +1,5 @@
 import React from 'react';
-import {Image, Platform, StyleSheet, View, ViewStyle} from 'react-native';
+import {Image, Platform, StyleProp, StyleSheet, View, ViewStyle} from 'react-native';
 import {OrderStatus, PickupState} from '../api';
 import {COLORS as C, shortId} from '../model';
 import {Pill, T} from '../ui';
@@ -18,6 +18,8 @@ export type RoverCutawayProps = {
   compact?: boolean;
   stageLabel?: string;
   orderCode?: string;
+  showBayStrip?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function RoverCutaway({
@@ -30,6 +32,8 @@ export function RoverCutaway({
   compact = false,
   stageLabel,
   orderCode,
+  showBayStrip = true,
+  style,
 }: RoverCutawayProps) {
   const isOpen = pickupState === 'open';
   const source = isOpen ? CERAMIC_OPEN : CERAMIC_CLOSED;
@@ -56,46 +60,54 @@ export function RoverCutaway({
             : 'Gate 2 · Ready');
 
   return (
-    <View style={[styles.frame, compact && styles.frameCompact]}>
+    <View style={[styles.frame, compact && styles.frameCompact, style]}>
       <Image source={source} style={styles.img} resizeMode="cover" />
 
       {/* Top floating status pill */}
       <View style={styles.topBar}>
-        <Pill tone={badgeTone} dot={isOpen ? C.teal : status === 'Arrived' ? C.amber : status === 'Transit' ? C.orange : C.teal}>
+        <Pill
+          tone={badgeTone}
+          dot={isOpen ? C.teal : status === 'Arrived' ? C.amber : status === 'Transit' ? C.orange : C.teal}
+          style={{flexShrink: 1}}>
           {badgeText}
         </Pill>
         {orderCode ? (
           <View style={styles.codePill}>
-            <T style={styles.codeTxt}>{orderCode}</T>
+            <T numberOfLines={1} style={styles.codeTxt}>{orderCode}</T>
           </View>
         ) : null}
       </View>
 
-      {/* Subtle clean bay indicator strip along bottom */}
-      <View style={styles.bottomBar}>
-        <View style={styles.bayPills}>
-          {[1, 2, 3].map(bay => {
-            const mine = bay === activeBay && status !== 'Idle';
-            return (
-              <View
-                key={bay}
-                style={[
-                  styles.bayChip,
-                  mine && (isOpen ? styles.bayChipOpen : styles.bayChipMine),
-                ]}>
-                <T
+      {/* Subtle clean bay indicator strip along bottom (suppressible when UnlockVault renders bays) */}
+      <View style={[styles.bottomBar, !showBayStrip && {justifyContent: 'flex-end'}]}>
+        {showBayStrip ? (
+          <View style={styles.bayPills}>
+            {[1, 2, 3].map(bay => {
+              const mine = bay === activeBay && status !== 'Idle';
+              return (
+                <View
+                  key={bay}
                   style={[
-                    styles.bayTxt,
-                    mine && (isOpen ? {color: '#065F46'} : {color: '#0B0C0E'}),
+                    styles.bayChip,
+                    compact && styles.bayChipCompact,
+                    mine && (isOpen ? styles.bayChipOpen : styles.bayChipMine),
                   ]}>
-                  {`Bay 0${bay}`}
-                </T>
-              </View>
-            );
-          })}
-        </View>
-        <View style={styles.metaPill}>
-          <T style={styles.metaTxt}>
+                  <T
+                    numberOfLines={1}
+                    style={[
+                      styles.bayTxt,
+                      compact && styles.bayTxtCompact,
+                      mine && (isOpen ? {color: '#065F46'} : {color: '#0B0C0E'}),
+                    ]}>
+                    {`Bay 0${bay}`}
+                  </T>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+        <View style={[styles.metaPill, compact && styles.metaPillCompact]}>
+          <T numberOfLines={1} style={styles.metaTxt}>
             {roverId ? `${shortId(roverId)} · ` : ''}
             {typeof batteryLevel === 'number' ? `${batteryLevel}%` : stale ? 'Stale' : '₹10 flat'}
           </T>
@@ -146,34 +158,43 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFFE0',
     borderWidth: 1,
     borderColor: '#FFFFFF',
+    flexShrink: 0,
   },
   codeTxt: {
-    fontFamily: 'DMSansBold',
-    fontSize: 11,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 10.5,
     color: C.ink,
     letterSpacing: 0.4,
   },
   bottomBar: {
     position: 'absolute',
-    bottom: 12,
-    left: 12,
-    right: 12,
+    bottom: 10,
+    left: 10,
+    right: 10,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    columnGap: 6,
+    rowGap: 6,
   },
   bayPills: {
     flexDirection: 'row',
-    gap: 6,
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
   },
   bayChip: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#FFFFFFCC',
+    backgroundColor: '#FFFFFFD8',
     borderWidth: 1,
     borderColor: '#FFFFFF',
+  },
+  bayChipCompact: {
+    paddingHorizontal: 7,
+    paddingVertical: 3,
   },
   bayChipMine: {
     backgroundColor: '#D4943A',
@@ -185,20 +206,31 @@ const styles = StyleSheet.create({
   },
   bayTxt: {
     fontFamily: 'DMSansBold',
-    fontSize: 10.5,
+    fontSize: 10,
+    lineHeight: 13,
     color: C.muted,
   },
+  bayTxtCompact: {
+    fontSize: 9.5,
+    lineHeight: 12,
+  },
   metaPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#FFFFFFCC',
+    backgroundColor: '#FFFFFFD8',
     borderWidth: 1,
     borderColor: '#FFFFFF',
+    flexShrink: 0,
+  },
+  metaPillCompact: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
   metaTxt: {
-    fontFamily: 'DMSansSemiBold',
-    fontSize: 11,
+    fontFamily: 'IBMPlexMonoMedium',
+    fontSize: 10.5,
+    lineHeight: 14,
     color: C.ink,
   },
 });

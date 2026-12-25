@@ -3,32 +3,55 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import re
+import threading
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
-from uuid import uuid4
 
 import httpx
 from fastapi import HTTPException
 
 from . import service
 
+log = logging.getLogger('hostelxpress.payments')
+
+_QR_ID_RE = re.compile(r'qr_[A-Za-z0-9_-]{1,125}')
+_PAY_ID_RE = re.compile(r'pay_[A-Za-z0-9_-]{1,124}')
+_RFND_ID_RE = re.compile(r'rfnd_[A-Za-z0-9_-]{1,123}')
+
 
 class RazorpayProvider:
-    """Official HTTPS QR/Payment APIs. Secrets remain exclusively on the server."""
+    """Official HTTPS QR/Payment/Refund APIs. Secrets remain exclusively on the server."""
     def __init__(self, settings):
         self.settings = settings
+        self._client: httpx.Client | None = None
+        self._client_lock = threading.Lock()
+
+    def _get_client(self) -> httpx.Client:
+        with self._client_lock:
+            if self._client is None:
+                self._client = httpx.Client(
+                    base_url='https://api.razorpay.com/v1',
+                    auth=(self.settings.razorpay_key_id, self.settings.razorpay_key_secret),
+                    timeout=10,
+                    follow_redirects=False,
+                )
+            return self._client
+
+    def close(self) -> None:
+        with self._client_lock:
+            client, self._client = self._client, None
+        if client is not None:
+            client.close()
 
     def request(self, method, path, **kwargs):
         if not self.settings.razorpay_key_id or not self.settings.razorpay_key_secret:
             raise HTTPException(503,'Razorpay is not configured')
         try:
-            with httpx.Client(base_url='https://api.razorpay.com/v1',
-                              auth=(self.settings.razorpay_key_id,self.settings.razorpay_key_secret),
-                              timeout=10,follow_redirects=False) as client:
-                response = client.request(method,path,**kwargs)
-                response.raise_for_status()
-                return response.json()
+            response = self._get_client().request(method,path,**kwargs)
+            response.raise_for_status()
+            return response.json()
         except (httpx.HTTPError,ValueError):
             raise HTTPException(502,'The payment provider could not confirm this request; retry safely') from None
 
@@ -48,23 +71,47 @@ class RazorpayProvider:
         return payment,qrs.get('items',[])
 
     def payment_matches_qr(self,payment_id,qr_id):
-        if not re.fullmatch(r'qr_[A-Za-z0-9_-]{1,125}',qr_id):
+        if not _QR_ID_RE.fullmatch(qr_id):
             return False
         result = self.request('GET','/payments/qr_codes/'+qr_id+'/payments',params={'count':100})
         items = result.get('items',[]) if isinstance(result,dict) else []
         return isinstance(items,list) and any(isinstance(item,dict) and item.get('id')==payment_id for item in items)
 
+    def get_refund(self,refund_id):
+        if not _RFND_ID_RE.fullmatch(refund_id):
+            raise HTTPException(400,'Missing provider refund identity')
+        return self.request('GET','/refunds/'+refund_id)
 
 
 def safe_qr_image_url(url):
     if not isinstance(url,str) or not url.startswith('https://'):
         return False
+    if '\\' in url or any(char.isspace() or ord(char)<32 or ord(char)==127 for char in url):
+        return False
     try:
         parsed=urlsplit(url)
+        port=parsed.port
     except ValueError:
         return False
-    return bool(parsed.hostname and not parsed.username and not parsed.password and
-                not parsed.fragment and not any(char.isspace() for char in url))
+    if parsed.scheme!='https' or parsed.username or parsed.password or parsed.fragment or '@' in parsed.netloc:
+        return False
+    if port not in (None,443):
+        return False
+    host=(parsed.hostname or '').lower().rstrip('.')
+    return host=='rzp.io' or host=='razorpay.com' or host.endswith('.razorpay.com')
+
+
+def _unexpired(value) -> bool:
+    if isinstance(value,str):
+        try:
+            value=datetime.fromisoformat(value.replace('Z','+00:00'))
+        except ValueError:
+            return False
+    if not isinstance(value,datetime):
+        return False
+    if value.tzinfo is None:
+        return False
+    return value>service.now()
 
 
 def response(payment):
@@ -77,8 +124,8 @@ def response(payment):
         # If provider creation succeeded but the app cannot display a usable
         # QR, never imply that an unpayable icon is a live payment QR.
         state='reconciling'
-    show_qr = (state=='pending' and not is_demo and
-               (payment['expires_at'] is None or payment['expires_at']>service.now()))
+    # Fail closed in real mode: missing or unparseable expiry hides the QR image.
+    show_qr = state=='pending' and not is_demo and _unexpired(payment.get('expires_at'))
     return {'order_id':payment['order_id'],'qr_id':payment['razorpay_qr_id'],
             'amount':payment['amount'],'currency':payment['currency'],
             'provider':'demo' if is_demo else 'razorpay',
@@ -149,7 +196,7 @@ def create_payment(db, provider, order_id, user_id, is_demo):
     if not is_demo:
         # Treat a malformed provider response like an ambiguous creation: the
         # durable intent stays 'creating' until an operator reconciles it.
-        if not re.fullmatch(r'qr_[A-Za-z0-9_-]{1,125}',qr['id']) or qr.get('status')!='active':
+        if not _QR_ID_RE.fullmatch(qr['id']) or qr.get('status')!='active':
             raise HTTPException(502,'Provider did not confirm an active fixed-price QR')
         provider_close_by=qr.get('close_by')
         if isinstance(provider_close_by,bool) or not isinstance(provider_close_by,int):
@@ -207,20 +254,62 @@ def process_webhook(db,provider,raw,event_id):
             return {'received':True,'duplicate':True,'outcome':prior['outcome']}
         outcome='ignored'
         payment_id=None
-        if event_type in {'payment.captured','qr_code.credited','payment.failed'}:
+        if event_type=='refund.processed':
+            payload=body.get('payload')
+            refund_wrapper=payload.get('refund') if isinstance(payload,dict) else None
+            entity=refund_wrapper.get('entity') if isinstance(refund_wrapper,dict) else None
+            if not isinstance(entity,dict):
+                raise HTTPException(400,'Malformed provider refund resource')
+            refund_id=entity.get('id')
+            payment_id=entity.get('payment_id')
+            if not isinstance(refund_id,str) or not _RFND_ID_RE.fullmatch(refund_id):
+                raise HTTPException(400,'Missing provider refund identity')
+            if not isinstance(payment_id,str) or not _PAY_ID_RE.fullmatch(payment_id):
+                raise HTTPException(400,'Missing provider payment identity')
+            refund=provider.get_refund(refund_id)
+            refund_amount=refund.get('amount') if isinstance(refund,dict) else None
+            if not (isinstance(refund,dict) and refund.get('id')==refund_id
+                    and refund.get('payment_id')==payment_id and refund.get('status')=='processed'
+                    and refund.get('currency')=='INR'
+                    and isinstance(refund_amount,int) and not isinstance(refund_amount,bool)
+                    and 0 < refund_amount <= 1000):
+                raise HTTPException(400,'Provider refund state, amount, or currency does not match this event')
+            candidate=conn.execute('SELECT * FROM public.transactions WHERE razorpay_payment_id=%s AND is_demo=false',(payment_id,)).fetchone()
+            if not candidate:
+                raise HTTPException(400,'Refund does not match a known captured transaction')
+            order,_=service.lock_order(conn,candidate['order_id'])
+            candidate=conn.execute('SELECT * FROM public.transactions WHERE id=%s FOR UPDATE',(candidate['id'],)).fetchone()
+            if order['is_demo']:
+                raise HTTPException(400,'Refund and application order do not match')
+            if candidate['status']=='Refunded':
+                outcome='already_refunded'
+            elif candidate['status']!='Captured':
+                raise HTTPException(400,'Refund target transaction is not captured')
+            else:
+                conn.execute("UPDATE public.transactions SET status='Refunded' WHERE id=%s",(candidate['id'],))
+                conn.execute(
+                    "UPDATE hostelxpress_private.command_outbox SET status='rejected',last_error='payment_refunded' "
+                    "WHERE order_id=%s AND command='unlock_inner' AND status='pending'",
+                    (order['id'],),
+                )
+                service.event(conn,order['id'],order['status'],'Razorpay refund processed; pickup unlock disabled')
+                log.warning('Refund processed order_id=%s payment_id=%s refund_id=%s amount=%s',
+                            order['id'],payment_id,refund_id,refund_amount)
+                outcome='refund_processed_unlock_blocked'
+        elif event_type in {'payment.captured','qr_code.credited','payment.failed'}:
             payload=body.get('payload')
             payment_wrapper=payload.get('payment') if isinstance(payload,dict) else None
             entity=payment_wrapper.get('entity') if isinstance(payment_wrapper,dict) else None
             if not isinstance(entity,dict):
                 raise HTTPException(400,'Malformed provider payment resource')
             payment_id=entity.get('id')
-            if not isinstance(payment_id,str) or not re.fullmatch(r'pay_[A-Za-z0-9_-]{1,124}',payment_id):
+            if not isinstance(payment_id,str) or not _PAY_ID_RE.fullmatch(payment_id):
                 raise HTTPException(400,'Missing provider payment identity')
             qr_wrapper=payload.get('qr_code')
             qr_entity=qr_wrapper.get('entity') if isinstance(qr_wrapper,dict) else None
             qr_id=qr_entity.get('id') if isinstance(qr_entity,dict) else None
             if event_type=='qr_code.credited' and (
-                not isinstance(qr_id,str) or not re.fullmatch(r'qr_[A-Za-z0-9_-]{1,125}',qr_id)
+                not isinstance(qr_id,str) or not _QR_ID_RE.fullmatch(qr_id)
             ):
                 raise HTTPException(400,'Missing provider QR identity')
             payment,qrs=provider.payment_and_qrs(payment_id,qr_id if event_type=='qr_code.credited' else None)
@@ -235,20 +324,23 @@ def process_webhook(db,provider,raw,event_id):
             candidate=candidates[0] if len(candidates)==1 else None
             if not candidate or not provider.payment_matches_qr(payment_id,candidate['razorpay_qr_id']):
                 raise HTTPException(400,'Payment does not belong to a saved application QR')
-            order,bot=service.lock_order(conn,candidate['order_id'])
+            order,_=service.lock_order(conn,candidate['order_id'])
             candidate=conn.execute('SELECT * FROM public.transactions WHERE id=%s FOR UPDATE',(candidate['id'],)).fetchone()
             if order['is_demo'] or candidate['amount']!=1000 or candidate['currency']!='INR':
                 raise HTTPException(400,'Payment and application order do not match')
             if expected_status=='failed':
-                if payment.get('status')=='captured' or candidate['status'] in {'Captured','Refunded'} or order['status'] in service.TERMINAL:
+                if (payment.get('status')=='captured' or candidate['status'] in {'Captured','Refunded'}
+                        or order['status'] in service.TERMINAL or order['status']!='Arrived'):
                     outcome='ignored_stale_failure'
                 else:
-                    conn.execute("UPDATE public.transactions SET status='Failed',razorpay_payment_id=%s WHERE id=%s",(payment_id,candidate['id']))
-                    conn.execute("UPDATE public.orders SET status='Failed',failed_at=now(),failure_reason='payment_failure' WHERE id=%s",(order['id'],))
-                    conn.execute("UPDATE public.bots SET status='FAULT_MODE',fault_reason='payment_failure' WHERE id=%s",(bot['id'],))
-                    conn.execute("INSERT INTO hostelxpress_private.incidents(id,bot_id,order_id,reason) VALUES(%s,%s,%s,'payment_failure')",(uuid4(),bot['id'],order['id']))
-                    service.event(conn,order['id'],'Failed','Payment failed; retain physical custody and the last 120 seconds of camera evidence')
-                    outcome='payment_failed_evidence_required'
+                    # Routine UPI errors (wrong PIN, bank timeout) leave Razorpay's
+                    # single_use QR active until expiry. Keep the order Arrived and
+                    # the rover healthy so the student can retry safely without
+                    # bricking the other two compartments.
+                    service.event(conn,order['id'],'Arrived','UPI payment attempt failed; QR remains active for retry until expiry')
+                    log.warning('Retryable payment attempt failed order_id=%s payment_id=%s event_id=%s',
+                                order['id'],payment_id,event_id)
+                    outcome='payment_attempt_failed_retryable'
             elif candidate['status'] in {'Captured','Refunded'}:
                 if candidate['razorpay_payment_id']!=payment_id:
                     raise HTTPException(409,'A different payment already settled this delivery')

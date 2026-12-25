@@ -33,52 +33,180 @@ def bot_summary(row):
     return {key:row[key] for key in ('id','status','battery_level','current_lat','current_lng','last_seen_at','telemetry_observed_at','load_deadline_at')}
 
 
+def _is_fresh(stamp, at, *, max_age: float = 15, max_future_skew: float = 5) -> bool:
+    if stamp is None:
+        return False
+    age = (at - stamp).total_seconds()
+    return -max_future_skew <= age <= max_age
+
+
+def _derive_pickup_state(order, bot, *, captured, refunded, command, otp_authorized, device, bay, at):
+    if order['status'] != 'Paid':
+        return 'not_ready'
+    if not bot or bot['status'] not in {'AT_HOSTEL', 'UNLOCKED'} or order['compartment_released_at'] is not None:
+        return 'reconciliation_required'
+    if not captured or refunded:
+        return 'reconciliation_required'
+    if not command:
+        return 'otp_required' if not order['is_demo'] else 'unlock_pending'
+    if command['bot_id'] != order['bot_id'] or command['compartment'] != order['compartment_id'] or command['is_demo'] != order['is_demo']:
+        return 'reconciliation_required'
+    if not order['is_demo'] and not otp_authorized:
+        return 'reconciliation_required'
+    if command['status'] in {'pending', 'published'}:
+        return 'unlock_pending'
+    if command['status'] != 'executed' or command['acknowledged_at'] is None:
+        return 'reconciliation_required'
+    if (device and device['clock_synchronized']
+            and _is_fresh(bot['last_seen_at'], at)
+            and _is_fresh(bot['telemetry_observed_at'], at)
+            and bay and _is_fresh(bay['observed_at'], at)
+            and bay['observed_at'] >= command['acknowledged_at']
+            and bay['outer_closed'] is True and bay['inner_closed'] is False):
+        return 'open'
+    return 'reconciliation_required'
+
+
 def pickup_state(conn, order, bot):
     """Sanitized order/bay-bound pickup proof; rover-wide state is insufficient."""
     if order['status'] != 'Paid':
         return 'not_ready'
     if not bot or bot['status'] not in {'AT_HOSTEL', 'UNLOCKED'} or order['compartment_released_at'] is not None:
         return 'reconciliation_required'
-    captured = conn.execute("SELECT 1 FROM public.transactions WHERE order_id=%s AND status='Captured' AND amount=1000 AND currency='INR' AND is_demo=%s", (order['id'], order['is_demo'])).fetchone()
-    if not captured:
-        return 'reconciliation_required'
+    captured = bool(conn.execute("SELECT 1 FROM public.transactions WHERE order_id=%s AND status='Captured' AND amount=1000 AND currency='INR' AND is_demo=%s", (order['id'], order['is_demo'])).fetchone())
+    refunded = bool(conn.execute("SELECT 1 FROM public.transactions WHERE order_id=%s AND status='Refunded'", (order['id'],)).fetchone())
     command = conn.execute("SELECT * FROM hostelxpress_private.command_outbox WHERE order_id=%s AND command='unlock_inner'", (order['id'],)).fetchone()
-    if not command:
-        return 'otp_required' if not order['is_demo'] else 'unlock_pending'
-    if command['bot_id'] != order['bot_id'] or command['compartment'] != order['compartment_id'] or command['is_demo'] != order['is_demo']:
-        return 'reconciliation_required'
-    if not order['is_demo']:
-        authorized = conn.execute('SELECT 1 FROM hostelxpress_private.pickup_otp_challenges WHERE order_id=%s AND bot_id=%s AND compartment=%s AND consumed_at IS NOT NULL AND consumed_at<=%s', (order['id'], order['bot_id'], order['compartment_id'], command['issued_at'])).fetchone()
-        if not authorized:
-            return 'reconciliation_required'
-    if command['status'] in {'pending', 'published'}:
-        return 'unlock_pending'
-    if command['status'] != 'executed' or command['acknowledged_at'] is None:
-        return 'reconciliation_required'
+    otp_authorized = False
+    if command and not order['is_demo']:
+        otp_authorized = bool(conn.execute('SELECT 1 FROM hostelxpress_private.pickup_otp_challenges WHERE order_id=%s AND bot_id=%s AND compartment=%s AND consumed_at IS NOT NULL AND consumed_at<=%s', (order['id'], order['bot_id'], order['compartment_id'], command['issued_at'])).fetchone())
+    device = None
+    bay = None
+    if command and command['status'] == 'executed' and command['acknowledged_at'] is not None:
+        device = conn.execute('SELECT clock_synchronized FROM hostelxpress_private.device_state WHERE bot_id=%s', (order['bot_id'],)).fetchone()
+        bay = conn.execute('SELECT * FROM hostelxpress_private.compartment_state WHERE bot_id=%s AND compartment_id=%s', (order['bot_id'], order['compartment_id'])).fetchone()
+    return _derive_pickup_state(
+        order, bot, captured=captured, refunded=refunded, command=command,
+        otp_authorized=otp_authorized, device=device, bay=bay, at=now(),
+    )
+
+
+def serialize_orders(conn, rows):
+    """Batch-serialize orders with constant query count (no N+1 per order)."""
+    if not rows:
+        return []
+    items = [dict(row) for row in rows]
+    order_ids = [item['id'] for item in items]
+    active_bot_ids = list({item['bot_id'] for item in items if item['bot_id'] and item['status'] not in TERMINAL})
+    bots_by_id = {}
+    if active_bot_ids:
+        for bot_row in conn.execute('SELECT * FROM public.bots WHERE id=ANY(%s)', (active_bot_ids,)).fetchall():
+            bots_by_id[bot_row['id']] = bot_summary(bot_row)
+
+    events_by_order: dict = {oid: [] for oid in order_ids}
+    for ev in conn.execute(
+        'SELECT id,order_id,status,at,label FROM public.order_events WHERE order_id=ANY(%s) ORDER BY at,id',
+        (order_ids,),
+    ).fetchall():
+        events_by_order[ev['order_id']].append({'id': ev['id'], 'status': ev['status'], 'at': ev['at'], 'label': ev['label']})
+
+    latest_payment: dict = {}
+    for tx in conn.execute(
+        'SELECT DISTINCT ON (order_id) order_id,status FROM public.transactions '
+        'WHERE order_id=ANY(%s) ORDER BY order_id,created_at DESC,id DESC',
+        (order_ids,),
+    ).fetchall():
+        latest_payment[tx['order_id']] = tx['status']
+
+    paid_candidates = [
+        item for item in items
+        if item['status'] == 'Paid'
+        and item['compartment_released_at'] is None
+        and bots_by_id.get(item['bot_id'], {}).get('status') in {'AT_HOSTEL', 'UNLOCKED'}
+    ]
+    captured_set = set()
+    refunded_set = set()
+    commands_by_order = {}
+    otp_by_order = {}
+    devices_by_bot = {}
+    bays_by_key = {}
+    if paid_candidates:
+        paid_ids = [item['id'] for item in paid_candidates]
+        for tx in conn.execute(
+            "SELECT order_id,status,amount,currency,is_demo FROM public.transactions "
+            "WHERE order_id=ANY(%s) AND status IN ('Captured','Refunded')",
+            (paid_ids,),
+        ).fetchall():
+            if tx['status'] == 'Refunded':
+                refunded_set.add(tx['order_id'])
+            elif tx['status'] == 'Captured' and tx['amount'] == 1000 and tx['currency'] == 'INR':
+                captured_set.add((tx['order_id'], tx['is_demo']))
+        for cmd in conn.execute(
+            "SELECT * FROM hostelxpress_private.command_outbox "
+            "WHERE order_id=ANY(%s) AND command='unlock_inner'",
+            (paid_ids,),
+        ).fetchall():
+            commands_by_order[cmd['order_id']] = cmd
+        otp_ids = [oid for oid, cmd in commands_by_order.items() if not cmd['is_demo']]
+        if otp_ids:
+            for ch in conn.execute(
+                'SELECT order_id,bot_id,compartment,consumed_at FROM hostelxpress_private.pickup_otp_challenges '
+                'WHERE order_id=ANY(%s) AND consumed_at IS NOT NULL',
+                (otp_ids,),
+            ).fetchall():
+                otp_by_order[ch['order_id']] = ch
+        exec_bot_ids = list({
+            item['bot_id'] for item in paid_candidates
+            if (cmd := commands_by_order.get(item['id'])) and cmd['status'] == 'executed' and cmd['acknowledged_at'] is not None
+        })
+        if exec_bot_ids:
+            for dev in conn.execute(
+                'SELECT bot_id,clock_synchronized FROM hostelxpress_private.device_state WHERE bot_id=ANY(%s)',
+                (exec_bot_ids,),
+            ).fetchall():
+                devices_by_bot[dev['bot_id']] = dev
+            for bay in conn.execute(
+                'SELECT * FROM hostelxpress_private.compartment_state WHERE bot_id=ANY(%s)',
+                (exec_bot_ids,),
+            ).fetchall():
+                bays_by_key[(bay['bot_id'], bay['compartment_id'])] = bay
+
     at = now()
-    fresh = lambda stamp: stamp is not None and 0 <= (at-stamp).total_seconds() <= 15
-    device = conn.execute('SELECT clock_synchronized FROM hostelxpress_private.device_state WHERE bot_id=%s', (order['bot_id'],)).fetchone()
-    bay = conn.execute('SELECT * FROM hostelxpress_private.compartment_state WHERE bot_id=%s AND compartment_id=%s', (order['bot_id'], order['compartment_id'])).fetchone()
-    if (device and device['clock_synchronized'] and fresh(bot['last_seen_at']) and fresh(bot['telemetry_observed_at'])
-            and bay and fresh(bay['observed_at']) and bay['observed_at'] >= command['acknowledged_at']
-            and bay['outer_closed'] is True and bay['inner_closed'] is False):
-        return 'open'
-    return 'reconciliation_required'
+    for item in items:
+        bot = bots_by_id.get(item['bot_id']) if item['bot_id'] and item['status'] not in TERMINAL else None
+        item['bot'] = bot
+        if item['status'] != 'Paid':
+            item['pickup_state'] = 'not_ready'
+        elif not bot or bot['status'] not in {'AT_HOSTEL', 'UNLOCKED'} or item['compartment_released_at'] is not None:
+            item['pickup_state'] = 'reconciliation_required'
+        else:
+            cmd = commands_by_order.get(item['id'])
+            ch = otp_by_order.get(item['id'])
+            otp_authorized = bool(
+                cmd and ch
+                and ch['bot_id'] == item['bot_id']
+                and ch['compartment'] == item['compartment_id']
+                and ch['consumed_at'] <= cmd['issued_at']
+            )
+            item['pickup_state'] = _derive_pickup_state(
+                item,
+                bot,
+                captured=(item['id'], item['is_demo']) in captured_set,
+                refunded=item['id'] in refunded_set,
+                command=cmd,
+                otp_authorized=otp_authorized,
+                device=devices_by_bot.get(item['bot_id']),
+                bay=bays_by_key.get((item['bot_id'], item['compartment_id'])),
+                at=at,
+            )
+        item['timeline'] = events_by_order[item['id']]
+        item['payment_status'] = latest_payment.get(item['id'])
+        item.pop('request_fingerprint', None)
+        item.pop('idempotency_key', None)
+    return items
 
 
 def serialize_order(conn, row):
-    item = dict(row)
-    bot = None
-    if item['bot_id'] and item['status'] not in TERMINAL:
-        bot = bot_summary(conn.execute('SELECT * FROM public.bots WHERE id=%s',(item['bot_id'],)).fetchone())
-    item['bot'] = bot
-    item['pickup_state'] = pickup_state(conn, item, bot)
-    item['timeline'] = conn.execute('SELECT id,status,at,label FROM public.order_events WHERE order_id=%s ORDER BY at,id',(item['id'],)).fetchall()
-    payment = conn.execute('SELECT status FROM public.transactions WHERE order_id=%s ORDER BY created_at DESC,id DESC LIMIT 1',(item['id'],)).fetchone()
-    item['payment_status'] = payment['status'] if payment else None
-    item.pop('request_fingerprint',None)
-    item.pop('idempotency_key',None)
-    return item
+    return serialize_orders(conn, [row])[0]
 
 
 def own_order(conn, order_id, user_id):
@@ -160,13 +288,15 @@ def book(conn, user_id, booking, key, is_demo, *, staging=False):
 
 def safe_bot(conn, bot, at=None, *, require_all=True):
     at = at or now()
-    if not bot or bot['status']=='FAULT_MODE' or not bot['last_seen_at'] or (at-bot['last_seen_at']).total_seconds()>15:
+    if not bot or bot['status']=='FAULT_MODE' or not _is_fresh(bot['last_seen_at'], at):
+        return False
+    if bot.get('telemetry_observed_at') is not None and not _is_fresh(bot['telemetry_observed_at'], at):
         return False
     device = conn.execute('SELECT * FROM hostelxpress_private.device_state WHERE bot_id=%s',(bot['id'],)).fetchone()
     if not device or not device['clock_synchronized']:
         return False
     states = conn.execute('SELECT * FROM hostelxpress_private.compartment_state WHERE bot_id=%s',(bot['id'],)).fetchall()
-    return len(states)==3 and all(s['outer_closed'] is True and s['inner_closed'] is True and s['observed_at'] is not None and (at-s['observed_at']).total_seconds()<=15 for s in states)
+    return len(states)==3 and all(s['outer_closed'] is True and s['inner_closed'] is True and _is_fresh(s['observed_at'], at) for s in states)
 
 
 def dispatch(conn, bot_id, *, virtual_deadline=False):
@@ -233,7 +363,7 @@ def enqueue_unlock(conn, order, bot, *, is_demo=False):
     if not state or state['is_empty'] is not False:
         return False
     paid = conn.execute("SELECT id FROM public.transactions WHERE order_id=%s AND status='Captured' AND amount=1000 AND currency='INR' AND is_demo=%s",(order['id'],is_demo)).fetchone()
-    if not paid:
+    if not paid or conn.execute("SELECT 1 FROM public.transactions WHERE order_id=%s AND status='Refunded'",(order['id'],)).fetchone():
         return False
     if not is_demo:
         # No background worker, webhook, or API path can bypass verified OTP2.
@@ -255,7 +385,8 @@ def completed(conn, order, bot):
         raise HTTPException(409,'Collection requires verified payment first')
     command = conn.execute("SELECT * FROM hostelxpress_private.command_outbox WHERE order_id=%s AND command='unlock_inner' AND status='executed'",(order['id'],)).fetchone()
     state = conn.execute('SELECT * FROM hostelxpress_private.compartment_state WHERE bot_id=%s AND compartment_id=%s',(bot['id'],order['compartment_id'])).fetchone()
-    fresh=bool(state and state['observed_at'] and (now()-state['observed_at']).total_seconds()<=15 and bot['last_seen_at'] and (now()-bot['last_seen_at']).total_seconds()<=15 and bot['status']!='FAULT_MODE')
+    at = now()
+    fresh=bool(state and _is_fresh(state['observed_at'], at) and _is_fresh(bot['last_seen_at'], at) and (bot.get('telemetry_observed_at') is None or _is_fresh(bot['telemetry_observed_at'], at)) and bot['status']!='FAULT_MODE')
     if not command or not fresh or state['inner_closed'] is not True or state['outer_closed'] is not True or state['is_empty'] is not True:
         raise HTTPException(409,'Collection needs executed unlock, a fresh empty/closed compartment snapshot, and a healthy device')
     conn.execute("UPDATE public.orders SET status='Completed',completed_at=GREATEST(now(),created_at),compartment_released_at=GREATEST(now(),created_at) WHERE id=%s",(order['id'],))
@@ -339,4 +470,7 @@ def tick(db):
         for order in queued:
             conn.execute("UPDATE public.orders SET status='Failed',failed_at=now(),failure_reason='rider_no_show' WHERE id=%s",(order['id'],))
             event(conn,order['id'],'Failed','Rider deadline expired while waiting for another bot')
-        conn.execute("UPDATE hostelxpress_private.command_outbox SET status='expired',last_error='command_ttl_expired' WHERE status IN ('pending','published') AND expires_at<now()")
+        open_outbox = conn.execute("SELECT EXISTS(SELECT 1 FROM hostelxpress_private.command_outbox WHERE status IN ('pending','published')) AS has_open").fetchone()['has_open']
+        if open_outbox:
+            conn.execute("UPDATE hostelxpress_private.command_outbox SET status='expired',last_error='command_ttl_expired' WHERE status IN ('pending','published') AND expires_at<now()")
+        return bool(bots or waiting or queued or open_outbox)

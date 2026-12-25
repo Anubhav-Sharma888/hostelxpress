@@ -225,6 +225,8 @@ def install_routes(app):
         settings=request.app.state.settings
         if not settings.pickup_otp_enabled:
             raise HTTPException(404,'Student pickup OTP2 is unavailable')
+        ip=request.client.host if request.client else ''
+        request.app.state.device_throttle.ensure_allowed(ip)
         raw=await request.body()
         if len(raw)>512:
             raise HTTPException(413,'Pickup OTP request too large')
@@ -235,7 +237,7 @@ def install_routes(app):
                                 request.headers.get('X-Device-Signature'),request.url.path)
                 except HTTPException as exc:
                     if exc.status_code==401:
-                        request.app.state.device_throttle.check(request.client.host if request.client else '')
+                        request.app.state.device_throttle.check(ip)
                     raise
                 try:
                     submission=PickupOtpAttempt.model_validate_json(raw)
@@ -254,13 +256,20 @@ def install_routes(app):
         settings=request.app.state.settings
         if not settings.pickup_otp_enabled:
             raise HTTPException(404,'Courier OTP1 relay is unavailable')
+        ip=request.client.host if request.client else ''
+        request.app.state.device_throttle.ensure_allowed(ip)
         raw=await request.body()
         if len(raw)>512:
             raise HTTPException(413,'Courier display request too large')
         def apply():
             with request.app.state.db.connection() as conn:
-                verify_http(conn,bot_id,raw,request.headers.get('X-Device-Timestamp'),
-                            request.headers.get('X-Device-Signature'),request.url.path)
+                try:
+                    verify_http(conn,bot_id,raw,request.headers.get('X-Device-Timestamp'),
+                                request.headers.get('X-Device-Signature'),request.url.path)
+                except HTTPException as exc:
+                    if exc.status_code==401:
+                        request.app.state.device_throttle.check(ip)
+                    raise
                 try:
                     submission=CourierCodeRequest.model_validate_json(raw)
                 except ValidationError:
@@ -274,6 +283,8 @@ def install_routes(app):
     async def messages(bot_id:UUID,request:Request):
         if request.app.state.settings.is_demo:
             raise HTTPException(404,'Real device ingestion is disabled in demo mode')
+        ip=request.client.host if request.client else ''
+        request.app.state.device_throttle.ensure_allowed(ip)
         raw=await request.body()
         if len(raw)>16384:
             raise HTTPException(413,'Device messages must not exceed 16 KiB')
@@ -283,7 +294,7 @@ def install_routes(app):
                     verify_http(conn,bot_id,raw,request.headers.get('X-Device-Timestamp'),request.headers.get('X-Device-Signature'),request.url.path)
                 except HTTPException as exc:
                     if exc.status_code==401:
-                        request.app.state.device_throttle.check(request.client.host if request.client else '')
+                        request.app.state.device_throttle.check(ip)
                     raise
                 return ingest(conn,bot_id,raw)
         return await asyncio.to_thread(apply)

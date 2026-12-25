@@ -116,7 +116,7 @@ def test_provider_creation_race_retains_metadata_without_payable_qr(delivery,end
     def create_qr(order_id,request_id,expires_at):
         with env["db"].connection() as conn:
             conn.execute("UPDATE public.orders SET status=%s WHERE id=%s",(end_status,order_id))
-        return {"id":"qr_audit_race","image_url":"https://example.invalid/qr.png","status":"active",
+        return {"id":"qr_audit_race","image_url":"https://rzp.io/i/qr-audit-race","status":"active",
                 "payment_amount":1000,"fixed_amount":True,"usage":"single_use","type":"upi_qr",
                 "close_by":int(expires_at.timestamp())}
     view=payments.create_payment(env["db"],SimpleNamespace(create_qr=create_qr),

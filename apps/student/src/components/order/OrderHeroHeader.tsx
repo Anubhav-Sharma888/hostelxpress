@@ -114,12 +114,14 @@ const styles = StyleSheet.create({
     color: COCKPIT.ink,
   },
   heroTitle: {
-    fontSize: 23,
+    fontFamily: 'SpaceGroteskBold',
+    fontSize: 24,
     lineHeight: 29,
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
     color: COCKPIT.ink,
   },
   heroSubtitle: {
+    fontFamily: 'SpaceGroteskMedium',
     fontSize: 12.5,
     lineHeight: 18,
     color: COCKPIT.muted,

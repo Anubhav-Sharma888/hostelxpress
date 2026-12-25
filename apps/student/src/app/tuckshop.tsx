@@ -38,8 +38,7 @@ export default function TuckShop() {
   const [items, setItems] = useState<PilotItem[]>([]);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [quote, setQuote] = useState<PilotQuote | null>(null);
-  const [quoteTick, setQuoteTick] = useState(0);
-  const [tick, setTick] = useState(0);
+  const [quoteIssuedAt, setQuoteIssuedAt] = useState<number | null>(null);
   const [placedId, setPlacedId] = useState<string | null>(null);
   const [paidFor, setPaidFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,9 +64,7 @@ export default function TuckShop() {
 
   useEffect(() => {
     if (!token) return;
-    const timer = setInterval(() => setTick(value => value + 1), 1000);
     load();
-    return () => clearInterval(timer);
   }, [token, load]);
 
   const adjustQuantity = useCallback((itemId: string, delta: number) => {
@@ -94,11 +91,9 @@ export default function TuckShop() {
     '|' +
     (merchant?.departures[0]?.departure_id ?? '');
   const [quotedFingerprint, setQuotedFingerprint] = useState<string | null>(null);
-  // Staleness is derived, not stored: a changed cart fingerprint invalidates
-  // the stored quote on the next render without an effect.
-  const quoteAge = quoteTick ? (tick - quoteTick) * 1000 : 0;
-  const quoteExpired = Boolean(quote) && quoteAge > QUOTE_VALID_MS;
-  const quoteValid = Boolean(quote) && quotedFingerprint === cartFingerprint && !quoteExpired;
+  // Cart fingerprint match is derived here; live expiry countdown runs inside
+  // the QuoteLiveStatus leaf component so this screen never re-renders at 1 Hz.
+  const matchesCart = Boolean(quote) && quotedFingerprint === cartFingerprint;
   const itemsTotal = cartLines.reduce((sum, line) => {
     const item = items.find(entry => entry.item_id === line.item_id);
     return sum + (item ? item.price_paise * line.quantity : 0);
@@ -119,19 +114,20 @@ export default function TuckShop() {
       });
       setQuote(fresh);
       setQuotedFingerprint(cartFingerprint);
-      setQuoteTick(tick);
+      setQuoteIssuedAt(Date.now());
       setError(null);
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setBusy(false);
     }
-  }, [merchant, cartLines, cartFingerprint, tick, token]);
+  }, [merchant, cartLines, cartFingerprint, token]);
 
   // Step two: confirm the displayed quote. An expired or stale quote is
   // refused here and a fresh quote must be shown and confirmed again.
   const confirmOrder = useCallback(async () => {
-    if (!merchant || !quote || !quoteValid) return;
+    const expired = quoteIssuedAt === null || Date.now() - quoteIssuedAt > QUOTE_VALID_MS;
+    if (!merchant || !quote || !matchesCart || expired) return;
     setBusy(true);
     try {
       const placed = await placeOrder(token, quote.quote_id);
@@ -140,10 +136,11 @@ export default function TuckShop() {
       setError((err as Error).message);
       setQuote(null);
       setQuotedFingerprint(null);
+      setQuoteIssuedAt(null);
     } finally {
       setBusy(false);
     }
-  }, [merchant, quote, quoteValid, token]);
+  }, [merchant, quote, matchesCart, quoteIssuedAt, token]);
 
   const simulatePayment = useCallback(() => {
     if (!placedId) return;
@@ -235,7 +232,7 @@ export default function TuckShop() {
           <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: NIGHT.brassBright}}>
             INSULATED BAY · NIGHT STORE
           </T>
-          <T style={{fontFamily: 'ManropeBold', fontSize: 19, color: NIGHT.ink}}>
+          <T style={{fontFamily: 'SpaceGroteskBold', fontSize: 20, color: NIGHT.ink}}>
             Fresh from campus kitchens
           </T>
         </View>
@@ -256,7 +253,7 @@ export default function TuckShop() {
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
           <View style={{flex: 1, minWidth: 0, gap: 8}}>
             <NightLabel>YOUR CAMPUS COUNTER</NightLabel>
-            <NightHeading style={{fontSize: 23, lineHeight: 30}}>
+            <NightHeading style={{fontFamily: 'InstrumentSerif', fontSize: 30, lineHeight: 34, letterSpacing: 0.2}}>
               {merchant.kind === 'hot_food'
                 ? 'Something warm.\nSomewhere close.'
                 : 'Your late-night\nstudy essentials.'}
@@ -365,10 +362,9 @@ export default function TuckShop() {
             items={items}
             cartLines={cartLines}
             quote={quote}
-            quoteValid={quoteValid}
-            quoteExpired={quoteExpired}
+            matchesCart={matchesCart}
+            quoteIssuedAt={quoteIssuedAt}
             quoteValidMs={QUOTE_VALID_MS}
-            quoteAge={quoteAge}
             itemsTotal={itemsTotal}
             feePreview={feePreview}
             busy={busy}

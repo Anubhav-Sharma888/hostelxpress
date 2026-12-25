@@ -1,5 +1,5 @@
 import React, {useId} from 'react';
-import {Platform, StyleProp, StyleSheet, View, ViewStyle} from 'react-native';
+import {StyleProp, StyleSheet, View, ViewStyle} from 'react-native';
 import Svg, {Defs, LinearGradient, RadialGradient, Rect, Stop} from 'react-native-svg';
 
 export function SurfaceGradient({
@@ -25,57 +25,93 @@ export function SurfaceGradient({
   const linId = `lin_${uid}`;
   const radId = `rad_${uid}`;
 
-  return (
-    <View style={[{position: 'relative', overflow: 'hidden', borderRadius}, style]}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
-        <Defs>
-          <LinearGradient id={linId} x1="0%" y1="0%" x2={horizontal ? '100%' : '0%'} y2={horizontal ? '0%' : '100%'}>
-            <Stop offset="0%" stopColor={from} stopOpacity="1" />
-            <Stop offset="100%" stopColor={to} stopOpacity="1" />
-          </LinearGradient>
-          {radialAccent ? (
-            <RadialGradient id={radId} cx="50%" cy="18%" rx="65%" ry="60%">
-              <Stop offset="0%" stopColor={radialAccent} stopOpacity={radialOpacity} />
-              <Stop offset="100%" stopColor={radialAccent} stopOpacity="0" />
-            </RadialGradient>
-          ) : null}
-        </Defs>
-        <Rect x="0" y="0" width="100" height="100" fill={`url(#${linId})`} />
-        {radialAccent ? <Rect x="0" y="0" width="100" height="100" fill={`url(#${radId})`} /> : null}
-      </Svg>
-      {children}
-    </View>
-  );
-}
+  // Isolate padding/gap/alignment onto an inner View so Android Yoga never
+  // insets the absoluteFill SVG background layer (prevents L-shaped gaps).
+  const flat = StyleSheet.flatten(style) ?? {};
+  const {
+    padding,
+    paddingTop,
+    paddingRight,
+    paddingBottom,
+    paddingLeft,
+    paddingHorizontal,
+    paddingVertical,
+    paddingStart,
+    paddingEnd,
+    gap,
+    rowGap,
+    columnGap,
+    flexDirection,
+    flexWrap,
+    alignItems,
+    justifyContent,
+    alignContent,
+    ...outerStyle
+  } = flat;
 
-export function CarbonGlass({
-  children,
-  style,
-  elevated = false,
-}: {
-  children?: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
-  elevated?: boolean;
-}) {
+  const innerStyle: ViewStyle = {
+    position: 'relative',
+    zIndex: 1,
+    ...(padding !== undefined ? {padding} : null),
+    ...(paddingTop !== undefined ? {paddingTop} : null),
+    ...(paddingRight !== undefined ? {paddingRight} : null),
+    ...(paddingBottom !== undefined ? {paddingBottom} : null),
+    ...(paddingLeft !== undefined ? {paddingLeft} : null),
+    ...(paddingHorizontal !== undefined ? {paddingHorizontal} : null),
+    ...(paddingVertical !== undefined ? {paddingVertical} : null),
+    ...(paddingStart !== undefined ? {paddingStart} : null),
+    ...(paddingEnd !== undefined ? {paddingEnd} : null),
+    ...(gap !== undefined ? {gap} : null),
+    ...(rowGap !== undefined ? {rowGap} : null),
+    ...(columnGap !== undefined ? {columnGap} : null),
+    ...(flexDirection !== undefined ? {flexDirection} : null),
+    ...(flexWrap !== undefined ? {flexWrap} : null),
+    ...(alignItems !== undefined ? {alignItems} : null),
+    ...(justifyContent !== undefined ? {justifyContent} : null),
+    ...(alignContent !== undefined ? {alignContent} : null),
+    ...(flat.flex !== undefined ? {flex: 1} : null),
+  };
+
   return (
     <View
       style={[
         {
-          backgroundColor: elevated ? '#FFFFFFEE' : '#FFFFFFD8',
-          borderWidth: 1,
-          borderColor: '#FFFFFF',
-          borderRadius: 22,
-          ...(Platform.OS === 'web'
-            ? ({
-                backdropFilter: 'blur(18px)',
-                WebkitBackdropFilter: 'blur(18px)',
-                boxShadow: '0 8px 26px rgba(20,23,28,0.06)',
-              } as unknown as ViewStyle)
-            : {}),
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius,
+          backgroundColor: from,
         },
-        style,
+        outerStyle,
       ]}>
-      {children}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, {zIndex: 0}]}>
+        <Svg
+          width="100%"
+          height="100%"
+          preserveAspectRatio="none"
+          viewBox="0 0 100 100"
+          style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient
+              id={linId}
+              x1="0%"
+              y1="0%"
+              x2={horizontal ? '100%' : '0%'}
+              y2={horizontal ? '0%' : '100%'}>
+              <Stop offset="0%" stopColor={from} stopOpacity="1" />
+              <Stop offset="100%" stopColor={to} stopOpacity="1" />
+            </LinearGradient>
+            {radialAccent ? (
+              <RadialGradient id={radId} cx="50%" cy="18%" rx="65%" ry="60%">
+                <Stop offset="0%" stopColor={radialAccent} stopOpacity={radialOpacity} />
+                <Stop offset="100%" stopColor={radialAccent} stopOpacity="0" />
+              </RadialGradient>
+            ) : null}
+          </Defs>
+          <Rect x="0" y="0" width="100" height="100" fill={`url(#${linId})`} />
+          {radialAccent ? <Rect x="0" y="0" width="100" height="100" fill={`url(#${radId})`} /> : null}
+        </Svg>
+      </View>
+      <View style={innerStyle}>{children}</View>
     </View>
   );
 }

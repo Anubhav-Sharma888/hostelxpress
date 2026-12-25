@@ -73,8 +73,11 @@ def _paid(conn,order_id,user_id=None):
         "SELECT id FROM public.transactions WHERE order_id=%s AND status='Captured' "
         "AND amount=1000 AND currency='INR' AND is_demo=false",
         (order_id,)).fetchone()
-    if not captured:
-        raise HTTPException(409,'₹10 payment must be verified as captured')
+    refunded=conn.execute(
+        "SELECT 1 FROM public.transactions WHERE order_id=%s AND status='Refunded'",
+        (order_id,)).fetchone()
+    if not captured or refunded:
+        raise HTTPException(409,'₹10 payment must be verified as captured and unrefunded')
     return order,bot
 
 

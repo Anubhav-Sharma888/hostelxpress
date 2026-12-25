@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, ViewStyle} from 'react-native';
+import Svg, {Defs, LinearGradient, Rect, Stop} from 'react-native-svg';
 import {router} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {hostelName} from '../campus';
@@ -66,9 +67,33 @@ export default function Overview() {
         </View>
 
         {/* Top seamless sky blend for airy editorial header legibility */}
-        <View pointerEvents="none" style={styles.topVeil} />
-        {/* Bottom basalt ground anchor behind Dispatch controls */}
-        <View pointerEvents="none" style={styles.bottomVeil} />
+        <View pointerEvents="none" style={styles.topVeil}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+            <Defs>
+              <LinearGradient id="homeTopVeil" x1="0%" y1="0%" x2="0%" y2="100%">
+                <Stop offset="0%" stopColor="#EEF2F6" stopOpacity="0.92" />
+                <Stop offset="65%" stopColor="#EEF2F6" stopOpacity="0.52" />
+                <Stop offset="100%" stopColor="#EEF2F6" stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100" height="100" fill="url(#homeTopVeil)" />
+          </Svg>
+        </View>
+        {/* Bottom multi-stop fade into basalt action dock (eliminates razor seam) */}
+        <View pointerEvents="none" style={styles.bottomVeil}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+            <Defs>
+              <LinearGradient id="homeBottomVeil" x1="0%" y1="0%" x2="0%" y2="100%">
+                <Stop offset="0%" stopColor="#0D1117" stopOpacity="0" />
+                <Stop offset="26%" stopColor="#0D1117" stopOpacity="0.48" />
+                <Stop offset="48%" stopColor="#0D1117" stopOpacity="0.9" />
+                <Stop offset="62%" stopColor="#0D1117" stopOpacity="1" />
+                <Stop offset="100%" stopColor="#0D1117" stopOpacity="1" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100" height="100" fill="url(#homeBottomVeil)" />
+          </Svg>
+        </View>
 
         {/* === TOP OPTICAL-GLASS HEADER (Stranding Horizon) === */}
         <View style={[styles.topHeader, {marginTop: desktop ? 18 : Math.max(insets.top, 10) + 8}]}>
@@ -103,7 +128,7 @@ export default function Overview() {
             style={[styles.hostelPill, WEB_GLASS]}>
             <View style={[styles.statusDot, {backgroundColor: primaryActive ? HM.vermilion : HM.jadeDark}]} />
             <T style={styles.hostelTxt} numberOfLines={1}>{defaultHostel}</T>
-            <Icon name="chevron-down" size={15} color={HM.muted} />
+            <Icon name="create-outline" size={15} color={HM.muted} />
           </Pressable>
         </View>
 
@@ -122,14 +147,14 @@ export default function Overview() {
               accessibilityLabel="Open active delivery"
               onPress={() => router.push(`/order/${primaryActive.id}`)}
               style={styles.activeMiniCard}>
-              <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10}}>
-                <View style={{flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8}}>
-                  <View style={[styles.statusDot, {backgroundColor: HM.voltJade}]} />
+              <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8}}>
+                <View style={{flex: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 8}}>
+                  <View style={[styles.statusDot, {backgroundColor: HM.voltJade, flexShrink: 0}]} />
                   <T style={styles.miniTitle} numberOfLines={1}>
                     {STATUS_COPY[primaryActive.status].label} · {primaryActive.parcel_label}
                   </T>
                 </View>
-                <View style={{flexDirection: 'row', alignItems: 'center', gap: 3}}>
+                <View style={{flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0}}>
                   <T style={{fontFamily: 'DMSansBold', fontSize: 11.5, color: HM.brassBright}}>Track</T>
                   <Icon name="arrow-forward" size={12} color={HM.brassBright} />
                 </View>
@@ -182,10 +207,10 @@ export default function Overview() {
       {/* === DESKTOP RIGHT RAIL / MOBILE BELOW-FOLD: HORIZON MONOLITH BRIEF === */}
       <View style={[styles.detailsPane, desktop && styles.detailsPaneDesktop]}>
         <View style={styles.infoCard}>
-          <T style={styles.infoEyebrow}>HORIZON MONOLITH · V2.0 HYBRID</T>
+          <T style={styles.infoEyebrow}>GATE 2 · CAMPUS ROVER</T>
           <Text style={styles.infoTitle}>Gate 2 to your hostel.</Text>
           <T style={styles.infoSub}>
-            Redesigned satin-obsidian &amp; champagne-titanium rover with 3 sealed bays. Track on the Kinetic isometric map, pay ₹10 flat via live Razorpay UPI on arrival, and unlock with OTP 2 on the rover keypad.
+            Redesigned satin-obsidian &amp; champagne-titanium rover with 3 sealed bays. Track on the stage-based campus map, pay ₹10 flat via live Razorpay UPI on arrival, and unlock with OTP 2 on the rover keypad.
           </T>
 
           <View style={styles.serviceRow}>
@@ -194,7 +219,7 @@ export default function Overview() {
               onPress={() => router.push('/afterhours')}
               style={styles.duskTeaser}>
               <View style={{flex: 1, gap: 3}}>
-                <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.2, color: HM.brassBright}}>ARRAKIS NIGHT WINDOW</T>
+                <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.2, color: HM.brassBright}}>LATE-NIGHT WINDOW</T>
                 <T style={{fontFamily: 'ManropeBold', fontSize: 16, color: HM.bone}}>After Hours Delivery</T>
                 <T style={{fontSize: 12, color: '#B5A69E'}}>11 PM – 2 AM · Tuck ₹10 · Hot ₹20</T>
               </View>
@@ -257,7 +282,7 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     ...(Platform.OS === 'web'
       ? ({boxShadow: '0 24px 60px rgba(13, 17, 23, 0.14)'} as unknown as ViewStyle)
-      : {}),
+      : {shadowColor: '#0D1117', shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: {width: 0, height: 10}, elevation: 6}),
   },
   photoWrap: {
     position: 'absolute',
@@ -276,16 +301,14 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 155,
-    backgroundColor: 'rgba(238, 242, 246, 0.62)',
+    height: 165,
   },
   bottomVeil: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    height: 255,
-    backgroundColor: '#0D1117',
+    height: 330,
   },
   topHeader: {
     paddingHorizontal: 18,
@@ -310,8 +333,8 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   brandChipTxt: {
-    fontFamily: 'DMSansBold',
-    fontSize: 10.5,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 10,
     letterSpacing: 1.1,
     color: HM.ink,
   },
@@ -333,7 +356,7 @@ const styles = StyleSheet.create({
     color: HM.bone,
   },
   heroTitle: {
-    fontFamily: 'ManropeBold',
+    fontFamily: 'SpaceGroteskBold',
     fontSize: 40,
     lineHeight: 44,
     letterSpacing: -1.4,
@@ -389,12 +412,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   miniEyebrow: {
-    fontFamily: 'DMSansBold',
-    fontSize: 10,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 9.5,
     letterSpacing: 1.1,
     color: HM.brassBright,
   },
   miniTitle: {
+    flex: 1,
+    flexShrink: 1,
     fontFamily: 'DMSansBold',
     fontSize: 14.5,
     color: HM.bone,
@@ -412,8 +437,8 @@ const styles = StyleSheet.create({
     borderColor: '#D4943A48',
   },
   roverBarTxt: {
-    fontFamily: 'DMSansBold',
-    fontSize: 10.5,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 10,
     letterSpacing: 0.9,
     color: HM.bone,
   },
@@ -430,7 +455,7 @@ const styles = StyleSheet.create({
     borderColor: HM.brassBorder,
   },
   brassCtaTxt: {
-    fontFamily: 'ManropeBold',
+    fontFamily: 'SpaceGroteskBold',
     fontSize: 16,
     letterSpacing: 0.8,
     color: HM.brassInk,
@@ -477,13 +502,13 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   infoEyebrow: {
-    fontFamily: 'DMSansBold',
-    fontSize: 10.5,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 10,
     letterSpacing: 1.3,
     color: HM.brassTextDark,
   },
   infoTitle: {
-    fontFamily: 'ManropeBold',
+    fontFamily: 'SpaceGroteskBold',
     fontSize: 28,
     lineHeight: 33,
     letterSpacing: -0.8,

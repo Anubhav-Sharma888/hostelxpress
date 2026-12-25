@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Linking, Pressable, View} from 'react-native';
+import {Linking, Pressable, useWindowDimensions, View} from 'react-native';
 import {router} from 'expo-router';
 import {AUTH_MODE} from '../api';
 import {SurfaceGradient} from '../components/SurfaceGradient';
@@ -46,6 +46,8 @@ const items: {q: string; a: string; aReal?: string; tag: string}[] = [
 ];
 
 export default function Help() {
+  const {width} = useWindowDimensions();
+  const stacked = width < 600;
   const [open, setOpen] = useState<number | null>(0);
   const [dialError, setDialError] = useState(false);
 
@@ -57,7 +59,7 @@ export default function Help() {
         description="Call campus support, review past deliveries, or check common answers."
       />
 
-      <View style={{flexDirection: 'row', gap: 12, flexWrap: 'wrap'}}>
+      <View style={{flexDirection: stacked ? 'column' : 'row', gap: 12}}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Call HostelXpress support"
@@ -68,23 +70,22 @@ export default function Help() {
             void Linking.openURL('tel:' + supportPhone).catch(() => setDialError(true));
           }}
           style={({pressed}) => ({
-            flex: 1,
-            minWidth: 230,
+            ...(stacked ? {width: '100%' as const} : {flex: 1}),
             borderRadius: 20,
             overflow: 'hidden',
             borderWidth: 1,
             borderColor: C.hairline,
-            opacity: !hasSupportPhone ? 0.72 : pressed ? 0.85 : 1,
+            opacity: pressed ? 0.88 : 1,
           })}
         >
           <SurfaceGradient
-            from="#1A1513"
+            from="#FFF6F0"
             to={C.surface}
             radialAccent={C.orange}
-            radialOpacity={0.18}
-            style={{padding: 20, gap: 14, flex: 1}}
+            radialOpacity={0.09}
+            style={{padding: 20, gap: 14, ...(stacked ? {} : {flex: 1})}}
           >
-            <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+            <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap'}}>
               <View
                 style={{
                   width: 42,
@@ -92,24 +93,26 @@ export default function Help() {
                   borderRadius: 13,
                   backgroundColor: C.peach,
                   borderWidth: 1,
-                  borderColor: '#EA4E2455',
+                  borderColor: '#EA4E2444',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 <Icon name="call" size={20} color={C.orange} />
               </View>
-              <Mono style={{fontSize: 9, letterSpacing: 1.1, color: hasSupportPhone ? C.teal : C.muted}}>
+              <Mono bold style={{fontSize: 9.5, letterSpacing: 0.9, color: hasSupportPhone ? '#0B6E4F' : '#475569', flexShrink: 1}}>
                 {hasSupportPhone ? 'DIRECT LINE' : 'CONFIG PENDING'}
               </Mono>
             </View>
             <View style={{gap: 4}}>
-              <Heading style={{fontSize: 17, lineHeight: 23, color: C.ink}}>HostelXpress support</Heading>
-              <Mono style={{fontSize: 11, color: C.muted}}>
+              <Heading style={{fontFamily: 'SpaceGroteskBold', fontSize: 17, lineHeight: 23, color: C.ink}}>
+                HostelXpress support
+              </Heading>
+              <Mono style={{fontSize: 11.5, color: '#334155'}}>
                 {hasSupportPhone ? supportPhone : 'Support phone unavailable in this build'}
               </Mono>
               {dialError && (
-                <T accessibilityRole="alert" style={{fontSize: 12, color: C.amber, marginTop: 4}}>
+                <T accessibilityRole="alert" style={{fontSize: 12, color: '#9A5108', marginTop: 4}}>
                   Open your phone app to call this number.
                 </T>
               )}
@@ -121,15 +124,14 @@ export default function Help() {
           accessibilityRole="link"
           onPress={() => router.push('/history')}
           style={({pressed}) => ({
-            flex: 1,
-            minWidth: 230,
+            ...(stacked ? {width: '100%' as const} : {flex: 1}),
             borderRadius: 20,
             backgroundColor: C.surface,
             borderWidth: 1,
             borderColor: C.line,
             padding: 20,
             gap: 14,
-            opacity: pressed ? 0.85 : 1,
+            opacity: pressed ? 0.88 : 1,
           })}
         >
           <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
@@ -150,7 +152,7 @@ export default function Help() {
             <Icon name="arrow-forward-outline" size={18} color={C.muted} />
           </View>
           <View style={{gap: 4}}>
-            <Heading style={{fontSize: 17, lineHeight: 23, color: C.ink}}>Delivery history</Heading>
+            <Heading style={{fontFamily: 'SpaceGroteskBold', fontSize: 17, lineHeight: 23, color: C.ink}}>Delivery history</Heading>
             <T style={{fontSize: 12, color: C.muted}}>Review completed and failed deliveries.</T>
           </View>
         </Pressable>
@@ -160,7 +162,7 @@ export default function Help() {
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4}}>
           <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: C.orange}} />
           <Mono style={{fontSize: 10, letterSpacing: 1.3, color: C.muted}}>
-            INTERLOCK &amp; TELEMETRY FAQ
+            COMMON QUESTIONS
           </Mono>
         </View>
         <Card style={{padding: 0, overflow: 'hidden', backgroundColor: C.surface, borderColor: C.line}}>
@@ -223,7 +225,7 @@ export default function Help() {
                         padding: 14,
                       }}
                     >
-                      <T style={{color: '#C5CCD8', fontSize: 13, lineHeight: 21}}>
+                      <T style={{color: '#334155', fontSize: 13, lineHeight: 21}}>
                         {AUTH_MODE === 'real' && item.aReal ? item.aReal : item.a}
                       </T>
                     </View>

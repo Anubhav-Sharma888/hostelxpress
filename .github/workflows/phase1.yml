@@ -5,12 +5,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   backend:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
       postgres:
@@ -32,6 +36,11 @@ jobs:
       PYTHONPATH: services/api
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+          cache: pip
+          cache-dependency-path: services/api/requirements*.txt
       - name: Install Linux test tools
         run: |
           sudo apt-get update
@@ -46,7 +55,7 @@ jobs:
           python -m pytest services/api/tests integrations/device_connector/tests -q
 
   student:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -55,7 +64,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 24.22.1
+          node-version: '24.22.1'
           cache: npm
           cache-dependency-path: apps/student/package-lock.json
       - run: npm ci

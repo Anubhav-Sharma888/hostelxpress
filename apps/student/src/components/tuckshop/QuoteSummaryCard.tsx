@@ -1,5 +1,6 @@
 import React from 'react';
 import {View} from 'react-native';
+import {useClock} from '../../hooks/useClock';
 import {formatAmount} from '../../model';
 import {PilotItem, PilotQuote} from '../../pilot';
 import {Button, Icon, Mono, T} from '../../ui';
@@ -92,14 +93,125 @@ export function OrderPlacedCard({
   );
 }
 
+// Lightweight leaf timer: isolates the 1 Hz useClock interval so the TuckShop
+// screen, SurfaceGradient, Hero image, and MenuList never re-render every second.
+function QuoteLiveStatus({
+  quote,
+  matchesCart,
+  quoteIssuedAt,
+  quoteValidMs,
+  busy,
+  cartEmpty,
+  onRequestQuote,
+  onConfirmOrder,
+}: {
+  quote: PilotQuote | null;
+  matchesCart: boolean;
+  quoteIssuedAt: number | null;
+  quoteValidMs: number;
+  busy: boolean;
+  cartEmpty: boolean;
+  onRequestQuote: () => void;
+  onConfirmOrder: () => void;
+}) {
+  const now = useClock();
+  const quoteAge = quoteIssuedAt ? Math.max(0, now - quoteIssuedAt) : 0;
+  const quoteExpired = Boolean(quote) && quoteIssuedAt !== null && quoteAge > quoteValidMs;
+  const quoteValid = Boolean(quote) && matchesCart && !quoteExpired;
+
+  return (
+    <>
+      {quoteValid && quote && (
+        <View
+          style={{
+            backgroundColor: NIGHT.jadeBg,
+            borderWidth: 1,
+            borderColor: NIGHT.jadeBorder,
+            padding: 13,
+            borderRadius: 14,
+            gap: 8,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <T style={{fontFamily: 'DMSansBold', color: NIGHT.jadeSoft}}>
+              Step 1: Quote verified
+            </T>
+            <NightPill tone="jade">
+              {'Expires in ' + Math.max(0, Math.ceil((quoteValidMs - quoteAge) / 1000)) + 's'}
+            </NightPill>
+          </View>
+          <T style={{fontSize: 12, color: NIGHT.inkSoft}}>
+            Quote locked for this cart. Total: {formatAmount(quote.total_paise)}
+          </T>
+        </View>
+      )}
+
+      {quote && !quoteValid && (
+        <View
+          style={{
+            backgroundColor: NIGHT.amberBg,
+            borderWidth: 1,
+            borderColor: NIGHT.amberBorder,
+            borderRadius: 12,
+            padding: 12,
+          }}
+        >
+          <T style={{fontSize: 12, color: NIGHT.brassBright, lineHeight: 18}}>
+            {quoteExpired ? 'Your quote expired.' : 'Your cart changed.'} Request a new quote, then confirm.
+          </T>
+        </View>
+      )}
+
+      {quoteValid && quote ? (
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 10}}>
+          <Button
+            variant="secondary"
+            onPress={onRequestQuote}
+            disabled={busy}
+          >
+            Get a new quote
+          </Button>
+          <Button
+            variant="brass"
+            icon="lock-closed-outline"
+            onPress={onConfirmOrder}
+            loading={busy}
+            accessibilityLabel="Confirm this order"
+          >
+            {'Confirm This Order (' + formatAmount(quote.total_paise) + ')'}
+          </Button>
+        </View>
+      ) : (
+        <Button
+          variant="brass"
+          icon="receipt-outline"
+          onPress={onRequestQuote}
+          loading={busy}
+          disabled={busy || cartEmpty}
+          accessibilityLabel="Get quote"
+        >
+          {quote ? 'Get a new quote' : 'Get quote'}
+        </Button>
+      )}
+    </>
+  );
+}
+
 export function QuoteSummaryCard({
   items,
   cartLines,
   quote,
-  quoteValid,
-  quoteExpired,
+  matchesCart,
+  quoteIssuedAt,
   quoteValidMs,
-  quoteAge,
   itemsTotal,
   feePreview,
   busy,
@@ -109,18 +221,18 @@ export function QuoteSummaryCard({
   items: PilotItem[];
   cartLines: {item_id: string; quantity: number}[];
   quote: PilotQuote | null;
-  quoteValid: boolean;
-  quoteExpired: boolean;
+  matchesCart: boolean;
+  quoteIssuedAt: number | null;
   quoteValidMs: number;
-  quoteAge: number;
   itemsTotal: number;
   feePreview?: number;
   busy: boolean;
   onRequestQuote: () => void;
   onConfirmOrder: () => void;
 }) {
+  const showLockedQuote = Boolean(quote) && matchesCart;
   const displayLines =
-    quoteValid && quote
+    showLockedQuote && quote
       ? quote.items
       : cartLines.map(line => {
           const item = items.find(entry => entry.item_id === line.item_id);
@@ -136,61 +248,56 @@ export function QuoteSummaryCard({
     <SurfaceGradient
       from={NIGHT.surface}
       to={NIGHT.basalt}
-      radialAccent={quoteValid ? NIGHT.jade : NIGHT.brass}
+      radialAccent={showLockedQuote ? NIGHT.jade : NIGHT.brass}
       radialOpacity={0.14}
       borderRadius={20}
       style={{
         borderWidth: 1,
-        borderColor: quoteValid ? NIGHT.jadeBorder : NIGHT.hairlineStrong,
+        borderColor: showLockedQuote ? NIGHT.jadeBorder : NIGHT.hairlineStrong,
         padding: 20,
         gap: 14,
       }}
     >
       <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}>
-        <View
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: 10,
-            backgroundColor: NIGHT.surfaceDeep,
-            borderWidth: 1,
-            borderColor: NIGHT.hairline,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="receipt-outline" size={19} color={NIGHT.brassBright} />
-        </View>
-        <NightHeading style={{fontSize: 21, lineHeight: 27}}>Order Summary</NightHeading>
+        <Icon name="receipt-outline" size={18} color={NIGHT.brassBright} />
+        <NightHeading style={{fontSize: 20, lineHeight: 26}}>
+          {showLockedQuote ? 'Your quote' : 'Cart summary'}
+        </NightHeading>
       </View>
 
       {cartLines.length ? (
         <>
-          {displayLines.map(line => (
-            <View
-              key={line.item_id}
-              style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}
-            >
-              <T style={{fontSize: 13, flex: 1, color: NIGHT.inkSoft}}>
-                {line.name} × {line.quantity}
-              </T>
-              <Mono style={{fontSize: 13, color: NIGHT.ink}}>
-                {formatAmount(line.price_paise * line.quantity)}
-              </Mono>
-            </View>
-          ))}
+          <View style={{gap: 8}}>
+            {displayLines.map(line => (
+              <View
+                key={line.item_id}
+                style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12}}
+              >
+                <T style={{fontSize: 13, color: NIGHT.inkSoft, flex: 1}}>
+                  {line.quantity}× {line.name}
+                </T>
+                <Mono style={{fontSize: 13, color: NIGHT.ink}}>
+                  {formatAmount(line.price_paise * line.quantity)}
+                </Mono>
+              </View>
+            ))}
+          </View>
 
           <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
-            <T style={{fontSize: 13, color: NIGHT.muted}}>Items</T>
+            <T style={{fontSize: 13, color: NIGHT.muted}}>Items subtotal</T>
             <Mono style={{fontSize: 13, color: NIGHT.inkSoft}}>
-              {formatAmount(quoteValid && quote ? quote.total_paise - quote.fee_paise : itemsTotal)}
+              {formatAmount(
+                showLockedQuote && quote
+                  ? quote.items.reduce((sum, item) => sum + item.price_paise * item.quantity, 0)
+                  : itemsTotal,
+              )}
             </Mono>
           </View>
 
           <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap'}}>
             <T style={{fontSize: 13, color: NIGHT.muted}}>Delivery fee</T>
             <Mono style={{fontSize: 13, color: NIGHT.inkSoft}}>
-              {formatAmount(quoteValid && quote ? quote.fee_paise : (feePreview ?? 0))}
+              {formatAmount(showLockedQuote && quote ? quote.fee_paise : (feePreview ?? 0))}
             </Mono>
           </View>
 
@@ -205,93 +312,23 @@ export function QuoteSummaryCard({
             }}
           >
             <T style={{fontFamily: 'DMSansBold', fontSize: 15, color: NIGHT.ink}}>
-              {quoteValid ? 'Total payable' : 'Estimated total'}
+              {showLockedQuote ? 'Total payable' : 'Estimated total'}
             </T>
             <Mono style={{fontSize: 24, lineHeight: 30, color: NIGHT.ink, fontWeight: '700'}}>
-              {formatAmount(quoteValid && quote ? quote.total_paise : itemsTotal + (feePreview ?? 0))}
+              {formatAmount(showLockedQuote && quote ? quote.total_paise : itemsTotal + (feePreview ?? 0))}
             </Mono>
           </View>
 
-          {quoteValid && quote && (
-            <View
-              style={{
-                backgroundColor: NIGHT.jadeBg,
-                borderWidth: 1,
-                borderColor: NIGHT.jadeBorder,
-                padding: 13,
-                borderRadius: 14,
-                gap: 8,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <T style={{fontFamily: 'DMSansBold', color: NIGHT.jadeSoft}}>
-                  Step 1: Quote verified
-                </T>
-                <NightPill tone="jade">
-                  {'Expires in ' + Math.max(0, Math.ceil((quoteValidMs - quoteAge) / 1000)) + 's'}
-                </NightPill>
-              </View>
-              <T style={{fontSize: 12, color: NIGHT.inkSoft}}>
-                Quote locked for this cart. Total: {formatAmount(quote.total_paise)}
-              </T>
-            </View>
-          )}
-
-          {quote && !quoteValid && (
-            <View
-              style={{
-                backgroundColor: NIGHT.amberBg,
-                borderWidth: 1,
-                borderColor: NIGHT.amberBorder,
-                borderRadius: 12,
-                padding: 12,
-              }}
-            >
-              <T style={{fontSize: 12, color: NIGHT.brassBright, lineHeight: 18}}>
-                {quoteExpired ? 'Your quote expired.' : 'Your cart changed.'} Request a new quote, then confirm.
-              </T>
-            </View>
-          )}
-
-          {quoteValid && quote ? (
-            <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 10}}>
-              <Button
-                variant="secondary"
-                onPress={onRequestQuote}
-                disabled={busy}
-              >
-                Get a new quote
-              </Button>
-              <Button
-                variant="brass"
-                icon="lock-closed-outline"
-                onPress={onConfirmOrder}
-                loading={busy}
-                accessibilityLabel="Confirm this order"
-              >
-                {'Confirm This Order (' + formatAmount(quote.total_paise) + ')'}
-              </Button>
-            </View>
-          ) : (
-            <Button
-              variant="brass"
-              icon="receipt-outline"
-              onPress={onRequestQuote}
-              loading={busy}
-              disabled={busy || !cartLines.length}
-              accessibilityLabel="Get quote"
-            >
-              {quote ? 'Get a new quote' : 'Get quote'}
-            </Button>
-          )}
+          <QuoteLiveStatus
+            quote={quote}
+            matchesCart={matchesCart}
+            quoteIssuedAt={quoteIssuedAt}
+            quoteValidMs={quoteValidMs}
+            busy={busy}
+            cartEmpty={!cartLines.length}
+            onRequestQuote={onRequestQuote}
+            onConfirmOrder={onConfirmOrder}
+          />
 
           <Mono style={{fontSize: 10, color: NIGHT.muted}}>
             Simulated checkout — no real money moves. Payment is confirmed separately from loading.

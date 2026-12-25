@@ -2,7 +2,7 @@ import React from 'react';
 import {Text, View} from 'react-native';
 import {Order, Payment, PickupOtp2, PickupState, Session} from '../api';
 import {hostelName} from '../campus';
-import {formatAmount, HM} from '../model';
+import {formatAmount, HM, isExpiresAtExpired, isSafeRazorpayQrUrl} from '../model';
 import {Button, Pill, T} from '../ui';
 import {Otp2KeypadPanel} from './vault/Otp2KeypadPanel';
 import {QrPaymentPanel} from './vault/QrPaymentPanel';
@@ -47,11 +47,13 @@ export function UnlockVault({
 }: UnlockVaultProps) {
   const qa = sessionMode === 'qa-preview';
   const demo = sessionMode === 'demo';
+  const failClosed = !demo && !qa;
   const bay = order.compartment_id ?? 1;
 
-  // Fail-closed payment state derivation
-  const expiresAtMs = payment?.expires_at ? Date.parse(payment.expires_at) : null;
-  const isExpired = payment?.status === 'pending' && expiresAtMs !== null && Number.isFinite(expiresAtMs) && expiresAtMs <= now;
+  // Fail-closed payment state derivation: in real mode, missing/unparseable
+  // expires_at MUST NOT treat a pending payment QR or OTP 2 as valid.
+  const isExpired =
+    payment?.status === 'pending' && isExpiresAtExpired(payment.expires_at, now, failClosed);
   const isPaid = payment?.status === 'paid' || order.status === 'Paid' || order.status === 'Completed';
   const isRefunded = payment?.status === 'refunded';
   const isFailed = payment?.status === 'failed';
@@ -68,18 +70,15 @@ export function UnlockVault({
     payment?.status !== 'reconciling';
 
   const safeLiveQrUrl =
-    !!payment?.qr_image_url &&
-    /^https:\/\//i.test(payment.qr_image_url) &&
+    isSafeRazorpayQrUrl(payment?.qr_image_url) &&
+    (!failClosed || !isExpiresAtExpired(payment?.expires_at, now, true)) &&
     !isExpired &&
     !isPaid &&
     !isRefunded &&
     !isFailed &&
     payment?.status !== 'reconciling';
 
-  const otpExpired =
-    !!pickupOtp?.expires_at &&
-    Number.isFinite(Date.parse(pickupOtp.expires_at)) &&
-    Date.parse(pickupOtp.expires_at) <= now;
+  const otpExpired = !!pickupOtp && isExpiresAtExpired(pickupOtp.expires_at, now, failClosed);
 
   return (
     <View style={styles.wrap}>
@@ -112,7 +111,11 @@ export function UnlockVault({
                   styles.bayCell,
                   active && (pickupState === 'open' ? styles.bayCellOpen : styles.bayCellBrass),
                 ]}>
-                <T style={[styles.bayCellTxt, active && {color: HM.carbon}]}>
+                <T
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={[styles.bayCellTxt, active && {color: HM.carbon}]}>
                   {`BAY 0${num}`}
                 </T>
               </View>

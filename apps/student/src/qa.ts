@@ -42,12 +42,19 @@ const sampleOrder = (over: {
   },
   timeline: [
     {status: 'Pending', at: iso(over.createdMin)},
-    {status: 'Loaded', at: iso(over.createdMin - 6)},
-    {status: 'Transit', at: iso(over.createdMin - 4)},
+    {status: 'Loaded', at: iso(Math.max(0, over.createdMin - 2))},
+    {status: 'Transit', at: iso(Math.max(0, over.createdMin - 4))},
     ...(over.status === 'Completed'
-      ? [{status: 'Arrived', at: iso(over.createdMin - 3)}, {status: 'Paid', at: iso(over.createdMin - 2)}, {status: 'Completed', at: iso(over.createdMin - 1)}]
+      ? [
+          {status: 'Arrived' as const, at: iso(Math.max(0, over.createdMin - 6))},
+          {status: 'Paid' as const, at: iso(Math.max(0, over.createdMin - 7))},
+          {status: 'Completed' as const, at: iso(Math.max(0, over.createdMin - 8))},
+        ]
       : over.status === 'Paid'
-        ? [{status: 'Arrived', at: iso(over.createdMin - 3)}, {status: 'Paid', at: iso(over.createdMin - 2)}]
+        ? [
+            {status: 'Arrived' as const, at: iso(Math.max(0, over.createdMin - 6))},
+            {status: 'Paid' as const, at: iso(Math.max(0, over.createdMin - 7))},
+          ]
         : []),
   ],
   payment_status: over.payment_status,

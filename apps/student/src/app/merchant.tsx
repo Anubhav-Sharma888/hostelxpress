@@ -60,9 +60,27 @@ export default function MerchantQueue() {
   }, []);
 
   useEffect(() => {
-    if (!staffToken.trim()) return;
-    load(staffToken.trim());
-  }, [staffToken, load]);
+    const trimmed = staffToken.trim();
+    if (!trimmed) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      getMerchantOrders(trimmed)
+        .then(data => {
+          if (!alive) return;
+          setOrders(data.orders);
+          setError(null);
+        })
+        .catch((err: Error) => {
+          if (!alive) return;
+          setOrders(null);
+          setError(err.message);
+        });
+    }, 400);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [staffToken]);
 
   const act = useCallback(
     async (
@@ -179,7 +197,13 @@ export default function MerchantQueue() {
         </T>
         <TextInput
           value={staffToken}
-          onChangeText={setStaffToken}
+          onChangeText={val => {
+            setStaffToken(val);
+            if (!val.trim()) {
+              setOrders(null);
+              setError(null);
+            }
+          }}
           placeholder="Paste your staff token"
           placeholderTextColor={NIGHT.muted}
           autoComplete="off"

@@ -1,10 +1,10 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
 import {OrderStatus} from '../../api';
-import {COCKPIT, MONO_FONT, TABULAR_STYLE} from '../../motion';
+import {COCKPIT, TABULAR_STYLE} from '../../motion';
 import {Mono, T} from '../../ui';
 
-export const PICKUP_STAGE_LABELS = ['Pay Due', 'Verify', 'Assigned', 'Done'] as const;
+export const PICKUP_STAGE_LABELS = ['Pay', 'OTP 2', 'Collect', 'Done'] as const;
 const PICKUP_STAGE_SUBTITLES = ['Payment', 'Verify', 'Bay open', 'Closed'] as const;
 
 export type PickupStageRailProps = {
@@ -28,6 +28,9 @@ export function PickupStageRail({pickupStage, orderStatus}: PickupStageRailProps
             ]}
           >
             <Mono
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               style={[
                 styles.pickupStepTitle,
                 {
@@ -41,7 +44,9 @@ export function PickupStageRail({pickupStage, orderStatus}: PickupStageRailProps
             >
               {index + 1}. {label}
             </Mono>
-            <T style={styles.pickupStepSub}>{PICKUP_STAGE_SUBTITLES[index]}</T>
+            <T numberOfLines={1} style={styles.pickupStepSub}>
+              {PICKUP_STAGE_SUBTITLES[index]}
+            </T>
           </View>
         );
       })}
@@ -77,10 +82,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#DDF7EC',
   },
   pickupStepTitle: {
-    fontFamily: MONO_FONT,
+    fontFamily: 'IBMPlexMonoBold',
     fontSize: 10,
     lineHeight: 13,
     textAlign: 'center',
+    width: '100%',
     ...TABULAR_STYLE,
   },
   pickupStepSub: {

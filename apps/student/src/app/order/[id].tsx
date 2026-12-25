@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {Animated, Pressable, StyleSheet, useWindowDimensions, View} from 'react-native';
 import {router, useLocalSearchParams} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {ApiError, Order, Payment, PickupOtp2, request} from '../../api';
+import {ApiError, Order, Payment, PickupOtp2, request, Session} from '../../api';
 import {hostelName} from '../../campus';
 import {useFullBleedHero, useScrollY} from '../../components/AppShell';
 import {CampusMap} from '../../components/CampusMap';
@@ -21,7 +21,8 @@ import {useClock} from '../../hooks/useClock';
 import {
   COLORS as C,
   derivePickupState,
-  isStale,
+  isBotTelemetryStale,
+  isExpiresAtExpired,
   nextDemoAction,
   shortId,
   STATUS_COPY,
@@ -29,6 +30,161 @@ import {
 import {COCKPIT, useReducedMotion} from '../../motion';
 import {useApp} from '../../state';
 import {Button, Card, ErrorNotice, Heading, Icon, Label, Loading, Mono, T} from '../../ui';
+
+// Apply QA preview stage override using a supplied clock timestamp.
+function resolveOrderForClock(storedOrder: Order, qa: boolean, previewStage: number | null, now: number): Order {
+  if (!qa || previewStage === null) return storedOrder;
+  return {
+    ...storedOrder,
+    status: previewStage === 0 ? 'Arrived' : previewStage === 3 ? 'Completed' : 'Paid',
+    compartment_id: storedOrder.compartment_id ?? 2,
+    payment_status: previewStage === 0 ? 'Unpaid' : 'SimPaid',
+    bot: {
+      ...(storedOrder.bot || {
+        id: 'qa-preview-rover',
+        battery_level: 87,
+        current_lat: null,
+        current_lng: null,
+      }),
+      status: previewStage === 2 ? 'UNLOCKED' : 'AT_HOSTEL',
+      last_seen_at: new Date(now).toISOString(),
+      telemetry_observed_at: new Date(now).toISOString(),
+    },
+  };
+}
+
+// Leaf 1 Hz component for live campus map during pre-handover tracking.
+function LiveCampusMapSection({
+  storedOrder,
+  qa,
+  previewStage,
+  sessionMode,
+  parallaxY,
+}: {
+  storedOrder: Order;
+  qa: boolean;
+  previewStage: number | null;
+  sessionMode: Session['mode'];
+  parallaxY: number | Animated.AnimatedInterpolation<number>;
+}) {
+  const now = useClock();
+  const order = resolveOrderForClock(storedOrder, qa, previewStage, now);
+  const stale = isBotTelemetryStale(order.bot, sessionMode, now);
+  return (
+    <Animated.View style={{transform: [{translateY: parallaxY}]}}>
+      <CampusMap
+        status={order.status}
+        hostel={order.destination_hostel_block}
+        rover={order.bot && !stale ? 'ROVER ' + shortId(order.bot.id) : undefined}
+        bot={order.bot}
+        stale={stale}
+        now={now}
+        sessionMode={sessionMode}
+      />
+    </Animated.View>
+  );
+}
+
+// Leaf 1 Hz component for the pre-handover telemetry sensor strip.
+function LiveTelemetrySection({
+  storedOrder,
+  qa,
+  previewStage,
+  sessionMode,
+}: {
+  storedOrder: Order;
+  qa: boolean;
+  previewStage: number | null;
+  sessionMode: Session['mode'];
+}) {
+  const now = useClock();
+  const order = resolveOrderForClock(storedOrder, qa, previewStage, now);
+  const stale = isBotTelemetryStale(order.bot, sessionMode, now);
+  const pickupState = derivePickupState(order, sessionMode, now);
+  return <TelemetrySensorStrip order={order} pickupState={pickupState} stale={stale} qa={qa} />;
+}
+
+// Leaf 1 Hz component for handover: elevates ROVER KEY above RoverCutaway
+// (with showBayStrip={false} so bays are never duplicated) while isolating
+// the 1 Hz timer from the outer DeliveryContent screen.
+function LiveHandoverSection({
+  storedOrder,
+  qa,
+  previewStage,
+  sessionMode,
+  payment,
+  pickupOtp,
+  busy,
+  otpBusy,
+  onPreparePayment,
+  onCreatePickupOtp,
+  onHelp,
+  onHome,
+  onHistory,
+}: {
+  storedOrder: Order;
+  qa: boolean;
+  previewStage: number | null;
+  sessionMode: Session['mode'];
+  payment: Payment | null;
+  pickupOtp: PickupOtp2 | null;
+  busy: boolean;
+  otpBusy: boolean;
+  onPreparePayment: () => void;
+  onCreatePickupOtp: () => void;
+  onHelp: () => void;
+  onHome: () => void;
+  onHistory: () => void;
+}) {
+  const now = useClock();
+  const order = resolveOrderForClock(storedOrder, qa, previewStage, now);
+  const stale = isBotTelemetryStale(order.bot, sessionMode, now);
+  const pickupState = derivePickupState(order, sessionMode, now);
+  const unlocked = pickupState === 'open';
+  const pickupStage =
+    order.status === 'Completed' ? 3 : unlocked ? 2 : order.status === 'Paid' ? 1 : 0;
+  const statusLabel = unlocked
+    ? 'Ready to collect'
+    : order.status === 'Arrived'
+      ? 'Arrived · Awaiting payment'
+      : STATUS_COPY[order.status].label;
+
+  return (
+    <>
+      <PickupStageRail pickupStage={pickupStage} orderStatus={order.status} />
+
+      <UnlockVault
+        order={order}
+        sessionMode={sessionMode}
+        pickupState={pickupState}
+        stale={stale}
+        now={now}
+        payment={payment}
+        pickupOtp={pickupOtp}
+        busy={busy}
+        otpBusy={otpBusy}
+        onPreparePayment={onPreparePayment}
+        onCreatePickupOtp={onCreatePickupOtp}
+        onHelp={onHelp}
+        onHome={onHome}
+        onHistory={onHistory}
+      />
+
+      <RoverCutaway
+        compact
+        showBayStrip={false}
+        compartmentId={order.compartment_id}
+        status={order.status}
+        pickupState={pickupState}
+        stale={stale}
+        roverId={order.bot?.id}
+        batteryLevel={order.bot?.battery_level}
+        stageLabel={statusLabel.toUpperCase()}
+        orderCode={shortId(order.id)}
+      />
+    </>
+  );
+}
 
 export default function DeliveryDetail() {
   const {id} = useLocalSearchParams<{id: string}>();
@@ -57,7 +213,7 @@ function DeliveryContent() {
   const desktop = width >= 1000;
 
   const {id} = useLocalSearchParams<{id: string}>();
-  const {orders, loading, session, advance, refresh} = useApp();
+  const {orders, loading, session, updatedAt, advance, refresh} = useApp();
   const storedOrder = orders.find(item => item.id === id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,10 +224,11 @@ function DeliveryContent() {
   const [courierQueued, setCourierQueued] = useState(false);
   const [previewStage, setPreviewStage] = useState<number | null>(null);
   const [showPreviewControls, setShowPreviewControls] = useState(false);
-  const now = useClock();
+  const [mountNow] = useState(() => Date.now());
 
   const qa = session?.mode === 'qa-preview';
   const demo = session?.mode === 'demo';
+  const sessionMode: Session['mode'] = session?.mode ?? 'real';
   const paymentToken = session && session.mode !== 'qa-preview' ? session.access_token : undefined;
   const paymentOrderId = storedOrder?.id;
   const paymentOrderStatus = storedOrder?.status;
@@ -118,6 +275,7 @@ function DeliveryContent() {
     void request<PickupOtp2>(
       '/v1/orders/' + encodeURIComponent(paymentOrderId) + '/pickup-otp',
       paymentToken,
+      {timeoutMs: 35_000},
     )
       .then(result => {
         if (active) setPickupOtp(result);
@@ -133,15 +291,16 @@ function DeliveryContent() {
   }, [paymentToken, paymentOrderId, paymentOrderStatus, paymentPickupState, session?.mode]);
 
   const topPad = desktop ? insets.top + 74 : insets.top + 68;
+  const bottomPad = Math.max(insets.bottom, 44);
   const padX = desktop ? 24 : 16;
 
   if (!storedOrder) {
     return loading ? (
-      <View style={{paddingTop: topPad}}>
+      <View style={{paddingTop: topPad, paddingBottom: bottomPad}}>
         <Loading />
       </View>
     ) : (
-      <View style={{paddingTop: topPad, paddingHorizontal: padX, gap: 16}}>
+      <View style={{paddingTop: topPad, paddingBottom: bottomPad, paddingHorizontal: padX, gap: 16}}>
         <Heading style={styles.sectionHeading}>Delivery unavailable.</Heading>
         <Button onPress={() => router.replace('/deliveries')}>Back to my deliveries</Button>
       </View>
@@ -150,7 +309,7 @@ function DeliveryContent() {
 
   if (session?.mode === 'real' && storedOrder.is_demo) {
     return (
-      <View style={{paddingTop: topPad, paddingHorizontal: padX}}>
+      <View style={{paddingTop: topPad, paddingBottom: bottomPad, paddingHorizontal: padX}}>
         <Card style={{gap: 12}}>
           <Label>{shortId(storedOrder.id)}</Label>
           <Heading style={styles.sectionHeading}>Test booking saved</Heading>
@@ -171,36 +330,14 @@ function DeliveryContent() {
     );
   }
 
-  const order: Order =
-    qa && previewStage !== null
-      ? {
-          ...storedOrder,
-          status: previewStage === 0 ? 'Arrived' : previewStage === 3 ? 'Completed' : 'Paid',
-          compartment_id: storedOrder.compartment_id ?? 2,
-          payment_status: previewStage === 0 ? 'Unpaid' : 'SimPaid',
-          bot: {
-            ...(storedOrder.bot || {
-              id: 'qa-preview-rover',
-              battery_level: 87,
-              current_lat: null,
-              current_lng: null,
-            }),
-            status: previewStage === 2 ? 'UNLOCKED' : 'AT_HOSTEL',
-            last_seen_at: new Date(now).toISOString(),
-          },
-        }
-      : storedOrder;
-
-  const stale = isStale(order.bot?.last_seen_at, now);
-  const pickupState = derivePickupState(order, session?.mode ?? 'real', now);
+  // Pure snapshot timestamp anchored to last poll (never drives a 1 Hz root timer).
+  const snapshotNow = updatedAt ?? mountNow;
+  const order = resolveOrderForClock(storedOrder, qa, previewStage, snapshotNow);
+  const pickupState = derivePickupState(order, sessionMode, snapshotNow);
   const unlocked = pickupState === 'open';
   const handover = ['Arrived', 'Paid', 'Completed', 'Failed'].includes(order.status);
-  const pickupStage =
-    order.status === 'Completed' ? 3 : unlocked ? 2 : order.status === 'Paid' ? 1 : 0;
-  const expired =
-    payment?.status === 'pending' && payment.expires_at
-      ? Date.parse(payment.expires_at) <= now
-      : false;
+  const demoPaymentExpired =
+    payment?.status === 'pending' && isExpiresAtExpired(payment.expires_at, snapshotNow, false);
   const next = nextDemoAction(order.status);
   const destination = hostelName(order.destination_hostel_block);
   const status = unlocked
@@ -284,6 +421,9 @@ function DeliveryContent() {
         {method: 'POST', timeoutMs: 75000},
       );
       setPayment(result);
+      // Refresh order state alongside /payment so captured payments advance
+      // immediately without waiting for the next background poll tick.
+      void refresh({includeProfile: false});
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -306,7 +446,11 @@ function DeliveryContent() {
               : COCKPIT.orange
         }
         radialOpacity={0.05}
-        style={[styles.heroStage, {paddingTop: topPad, paddingHorizontal: padX}]}
+        style={[
+          styles.heroStage,
+          handover && styles.heroStageCompact,
+          {paddingTop: topPad, paddingHorizontal: padX},
+        ]}
       >
         <OrderHeroHeader
           order={order}
@@ -317,33 +461,18 @@ function DeliveryContent() {
           statusLabel={status}
         />
 
-        <Animated.View style={{transform: [{translateY: parallaxY}]}}>
-          {handover ? (
-            <RoverCutaway
-              compartmentId={order.compartment_id}
-              status={order.status}
-              pickupState={pickupState}
-              stale={stale}
-              roverId={order.bot?.id}
-              batteryLevel={order.bot?.battery_level}
-              stageLabel={status.toUpperCase()}
-              orderCode={shortId(order.id)}
-            />
-          ) : (
-            <CampusMap
-              status={order.status}
-              hostel={order.destination_hostel_block}
-              rover={order.bot && !stale ? 'ROVER ' + shortId(order.bot.id) : undefined}
-              bot={order.bot}
-              stale={stale}
-              now={now}
-              sessionMode={session?.mode}
-            />
-          )}
-        </Animated.View>
+        {!handover ? (
+          <LiveCampusMapSection
+            storedOrder={storedOrder}
+            qa={qa}
+            previewStage={previewStage}
+            sessionMode={sessionMode}
+            parallaxY={parallaxY}
+          />
+        ) : null}
       </SurfaceGradient>
 
-      <View style={[styles.commandSheet, {paddingHorizontal: padX}]}>
+      <View style={[styles.commandSheet, {paddingHorizontal: padX, paddingBottom: bottomPad}]}>
         <View style={styles.grabber} />
 
         {error ? <ErrorNotice message={error} /> : null}
@@ -371,14 +500,11 @@ function DeliveryContent() {
 
         {handover ? (
           <>
-            <PickupStageRail pickupStage={pickupStage} orderStatus={order.status} />
-
-            <UnlockVault
-              order={order}
-              sessionMode={session?.mode ?? 'real'}
-              pickupState={pickupState}
-              stale={stale}
-              now={now}
+            <LiveHandoverSection
+              storedOrder={storedOrder}
+              qa={qa}
+              previewStage={previewStage}
+              sessionMode={sessionMode}
               payment={payment}
               pickupOtp={pickupOtp}
               busy={busy}
@@ -411,7 +537,7 @@ function DeliveryContent() {
           <>
             <CourierOtpRelay
               order={order}
-              sessionMode={session?.mode ?? 'real'}
+              sessionMode={sessionMode}
               courierCode={courierCode}
               setCourierCode={setCourierCode}
               courierQueued={courierQueued}
@@ -419,11 +545,11 @@ function DeliveryContent() {
               onSendCourierCode={() => void sendCourierCode()}
             />
 
-            <TelemetrySensorStrip
-              order={order}
-              pickupState={pickupState}
-              stale={stale}
+            <LiveTelemetrySection
+              storedOrder={storedOrder}
               qa={qa}
+              previewStage={previewStage}
+              sessionMode={sessionMode}
             />
 
             <View style={styles.panel}>
@@ -463,7 +589,7 @@ function DeliveryContent() {
             <Button
               variant="secondary"
               loading={busy}
-              disabled={order.status === 'Arrived' && (!payment || expired)}
+              disabled={order.status === 'Arrived' && (!payment || demoPaymentExpired)}
               onPress={() => void advanceDemo()}
               testID="demo-next-action"
             >
@@ -492,6 +618,10 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: 14,
   },
+  heroStageCompact: {
+    paddingBottom: 24,
+    gap: 8,
+  },
   commandSheet: {
     marginTop: -16,
     borderTopLeftRadius: 28,
@@ -500,7 +630,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: COCKPIT.hairline,
     paddingTop: 12,
-    paddingBottom: 24,
+    paddingBottom: 44,
     gap: 14,
   },
   grabber: {
@@ -526,6 +656,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionHeading: {
+    fontFamily: 'SpaceGroteskBold',
     fontSize: 19,
     lineHeight: 25,
     letterSpacing: -0.4,
