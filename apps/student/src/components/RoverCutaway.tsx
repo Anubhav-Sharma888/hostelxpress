@@ -5,7 +5,7 @@ import {COLORS as C, shortId} from '../model';
 import {Pill, T} from '../ui';
 
 const CERAMIC_CLOSED = require('../../assets/horizon-monolith/rover-mist-hero.jpg');
-const CERAMIC_OPEN = require('../../assets/rover-studio/rover-open-parcel.png');
+const CERAMIC_OPEN = require('../../assets/horizon-monolith/rover-mist-open.jpg');
 
 export type RoverCutawayProps = {
   compartmentId?: number | null;

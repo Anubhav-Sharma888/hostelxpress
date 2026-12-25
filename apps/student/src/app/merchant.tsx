@@ -1,12 +1,13 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {useRouter} from 'expo-router';
-import {Image, StyleSheet, TextInput, useWindowDimensions, View} from 'react-native';
+import {Image, StyleSheet, Text, TextInput, useWindowDimensions, View} from 'react-native';
 import Svg, {Defs, LinearGradient, Rect, Stop} from 'react-native-svg';
 import {SurfaceGradient} from '../components/SurfaceGradient';
 import {TelemetryOrb} from '../components/TelemetryOrb';
-import {formatAmount} from '../model';
+import {NIGHT, NightCard, NightHeading, NightLabel, NightPill} from '../components/tuckshop/theme';
+import {formatAmount, HM} from '../model';
 import {getMerchantOrders, merchantAction, PilotOrder} from '../pilot';
-import {Button, Card as CeramicCard, ErrorNotice, Heading as CeramicHeading, Icon, Label as CeramicLabel, Mono, PageTitle, Pill, T} from '../ui';
+import {Button, ErrorNotice, Icon, Mono, PageTitle, T} from '../ui';
 
 const ACTIONS: {
   action: 'accept' | 'reject' | 'ready' | 'request_rover' | 'confirm_loading';
@@ -38,59 +39,6 @@ const ACTIONS: {
 
 // Merchant staff queue (tablet-first). The staff token scopes every response
 // to one merchant, and the backend owns departure and safety decisions.
-
-const DUSK_COCKPIT = {
-  obsidian: '#120D13',
-  canvas: '#120D13',
-  surface: '#1F1720',
-  surfaceRaised: '#2A202B',
-  raised: '#2A202B',
-  surfaceDeep: '#0D090E',
-  deep: '#0D090E',
-  hairline: '#3A2C34',
-  hairlineStrong: '#D8925C55',
-  ink: '#F7F3EE',
-  inkSoft: '#E2D8D1',
-  muted: '#B5A69E',
-  dim: '#9B8C85',
-  orange: '#D8925C',
-  orangeSoft: '#F0B078',
-  emerald: '#34D399',
-  emeraldSoft: '#6EE7B7',
-  amber: '#F5B041',
-  amberSoft: '#FCD34D',
-  crimson: '#F87171',
-  crimsonSoft: '#FCA5A5',
-  hudBg: '#161017E0',
-  white: '#FFFFFF',
-} as const;
-
-const COCKPIT = DUSK_COCKPIT;
-
-function Label({children, style}: React.ComponentProps<typeof CeramicLabel>) {
-  return (
-    <CeramicLabel style={[{color: DUSK_COCKPIT.muted}, style]}>
-      {children}
-    </CeramicLabel>
-  );
-}
-
-function Heading({children, style}: React.ComponentProps<typeof CeramicHeading>) {
-  return (
-    <CeramicHeading style={[{color: DUSK_COCKPIT.ink}, style]}>
-      {children}
-    </CeramicHeading>
-  );
-}
-
-function Card({children, style}: React.ComponentProps<typeof CeramicCard>) {
-  return (
-    <CeramicCard style={[{backgroundColor: '#1F1720EB', borderColor: '#3A2C34'}, style]}>
-      {children}
-    </CeramicCard>
-  );
-}
-
 export default function MerchantQueue() {
   const router = useRouter();
   const {width} = useWindowDimensions();
@@ -153,34 +101,52 @@ export default function MerchantQueue() {
         }
       />
 
-      <View style={{width: '100%', height: 120, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#D8925C38', backgroundColor: '#19121B', position: 'relative'}}>
-        <Image source={require('../../assets/rover-dusk/dusk-campus-map.jpg')} style={{width: '100%', height: '100%'}} resizeMode="cover" />
+      <View
+        style={{
+          width: '100%',
+          height: 120,
+          borderRadius: 22,
+          overflow: 'hidden',
+          borderWidth: 1,
+          borderColor: NIGHT.hairlineStrong,
+          backgroundColor: NIGHT.basalt,
+          position: 'relative',
+        }}
+      >
+        <Image
+          source={require('../../assets/rover-dusk/dusk-campus-map.jpg')}
+          style={{width: '100%', height: '100%'}}
+          resizeMode="cover"
+        />
         <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 100" preserveAspectRatio="none" pointerEvents="none">
           <Defs>
             <LinearGradient id="merchHeroFade" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0.22" stopColor="#120D13" stopOpacity="0" />
-              <Stop offset="0.68" stopColor="#120D13" stopOpacity="0.65" />
-              <Stop offset="1" stopColor="#120D13" stopOpacity="0.92" />
+              <Stop offset="0.22" stopColor={NIGHT.basalt} stopOpacity="0" />
+              <Stop offset="0.68" stopColor={NIGHT.basalt} stopOpacity="0.65" />
+              <Stop offset="1" stopColor={NIGHT.basalt} stopOpacity="0.94" />
             </LinearGradient>
           </Defs>
           <Rect x="0" y="0" width="100" height="100" fill="url(#merchHeroFade)" />
         </Svg>
         <View style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, padding: 16, justifyContent: 'flex-end'}}>
-          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: '#F0B078'}}>DUSK DISPATCH QUEUE</T>
-          <T style={{fontFamily: 'ManropeBold', fontSize: 18, color: '#F7F3EE'}}>Gate 2 · After Hours Rover Operations</T>
+          <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: NIGHT.brassBright}}>
+            NIGHT DISPATCH QUEUE
+          </T>
+          <T style={{fontFamily: 'ManropeBold', fontSize: 18, color: NIGHT.ink}}>
+            Gate 2 · After Hours Rover Operations
+          </T>
         </View>
-
       </View>
 
       <SurfaceGradient
-        from="#251A24"
-        to="#120D13"
-        radialAccent={orders ? COCKPIT.emerald : COCKPIT.orange}
+        from={NIGHT.surface}
+        to={NIGHT.basalt}
+        radialAccent={orders ? NIGHT.jade : NIGHT.brass}
         radialOpacity={0.16}
         borderRadius={22}
         style={{
           borderWidth: 1,
-          borderColor: COCKPIT.hairlineStrong,
+          borderColor: NIGHT.hairlineStrong,
           padding: 22,
           gap: 14,
         }}
@@ -189,60 +155,60 @@ export default function MerchantQueue() {
           <TelemetryOrb
             status={orders ? 'fresh' : 'idle'}
             size={46}
-            accentColor={orders ? COCKPIT.emerald : COCKPIT.orange}
+            accentColor={orders ? NIGHT.jade : NIGHT.brass}
           />
           <View style={{flex: 1, minWidth: 0, gap: 4}}>
-            <Label style={{color: COCKPIT.muted}}>MERCHANT DISPATCH</Label>
-            <Heading style={{fontSize: 23, lineHeight: 30, color: COCKPIT.ink}}>
+            <NightLabel>MERCHANT DISPATCH</NightLabel>
+            <NightHeading style={{fontSize: 23, lineHeight: 30}}>
               From your counter to campus.
-            </Heading>
+            </NightHeading>
           </View>
         </View>
-        <T style={{fontSize: 13, lineHeight: 20, color: COCKPIT.inkSoft}}>
+        <T style={{fontSize: 13, lineHeight: 20, color: NIGHT.inkSoft}}>
           Your incoming orders, preparation and loading queue in one place.
         </T>
       </SurfaceGradient>
 
-      <Card style={{padding: 20, gap: 12}}>
+      <NightCard style={{padding: 20, gap: 12}}>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-          <Icon name="key-outline" size={16} color={COCKPIT.orangeSoft} />
-          <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: COCKPIT.ink}}>Staff token</T>
+          <Icon name="key-outline" size={16} color={NIGHT.brassBright} />
+          <T style={{fontFamily: 'DMSansBold', fontSize: 13, color: NIGHT.ink}}>Staff token</T>
         </View>
-        <T style={{fontSize: 11, color: '#B5A69E', lineHeight: 17}}>
+        <T style={{fontSize: 11, color: NIGHT.muted, lineHeight: 17}}>
           Provided by the backend operator for your merchant account. It scopes this view to your orders only.
         </T>
         <TextInput
           value={staffToken}
           onChangeText={setStaffToken}
           placeholder="Paste your staff token"
-          placeholderTextColor={DUSK_COCKPIT.muted}
+          placeholderTextColor={NIGHT.muted}
           autoComplete="off"
           secureTextEntry
           accessibilityLabel="Merchant staff token"
           style={{
             borderWidth: 1,
-            borderColor: COCKPIT.hairlineStrong,
+            borderColor: NIGHT.hairlineStrong,
             borderRadius: 12,
             paddingHorizontal: 14,
             paddingVertical: 12,
             minHeight: 48,
             fontSize: 14,
-            color: COCKPIT.ink,
-            backgroundColor: COCKPIT.surfaceDeep,
+            color: NIGHT.ink,
+            backgroundColor: NIGHT.surfaceDeep,
           }}
         />
-      </Card>
+      </NightCard>
 
       {error && <ErrorNotice message={error} />}
-      {!orders && !error && <Mono style={{fontSize: 11, color: '#B5A69E'}}>Waiting for a staff token.</Mono>}
+      {!orders && !error && <Mono style={{fontSize: 11, color: NIGHT.muted}}>Waiting for a staff token.</Mono>}
 
       {orders && !orders.length && (
-        <Card style={{padding: 26, alignItems: 'center', gap: 10}}>
-          <Icon name="receipt-outline" size={28} color={COCKPIT.muted} />
-          <T style={{fontFamily: 'ManropeBold', fontSize: 16, color: COCKPIT.ink}}>
+        <NightCard style={{padding: 26, alignItems: 'center', gap: 10}}>
+          <Icon name="receipt-outline" size={28} color={NIGHT.muted} />
+          <T style={{fontFamily: 'ManropeBold', fontSize: 16, color: NIGHT.ink}}>
             No orders yet tonight.
           </T>
-        </Card>
+        </NightCard>
       )}
 
       {orders && orders.length > 0 && (
@@ -251,20 +217,20 @@ export default function MerchantQueue() {
             {
               label: 'INCOMING',
               count: orders.filter(order => order.status === 'Placed').length,
-              accent: COCKPIT.orange,
+              accent: NIGHT.brass,
             },
             {
               label: 'PREPARING',
               count: orders.filter(order => order.status === 'Accepted' || order.status === 'Ready').length,
-              accent: COCKPIT.amber,
+              accent: NIGHT.amber,
             },
             {
               label: 'LOADED',
               count: orders.filter(order => order.status === 'Loaded').length,
-              accent: COCKPIT.emerald,
+              accent: NIGHT.jade,
             },
           ].map(stat => (
-            <Card key={stat.label} style={{flex: 1, minWidth: 0, padding: 14, gap: 6}}>
+            <NightCard key={stat.label} style={{flex: 1, minWidth: 0, padding: 14, gap: 6}}>
               <View
                 style={{
                   width: 24,
@@ -273,11 +239,11 @@ export default function MerchantQueue() {
                   backgroundColor: stat.accent,
                 }}
               />
-              <Mono style={{fontSize: 26, lineHeight: 32, color: COCKPIT.ink, fontWeight: '700'}}>
+              <Mono style={{fontSize: 26, lineHeight: 32, color: NIGHT.ink, fontWeight: '700'}}>
                 {stat.count}
               </Mono>
-              <Label style={{fontSize: 9, letterSpacing: 1.1}}>{stat.label}</Label>
-            </Card>
+              <NightLabel style={{fontSize: 9, letterSpacing: 1.1}}>{stat.label}</NightLabel>
+            </NightCard>
           ))}
         </View>
       )}
@@ -301,62 +267,108 @@ export default function MerchantQueue() {
               }}
             >
               <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-                <Heading style={{fontSize: 19, lineHeight: 26}}>{group.title}</Heading>
-                <Pill tone="stone">{String(grouped.length)}</Pill>
+                <NightHeading style={{fontSize: 19, lineHeight: 26}}>{group.title}</NightHeading>
+                <NightPill tone="stone">{String(grouped.length)}</NightPill>
               </View>
               {!grouped.length && (
-                <Card style={{padding: 18}}>
-                  <T style={{fontSize: 12, color: '#B5A69E'}}>All clear for now.</T>
-                </Card>
+                <NightCard style={{padding: 18}}>
+                  <T style={{fontSize: 12, color: NIGHT.muted}}>All clear for now.</T>
+                </NightCard>
               )}
               {grouped.map(order => (
-                <Card key={order.order_id} style={{padding: 18, gap: 12}}>
+                <NightCard key={order.order_id} style={{padding: 18, gap: 12}}>
                   <View style={{flexDirection: 'row', alignItems: 'center', gap: 9, flexWrap: 'wrap'}}>
-                    <T style={{fontFamily: 'ManropeBold', fontSize: 15, flex: 1, minWidth: 140, color: COCKPIT.ink}}>
+                    <T style={{fontFamily: 'ManropeBold', fontSize: 15, flex: 1, minWidth: 140, color: NIGHT.ink}}>
                       {order.items.map(item => item.name + ' × ' + item.quantity).join(', ')}
                     </T>
-                    <Pill
+                    <NightPill
                       tone={
                         order.status === 'Rejected'
-                          ? 'red'
+                          ? 'vermilion'
                           : order.status === 'Placed'
-                            ? 'orange'
-                            : 'green'
+                            ? 'brass'
+                            : 'jade'
                       }
                     >
                       {order.status}
-                    </Pill>
+                    </NightPill>
                   </View>
-                  <Mono style={{fontSize: 11, color: '#B5A69E', lineHeight: 17}}>
+                  <Mono style={{fontSize: 11, color: NIGHT.muted, lineHeight: 17}}>
                     {order.hostel_block} block · {formatAmount(order.total_paise)} total (incl.{' '}
                     {formatAmount(order.fee_paise)} fee) · payment {order.payment_status}
                   </Mono>
                   {order.insulated_bay && (
-                    <Pill tone="green" icon="albums-outline">
+                    <NightPill tone="jade" icon="albums-outline">
                       {order.insulated_bay + ' · Insulated'}
-                    </Pill>
+                    </NightPill>
                   )}
                   <View style={{flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 2}}>
-                    {ACTIONS.filter(entry => entry.show(order)).map(entry => (
-                      <Button
-                        key={entry.action}
-                        small
-                        variant={
-                          entry.action === 'reject'
-                            ? 'danger'
-                            : entry.action === 'confirm_loading'
-                              ? 'emerald'
-                              : 'copper'
-                        }
-                        icon={entry.icon as never}
-                        loading={busyId === order.order_id + entry.action}
-                        onPress={() => void act(order.order_id, entry.action)}
-                      >
-                        {entry.label}
-                      </Button>
-                    ))}
+                    {ACTIONS.filter(entry => entry.show(order)).map(entry => {
+                      const isBusy = busyId === order.order_id + entry.action;
+                      if (entry.action === 'reject') {
+                        return (
+                          <Button
+                            key={entry.action}
+                            small
+                            variant="danger"
+                            icon={entry.icon as never}
+                            loading={isBusy}
+                            onPress={() => void act(order.order_id, entry.action)}
+                          >
+                            <Text
+                              style={{
+                                fontFamily: 'DMSansBold',
+                                fontSize: 15,
+                                lineHeight: 20,
+                                color: '#991B1B',
+                                letterSpacing: -0.1,
+                              }}
+                            >
+                              {entry.label}
+                            </Text>
+                          </Button>
+                        );
+                      }
+                      if (entry.action === 'confirm_loading') {
+                        return (
+                          <Button
+                            key={entry.action}
+                            small
+                            variant="brass"
+                            icon={entry.icon as never}
+                            loading={isBusy}
+                            style={{backgroundColor: HM.voltJade, borderColor: HM.voltJade}}
+                            onPress={() => void act(order.order_id, entry.action)}
+                          >
+                            <Text
+                              style={{
+                                fontFamily: 'DMSansBold',
+                                fontSize: 15,
+                                lineHeight: 20,
+                                color: NIGHT.brassInk,
+                                letterSpacing: -0.1,
+                              }}
+                            >
+                              {entry.label}
+                            </Text>
+                          </Button>
+                        );
+                      }
+                      return (
+                        <Button
+                          key={entry.action}
+                          small
+                          variant="brass"
+                          icon={entry.icon as never}
+                          loading={isBusy}
+                          onPress={() => void act(order.order_id, entry.action)}
+                        >
+                          {entry.label}
+                        </Button>
+                      );
+                    })}
                   </View>
-                </Card>
+                </NightCard>
               ))}
             </View>
           );

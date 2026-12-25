@@ -222,7 +222,7 @@ export function Pill({
     danger: {bg: '#FEE2E2', fg: '#B91C1C', bd: '#FECACA'},
     red: {bg: '#FEE2E2', fg: '#B91C1C', bd: '#FECACA'},
     dark: {bg: '#14171C', fg: '#FFFFFF', bd: '#14171C'},
-    copper: {bg: '#D8925C24', fg: '#F0B078', bd: '#D8925C55'},
+    copper: {bg: '#D4943A24', fg: '#E5B45D', bd: '#D4943A55'},
   }[tone];
 
   return (
@@ -476,7 +476,7 @@ export function PageTitle({
     <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 14, flexWrap: 'wrap'}}>
       <View style={{flex: 1, minWidth: 200, gap: 5}}>
         {eyebrow ? (
-          <Label style={{color: light ? '#D8925C' : C.orange}}>{eyebrow}</Label>
+          <Label style={{color: light ? '#D4943A' : C.orange}}>{eyebrow}</Label>
         ) : null}
         <Text
           accessibilityRole="header"

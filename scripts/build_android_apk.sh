@@ -4,7 +4,16 @@ set -Eeuo pipefail
 umask 077
 
 usage() {
-  printf 'Usage: bash scripts/build_android_apk.sh [debug|release] [--local-qa] [--app-dir <dir>] [--prep-only]\n'
+  cat <<'USAGE'
+Usage: bash scripts/build_android_apk.sh [debug|release] [--local-qa] [--app-dir <dir>] [--prep-only]
+
+Optional environment variables:
+  ANDROID_ABIS   Comma-separated ABI filter passed as -PreactNativeArchitectures=...
+                 Valid values: arm64-v8a, armeabi-v7a, x86, x86_64.
+                 Tip: ANDROID_ABIS=arm64-v8a builds a phone APK of ~25-35 MB instead
+                 of the ~104 MB 4-ABI universal APK. Leave unset to keep the default
+                 all-ABI build (useful for x86_64 emulators).
+USAGE
 }
 VARIANT=debug
 APP_DIR=apps/student
@@ -22,6 +31,22 @@ while [[ $# -gt 0 ]]; do
     *) printf 'Unknown argument: %s\n' "$1" >&2; usage >&2; exit 2;;
   esac
 done
+
+# Validate optional ANDROID_ABIS before any toolchain downloads or builds.
+ANDROID_ABIS=${ANDROID_ABIS:-}
+if [[ -n $ANDROID_ABIS ]]; then
+  IFS=',' read -r -a _abi_list <<< "$ANDROID_ABIS"
+  for _abi in "${_abi_list[@]}"; do
+    case "$_abi" in
+      arm64-v8a|armeabi-v7a|x86|x86_64) ;;
+      *)
+        printf 'Invalid ANDROID_ABIS entry %q. Allowed: arm64-v8a,armeabi-v7a,x86,x86_64\n' "$_abi" >&2
+        exit 2
+        ;;
+    esac
+  done
+  unset _abi_list _abi
+fi
 
 REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd -- "$REPO_ROOT"
@@ -118,7 +143,7 @@ systemProp.https.protocols=TLSv1.2
 PIN
 fi
 if [[ $PREP_ONLY -eq 1 ]]; then
-  printf 'PREP_OK variant=%s local_qa=%s app_dir=%s\n' "$VARIANT" "$LOCAL_QA" "$APP_ROOT"
+  printf 'PREP_OK variant=%s local_qa=%s abis=%s app_dir=%s\n' "$VARIANT" "$LOCAL_QA" "${ANDROID_ABIS:-default}" "$APP_ROOT"
   exit 0
 fi
 TASK="assemble${VARIANT^}"
@@ -131,20 +156,30 @@ BUNDLE_PROPS=(
   "-PEXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}"
   "-PEXPO_PUBLIC_SUPPORT_PHONE=${EXPO_PUBLIC_SUPPORT_PHONE:-}"
 )
+if [[ -n $ANDROID_ABIS ]]; then
+  # Filter native libs (e.g. ANDROID_ABIS=arm64-v8a for ~25-35 MB phone APKs vs ~104 MB universal).
+  BUNDLE_PROPS+=("-PreactNativeArchitectures=$ANDROID_ABIS")
+fi
 # Resource-capped builds: two workers, no parallel projects, background priority.
 (cd "$APP_ROOT/android" && nice -n 10 ./gradlew "$TASK" --no-daemon --max-workers=2 --no-parallel "${BUNDLE_PROPS[@]}" -q </dev/null)
 APK="$APP_ROOT/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
 [[ -f "$APK" ]] || { printf 'Build finished but no APK at %s\n' "$APK" >&2; exit 1; }
-printf '\nAPK: %s\nvariant: %s; local_qa: %s\n' "$APK" "$VARIANT" "$LOCAL_QA"
+printf '\nAPK: %s\nvariant: %s; local_qa: %s; abis: %s\n' "$APK" "$VARIANT" "$LOCAL_QA" "${ANDROID_ABIS:-default}"
 stat -c 'size: %s bytes' "$APK"
 sha256sum "$APK"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
-python3 - "$APK" "$VARIANT" <<'CHECK'
+python3 - "$APK" "$VARIANT" "${ANDROID_ABIS:-}" <<'CHECK'
 import sys, zipfile
-apk, variant = sys.argv[1], sys.argv[2]
+apk, variant, requested_abis = sys.argv[1], sys.argv[2], sys.argv[3]
 with zipfile.ZipFile(apk) as archive:
-    bundle = [n for n in archive.namelist() if n == 'assets/index.android.bundle']
+    names = archive.namelist()
+    bundle = [n for n in names if n == 'assets/index.android.bundle']
+    packaged_abis = sorted({n.split('/', 2)[1] for n in names if n.startswith('lib/') and n.count('/') >= 2})
 if variant == 'release':
     assert bundle, 'release APK must contain assets/index.android.bundle'
+if requested_abis:
+    expected = sorted({a.strip() for a in requested_abis.split(',') if a.strip()})
+    assert packaged_abis == expected, f'ABI mismatch: got {packaged_abis}, expected {expected}'
 print('bundled JS entries: ' + (', '.join(bundle) if bundle else 'none (Metro required)'))
+print('packaged ABIs: ' + (', '.join(packaged_abis) if packaged_abis else 'none'))
 CHECK

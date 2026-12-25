@@ -23,6 +23,11 @@ export default function RootLayout() {
     JakartaExtraBold: require('../../assets/fonts/PlusJakartaSans-ExtraBold.ttf'),
     DMSansBold: require('../../assets/fonts/PlusJakartaSans-Bold.ttf'),
     ManropeBold: require('../../assets/fonts/PlusJakartaSans-ExtraBold.ttf'),
+    SpaceGroteskMedium: require('../../assets/fonts/SpaceGrotesk-Medium.ttf'),
+    SpaceGroteskBold: require('../../assets/fonts/SpaceGrotesk-Bold.ttf'),
+    InstrumentSerif: require('../../assets/fonts/InstrumentSerif-Regular.ttf'),
+    IBMPlexMonoMedium: require('../../assets/fonts/IBMPlexMono-Medium.ttf'),
+    IBMPlexMonoBold: require('../../assets/fonts/IBMPlexMono-Bold.ttf'),
   });
 
   useEffect(() => {
