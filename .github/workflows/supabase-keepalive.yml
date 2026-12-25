@@ -22,19 +22,86 @@ jobs:
       - name: Wake Render API and verify Supabase database readiness
         env:
           HEALTH_URL: https://hostelxpress-api-staging.onrender.com/health
+          SUPABASE_AUTH_HEALTH_URL: https://lbyayvpaiewkaptxotkq.supabase.co/auth/v1/health
+          # Public publishable key (same value shipped in staging APK workflows); read-only diagnostic only.
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_hGuBj4OSgucXFm_A1nCQHg_xJzBhz4V
         run: |
-          response="$(curl --fail --silent --show-error \
-            --max-time 90 \
-            --retry 3 \
-            --retry-delay 15 \
-            --retry-all-errors \
-            "$HEALTH_URL")"
-          printf 'Health response: %s\n' "$response"
-          RESPONSE="$response" python3 - <<'PY'
-          import json, os, sys
-          data = json.loads(os.environ["RESPONSE"])
+          set -euo pipefail
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          headers="$tmp_dir/headers.txt"
+          body="$tmp_dir/body.txt"
+
+          status=""
+          render_routing=""
+          retry_after=""
+          for attempt in 1 2 3; do
+            : > "$headers"
+            : > "$body"
+            status="$(curl --silent --show-error \
+              --connect-timeout 15 \
+              --max-time 90 \
+              --dump-header "$headers" \
+              --output "$body" \
+              --write-out '%{http_code}' \
+              "$HEALTH_URL" || true)"
+            status="${status:-000}"
+            render_routing="$(awk -F': *' 'tolower($1)=="x-render-routing"{gsub(/\r/,"",$2); print $2; exit}' "$headers")"
+            retry_after="$(awk -F': *' 'tolower($1)=="retry-after"{gsub(/\r/,"",$2); print $2; exit}' "$headers")"
+            printf 'Attempt %s/3: HTTP %s%s%s\n' \
+              "$attempt" \
+              "$status" \
+              "${render_routing:+ (x-render-routing: $render_routing)}" \
+              "${retry_after:+ (retry-after: $retry_after)}"
+
+            if [ "$status" = "200" ]; then
+              printf 'Health response: %s\n' "$(cat "$body")"
+              python3 - "$body" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as fh:
+              data = json.load(fh)
           if data.get("status") != "ok" or data.get("database") != "ready":
               print(f"Unexpected health payload: {data}", file=sys.stderr)
               sys.exit(1)
           print("Supabase DB keep-alive verified: status=ok, database=ready")
           PY
+              exit 0
+            fi
+
+            if [ "$status" = "429" ]; then
+              # Stop immediately instead of hammering Render's edge rate limiter.
+              echo "::error::Render returned HTTP 429${render_routing:+ (x-render-routing: $render_routing)}. Stopped retrying to avoid prolonging rate limit. Check Render dashboard/tier or configure Supabase pg_cron SELECT 1."
+              break
+            fi
+
+            case "$status" in
+              000|502|503|504)
+                if [ "$attempt" -lt 3 ]; then
+                  delay=$((attempt == 1 ? 45 : 60))
+                  printf 'Transient cold-start/gateway status %s; waiting %ss before retry...\n' "$status" "$delay"
+                  sleep "$delay"
+                fi
+                ;;
+              *)
+                break
+                ;;
+            esac
+          done
+
+          if [ -s "$body" ]; then
+            printf 'Last error body (truncated): %s\n' "$(head -c 300 "$body")"
+          fi
+
+          # Read-only GoTrue diagnostic so logs distinguish Render outage from Supabase outage.
+          # Note: GoTrue /auth/v1/health does NOT replace a Postgres SELECT 1 query.
+          supa_status="$(curl --silent --show-error \
+            --connect-timeout 10 \
+            --max-time 20 \
+            --output "$tmp_dir/supa.txt" \
+            --write-out '%{http_code}' \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "$SUPABASE_AUTH_HEALTH_URL" || true)"
+          supa_status="${supa_status:-000}"
+          printf 'Diagnostic Supabase /auth/v1/health: HTTP %s (GoTrue only; does NOT verify Postgres SELECT 1)\n' "$supa_status"
+          echo "::error::Supabase DB keep-alive NOT verified via Render /health (last HTTP $status${render_routing:+, x-render-routing: $render_routing})."
+          exit 1
