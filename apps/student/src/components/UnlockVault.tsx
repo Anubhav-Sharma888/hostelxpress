@@ -3,22 +3,20 @@ import {Image, Platform, StyleSheet, Text, TextInput, View, ViewStyle} from 'rea
 import QRCode from 'react-native-qrcode-svg';
 import {Order, Payment, PickupOtp2, PickupState, Session} from '../api';
 import {hostelName} from '../campus';
-import {COLORS as C, formatAmount, formatTime, shortId} from '../model';
+import {COLORS as C, formatAmount, formatTime, HM, shortId} from '../model';
 import {Button, Icon, Mono, Pill, T} from '../ui';
 import {SlideActionTrack} from './SlideActionTrack';
 
-const WEB_GLASS_CARD: ViewStyle = Platform.OS === 'web'
+const WEB_VAULT_SHADOW: ViewStyle = Platform.OS === 'web'
   ? ({
-      backdropFilter: 'blur(24px) saturate(160%)',
-      WebkitBackdropFilter: 'blur(24px) saturate(160%)',
-      boxShadow: '0 18px 46px rgba(20, 23, 28, 0.09), inset 0 1px 0 rgba(255,255,255,0.95)',
+      boxShadow: '0 22px 54px rgba(11, 12, 14, 0.34), inset 0 1px 0 rgba(212, 148, 58, 0.25)',
     } as unknown as ViewStyle)
   : {
-      shadowColor: '#14171C',
-      shadowOpacity: 0.10,
+      shadowColor: '#000000',
+      shadowOpacity: 0.32,
       shadowRadius: 20,
       shadowOffset: {width: 0, height: 10},
-      elevation: 4,
+      elevation: 6,
     };
 
 export type TelemetrySensorStripProps = {
@@ -46,19 +44,21 @@ export function TelemetrySensorStrip({
             : 'LOCKED';
 
   return (
-    <View style={[styles.stripCard, WEB_GLASS_CARD]}>
+    <View style={styles.stripCard}>
       <View style={styles.stripRow}>
         <View style={styles.stripCell}>
           <T style={styles.stripKey}>Link</T>
           <View style={{flexDirection: 'row', alignItems: 'center', gap: 5}}>
-            <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: stale ? C.muted : C.teal}} />
-            <T style={[styles.stripVal, {color: stale ? C.muted : '#0C6F50'}]}>{stale ? 'Stale' : 'Fresh'}</T>
+            <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: stale ? '#E5A93C' : HM.voltJade}} />
+            <T style={[styles.stripVal, {color: stale ? '#9A5108' : '#065F46'}]}>{stale ? 'Stale' : 'Fresh'}</T>
           </View>
         </View>
         <View style={styles.stripDivider} />
         <View style={styles.stripCell}>
           <T style={styles.stripKey}>Rover</T>
-          <T style={[styles.stripVal, {fontSize: 11.5}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{order.bot?.id ? shortId(order.bot.id) : 'Pending'}</T>
+          <T style={[styles.stripVal, {fontSize: 11.5}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {order.bot?.id ? shortId(order.bot.id) : 'Pending'}
+          </T>
         </View>
         <View style={styles.stripDivider} />
         <View style={styles.stripCell}>
@@ -70,7 +70,7 @@ export function TelemetrySensorStrip({
         <View style={styles.stripDivider} />
         <View style={styles.stripCell}>
           <T style={styles.stripKey}>Bay {order.compartment_id ?? '—'}</T>
-          <T style={[styles.stripVal, pickupState === 'open' && {color: '#0C6F50'}]}>{lidLabel}</T>
+          <T style={[styles.stripVal, pickupState === 'open' && {color: '#065F46'}]}>{lidLabel}</T>
         </View>
       </View>
       <T style={styles.stripFoot}>
@@ -110,21 +110,24 @@ export function CourierOtpRelay({
   const validCode = /^[0-9]{4,8}$/.test(courierCode);
 
   return (
-    <View style={[styles.keyPass, {borderColor: '#F5D6A7'}, WEB_GLASS_CARD]}>
+    <View style={[styles.kineticOtp1Card, WEB_VAULT_SHADOW]}>
       <View style={styles.rowBetween}>
-        <View style={{flex: 1, gap: 3}}>
-          <T style={[styles.keyEyebrow, {color: '#9A5108'}]}>COURIER HANDOFF · OTP 1</T>
-          <T style={styles.passTitleSmall}>Share loading code</T>
+        <View style={{flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10}}>
+          <Icon name="shield-checkmark-outline" size={20} color={HM.vermilion} />
+          <View style={{gap: 2}}>
+            <T style={[styles.keyEyebrow, {color: '#CBD5E1'}]}>COURIER OTP 1 · DISPLAY ONLY</T>
+            <T style={styles.passTitleSmallLight}>Share loading code</T>
+          </View>
         </View>
-        <Pill tone="amber">Display-only</Pill>
+        <Pill tone="amber">Gate 2</Pill>
       </View>
-      <T style={styles.bodyMuted}>
+      <T style={styles.bodyDarkMuted}>
         One-time code shown on the rover display at Gate 2 for the delivery rider. OTP 1 never unlocks a student compartment or authorizes payment.
       </T>
       <TextInput
         accessibilityLabel="Delivery-company OTP 1"
         placeholder="4–8 digit courier OTP"
-        placeholderTextColor={C.muted}
+        placeholderTextColor="#94A3B8"
         value={courierCode}
         onChangeText={t => setCourierCode(t.replace(/[^0-9]/g, '').slice(0, 8))}
         keyboardType="number-pad"
@@ -134,13 +137,13 @@ export function CourierOtpRelay({
         style={styles.otp1Input}
       />
       {courierQueued ? (
-        <T style={{color: '#0C6F50', fontFamily: 'DMSansBold', fontSize: 13}}>
+        <T style={{color: HM.voltJade, fontFamily: 'DMSansBold', fontSize: 13}}>
           Courier OTP 1 queued for the rover display.
         </T>
       ) : null}
       <Button
         testID="courier-otp1-send"
-        variant="secondary"
+        variant="brass"
         disabled={qa || demo || !validCode}
         loading={otpBusy}
         onPress={onSendCourierCode}>
@@ -193,8 +196,8 @@ export function UnlockVault({
   const isPaid = payment?.status === 'paid' || order.status === 'Paid' || order.status === 'Completed';
   const isRefunded = payment?.status === 'refunded';
   const isFailed = payment?.status === 'failed';
-  const needsReview = (payment?.status === 'reconciling') || (payment?.status === 'pending' && isExpired);
-  const blockedRetry = isExpired || isRefunded || isFailed || ((payment?.status === 'reconciling'));
+  const needsReview = payment?.status === 'reconciling' || (payment?.status === 'pending' && isExpired);
+  const blockedRetry = isExpired || isRefunded || isFailed || payment?.status === 'reconciling';
 
   const safeDemoQr =
     !!payment?.qr_payload &&
@@ -215,56 +218,73 @@ export function UnlockVault({
     payment?.status !== 'reconciling';
 
   const otpExpired = !!pickupOtp?.expires_at && Number.isFinite(Date.parse(pickupOtp.expires_at)) && Date.parse(pickupOtp.expires_at) <= now;
-  const formattedOtp = pickupOtp?.code
-    ? pickupOtp.code.length === 6
-      ? `${pickupOtp.code.slice(0, 3)}·${pickupOtp.code.slice(3)}`
-      : pickupOtp.code
-    : null;
+  const otpDigits = pickupOtp?.code ? pickupOtp.code.split('') : null;
 
   return (
     <View style={styles.wrap}>
-      {/* Frosted-Glass ROVER KEY Boarding Pass (Concept A Phone 3!) */}
-      <View style={[styles.keyPass, WEB_GLASS_CARD]}>
-        {/* Header: ROVER KEY + Amount / Verified Receipt Stamp */}
+      {/* === ARRAKIS MONOLITH CHARRED BASALT & SOLAR BRASS PICKUP VAULT === */}
+      <View style={[styles.vaultCard, WEB_VAULT_SHADOW]}>
         <View style={styles.passHeader}>
-          <View style={{gap: 2}}>
-            <Text style={styles.passBrand} numberOfLines={1}>ROVER KEY</Text>
-            <T style={styles.passDest}>
-              {hostelName(order.destination_hostel_block)} · Bay {bay}
-            </T>
+          <View style={{flex: 1, gap: 2}}>
+            <T style={styles.vaultEyebrow}>BAY 0{bay} · PICKUP VAULT</T>
+            <Text style={styles.vaultTitle} numberOfLines={1}>ROVER KEY</Text>
+            <T style={styles.vaultDest}>{hostelName(order.destination_hostel_block)}</T>
           </View>
-          <View style={[styles.amountStamp, isPaid && {backgroundColor: C.mint, borderColor: '#8CF0C8'}]}>
-            <T style={[styles.amountTxt, isPaid && {color: '#0C6F50'}]}>
-              {isPaid ? '✓ PAID' : formatAmount(order.amount)}
+          <View style={[styles.amountStamp, isPaid && {backgroundColor: HM.voltJade, borderColor: HM.voltJade}]}>
+            <T style={[styles.amountTxt, isPaid && {color: HM.carbon}]}>
+              {isPaid ? 'PAID ✓' : formatAmount(order.amount)}
             </T>
-            <T style={[styles.amountSub, isPaid && {color: '#0C6F50'}]}>
+            <T style={[styles.amountSub, isPaid && {color: HM.carbon}]}>
               {isPaid ? formatAmount(order.amount) : 'FLAT FEE'}
             </T>
           </View>
         </View>
 
-        <View style={styles.passDivider} />
+        {/* Arrakis Metallic 3-Compartment Bay Strip */}
+        <View style={styles.bayStrip}>
+          {[1, 2, 3].map(num => {
+            const active = num === bay;
+            return (
+              <View
+                key={num}
+                style={[
+                  styles.bayCell,
+                  active && (pickupState === 'open' ? styles.bayCellOpen : styles.bayCellBrass),
+                ]}>
+                <T
+                  style={[
+                    styles.bayCellTxt,
+                    active && {color: HM.carbon},
+                  ]}>
+                  {`BAY 0${num}`}
+                </T>
+              </View>
+            );
+          })}
+        </View>
+
+        <View style={styles.vaultDivider} />
 
         {/* === STATE: COMPLETED === */}
         {order.status === 'Completed' ? (
           <View style={styles.centerBlock}>
-            <Pill tone="mint" dot={C.teal}>Delivery Complete · Compartment Latched</Pill>
-            <T style={styles.bodyMuted}>
+            <Pill tone="mint" dot={HM.voltJade}>Delivery Complete · Compartment Latched</Pill>
+            <T style={styles.bodyDarkMuted}>
               Your parcel was collected and Bay {bay} closure was confirmed.
             </T>
             <View style={{flexDirection: 'row', gap: 10, width: '100%'}}>
-              {onHome ? <Button variant="primary" onPress={onHome} style={{flex: 1}}>Back home</Button> : null}
+              {onHome ? <Button variant="brass" onPress={onHome} style={{flex: 1}}>Back home</Button> : null}
               {onHistory ? <Button variant="secondary" onPress={onHistory} style={{flex: 1}}>History</Button> : null}
             </View>
           </View>
         ) : order.status === 'Arrived' ? (
-          /* === STEP 1: ARRIVED — LARGE SCANNABLE HIGH-CONTRAST ₹10 UPI QR === */
+          /* === STEP 1: ARRIVED — RECESSED SOLAR BRASS BEZEL + WHITE PORCELAIN ₹10 UPI QR === */
           <View style={{gap: 14}}>
             <View style={styles.rowBetween}>
-              <Pill tone={blockedRetry ? 'danger' : 'amber'} dot={blockedRetry ? C.danger : C.amber}>
+              <Pill tone={blockedRetry ? 'danger' : 'amber'} dot={blockedRetry ? C.danger : HM.brassBright}>
                 {blockedRetry ? 'Action required' : `Step 1 · Pay ${formatAmount(order.amount)}`}
               </Pill>
-              <T style={styles.tinyMeta}>Bay {bay} locked</T>
+              <T style={styles.tinyDarkMeta}>Bay {bay} locked</T>
             </View>
 
             {blockedRetry ? (
@@ -282,40 +302,42 @@ export function UnlockVault({
               </View>
             ) : isPaid ? (
               <View accessibilityRole="alert" style={styles.verifiedBox}>
-                <Icon name="checkmark-circle" size={18} color={C.teal} />
+                <Icon name="checkmark-circle" size={18} color={HM.carbon} />
                 <T style={styles.verifiedTxt}>Payment already verified. Do not pay again.</T>
               </View>
             ) : safeDemoQr && payment ? (
-              <View style={styles.qrFrame}>
-                <View style={styles.qrWhiteTile}>
-                  <QRCode value={payment.qr_payload!} size={164} color="#14171C" backgroundColor="#FFFFFF" />
+              <View style={styles.brassBezel}>
+                <View style={styles.porcelainTile}>
+                  <T style={styles.qrEyebrow}>{formatAmount(order.amount)} FLAT FARE · DEMO QR</T>
+                  <QRCode value={payment.qr_payload!} size={168} color="#0B0C0E" backgroundColor="#FFFFFF" />
+                  <T style={styles.qrCaption}>Nonpayable demo QR · Scan preview only</T>
+                  {payment.expires_at ? (
+                    <T style={styles.tinyMeta}>Expires {formatTime(payment.expires_at)}</T>
+                  ) : null}
                 </View>
-                <T style={styles.qrCaption}>Nonpayable demo QR · Scan preview only</T>
-                {payment.expires_at ? (
-                  <T style={styles.tinyMeta}>Expires {formatTime(payment.expires_at)}</T>
-                ) : null}
               </View>
             ) : safeLiveQrUrl && payment?.qr_image_url ? (
-              <View style={styles.qrFrame}>
-                <View style={styles.qrWhiteTile}>
+              <View style={styles.brassBezel}>
+                <View style={styles.porcelainTile}>
+                  <T style={styles.qrEyebrow}>{formatAmount(order.amount)} FLAT FARE · LIVE RAZORPAY UPI</T>
                   <Image
                     source={{uri: payment.qr_image_url}}
                     accessibilityLabel="Payment QR supplied by the payment provider"
                     resizeMode="contain"
                     style={{width: 210, height: 210}}
                   />
+                  <T style={styles.qrCaption}>Scan with any UPI app to pay {formatAmount(order.amount)}</T>
+                  {payment.expires_at ? (
+                    <T style={styles.tinyMeta}>Expires {formatTime(payment.expires_at)} · Issued by Razorpay</T>
+                  ) : (
+                    <T style={styles.tinyMeta}>Issued by Razorpay · Single-use fixed amount</T>
+                  )}
                 </View>
-                <T style={styles.qrCaption}>Scan with any UPI app to pay {formatAmount(order.amount)}</T>
-                {payment.expires_at ? (
-                  <T style={styles.tinyMeta}>Expires {formatTime(payment.expires_at)} · Issued by Razorpay</T>
-                ) : (
-                  <T style={styles.tinyMeta}>Issued by Razorpay · Single-use fixed amount</T>
-                )}
               </View>
             ) : (
               <View style={styles.qrPlaceholder}>
-                <Icon name="qr-code-outline" size={44} color={C.muted} />
-                <T style={styles.bodyMuted}>
+                <Icon name="qr-code-outline" size={44} color={HM.brassBright} />
+                <T style={[styles.bodyDarkMuted, {textAlign: 'center'}]}>
                   {qa
                     ? 'Payment creation is disabled in offline QA preview.'
                     : 'Tap below to generate your ₹10 Razorpay UPI QR.'}
@@ -325,7 +347,7 @@ export function UnlockVault({
 
             <Button
               testID="payment-create"
-              variant={blockedRetry ? 'danger' : 'orange'}
+              variant={blockedRetry ? 'danger' : 'brass'}
               disabled={qa || (isPaid && !blockedRetry)}
               loading={busy}
               onPress={blockedRetry ? onHelp : onPreparePayment}>
@@ -345,18 +367,18 @@ export function UnlockVault({
             ) : null}
           </View>
         ) : order.status === 'Paid' ? (
-          /* === STEP 2: PAID — ICY-MINT OTP 2 SEAL + KEY GROOVE === */
+          /* === STEP 2: PAID — KINETIC PRISM HIGH-CONTRAST SEGMENTED OTP 2 === */
           <View style={{gap: 14}}>
             <View style={styles.rowBetween}>
-              <Pill tone="mint" dot={C.teal}>
+              <Pill tone="mint" dot={HM.voltJade}>
                 {pickupState === 'open' ? `✓ OTP 2 · Bay ${bay} open` : pickupState === 'otp_required' ? '✓ OTP 2 ready' : 'Payment verified'}
               </Pill>
-              <T style={styles.tinyMeta}>Order paid</T>
+              <T style={styles.tinyDarkMeta}>Order paid</T>
             </View>
 
             {pickupState === 'unlock_pending' ? (
               <View style={styles.verifiedBox}>
-                <Icon name="time-outline" size={18} color={C.teal} />
+                <Icon name="time-outline" size={18} color={HM.carbon} />
                 <T style={styles.verifiedTxt}>
                   Waiting for a fresh unlock acknowledgement from the rover before showing Bay {bay} open.
                 </T>
@@ -370,14 +392,14 @@ export function UnlockVault({
               </View>
             ) : pickupState === 'open' ? (
               <View style={styles.verifiedBox}>
-                <Icon name="lock-open-outline" size={18} color={C.teal} />
+                <Icon name="lock-open-outline" size={18} color={HM.carbon} />
                 <T style={styles.verifiedTxt}>
                   Bay {bay} is open. Collect your parcel and close the lid firmly so closure is recorded.
                 </T>
               </View>
             ) : null}
 
-            {/* Sculpted Key Groove — OTP 2 (never auto-reissues on expiry!) */}
+            {/* Kinetic Prism Segmented Digit Tiles (never auto-reissues on expiry!) */}
             {otpExpired ? (
               <View accessibilityRole="alert" style={styles.alertBox}>
                 <Icon name="alert-circle" size={18} color={C.danger} />
@@ -385,13 +407,29 @@ export function UnlockVault({
                   Pickup OTP 2 expired. Do not reuse this code — contact campus support or request reconciliation.
                 </T>
               </View>
-            ) : formattedOtp ? (
-              <View style={styles.keyGroove}>
-                <T style={styles.grooveLabel}>ENTER ON KEYPAD</T>
-                <Mono style={styles.grooveCode}>{formattedOtp}</Mono>
-                {pickupOtp?.expires_at ? (
-                  <T style={styles.tinyMeta}>Valid until {formatTime(pickupOtp.expires_at)} · Bay {bay}</T>
-                ) : null}
+            ) : otpDigits ? (
+              <View style={styles.kineticOtp2Card}>
+                <View style={styles.rowBetween}>
+                  <T style={styles.otp2Label}>OTP 2 · ENTER AT KEYPAD</T>
+                  <View style={styles.latchBadge}>
+                    <T style={styles.latchBadgeTxt}>LATCH READY</T>
+                  </View>
+                </View>
+                <View style={styles.digitRow}>
+                  {otpDigits.map((d, i) => (
+                    <View key={i} style={styles.digitTile}>
+                      <Mono style={styles.digitTxt}>{d}</Mono>
+                    </View>
+                  ))}
+                </View>
+                <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
+                  <Icon name="lock-closed-outline" size={13} color={HM.muted} />
+                  <T style={styles.tinyMeta}>
+                    {pickupOtp?.expires_at
+                      ? `Valid until ${formatTime(pickupOtp.expires_at)} · Bay ${bay}`
+                      : `Locked until verified ₹10 capture + OTP 2`}
+                  </T>
+                </View>
               </View>
             ) : pickupState === 'otp_required' ? (
               <SlideActionTrack
@@ -408,30 +446,28 @@ export function UnlockVault({
           </View>
         ) : (
           <View style={styles.centerBlock}>
-            <T style={styles.bodyMuted}>
-              Payment &amp; your Rover Key OTP 2 unlock here once the rover reaches {hostelName(order.destination_hostel_block)}.
+            <T style={[styles.bodyDarkMuted, {textAlign: 'center'}]}>
+              Your ₹10 Solar Brass UPI vault &amp; Kinetic OTP 2 unlock here once the rover reaches {hostelName(order.destination_hostel_block)}.
             </T>
           </View>
         )}
       </View>
 
-      {/* Clean Sensor Strip beneath ROVER KEY pass */}
+      {/* Clean Sensor Strip beneath ROVER KEY vault */}
       <TelemetrySensorStrip order={order} pickupState={pickupState} stale={stale} qa={qa} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    gap: 14,
-  },
-  keyPass: {
+  wrap: {gap: 14},
+  vaultCard: {
     borderRadius: 30,
-    padding: 22,
-    backgroundColor: '#FFFFFFE8',
+    padding: 20,
+    backgroundColor: HM.basalt,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    gap: 16,
+    borderColor: '#D4943A55',
+    gap: 14,
   },
   passHeader: {
     flexDirection: 'row',
@@ -439,43 +475,81 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 12,
   },
-  passBrand: {
-    fontFamily: 'ManropeBold',
-    fontSize: 23,
-    lineHeight: 28,
-    letterSpacing: -0.7,
-    color: C.ink,
+  vaultEyebrow: {
+    fontFamily: 'DMSansBold',
+    fontSize: 10.5,
+    letterSpacing: 1.3,
+    color: HM.brassBright,
   },
-  passDest: {
+  vaultTitle: {
+    fontFamily: 'ManropeBold',
+    fontSize: 25,
+    lineHeight: 29,
+    letterSpacing: -0.7,
+    color: HM.bone,
+  },
+  vaultDest: {
     fontFamily: 'DMSansMedium',
     fontSize: 13,
-    color: C.muted,
-    marginTop: 4,
+    color: '#B5A69E',
   },
   amountStamp: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 18,
-    backgroundColor: '#F4F5F7',
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 16,
+    backgroundColor: HM.basaltRaised,
     borderWidth: 1,
-    borderColor: C.line,
+    borderColor: '#D4943A66',
     alignItems: 'center',
     minWidth: 78,
   },
   amountTxt: {
     fontFamily: 'ManropeBold',
-    fontSize: 16,
-    color: C.ink,
+    fontSize: 15,
+    color: HM.brassBright,
   },
   amountSub: {
     fontFamily: 'DMSansBold',
     fontSize: 9.5,
-    letterSpacing: 1,
-    color: C.muted,
+    letterSpacing: 0.9,
+    color: '#B5A69E',
   },
-  passDivider: {
+  bayStrip: {
+    flexDirection: 'row',
+    gap: 6,
+    padding: 5,
+    borderRadius: 14,
+    backgroundColor: HM.carbon,
+    borderWidth: 1,
+    borderColor: '#D4943A3A',
+  },
+  bayCell: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1B1A17',
+    borderWidth: 1,
+    borderColor: '#FFFFFF14',
+  },
+  bayCellBrass: {
+    backgroundColor: HM.brass,
+    borderColor: HM.brassBorder,
+  },
+  bayCellOpen: {
+    backgroundColor: HM.voltJade,
+    borderColor: '#86EFAC',
+  },
+  bayCellTxt: {
+    fontFamily: 'DMSansBold',
+    fontSize: 11,
+    letterSpacing: 0.7,
+    color: '#94A3B8',
+  },
+  vaultDivider: {
     height: 1,
-    backgroundColor: '#E2E5EA',
+    backgroundColor: '#2E2B25',
   },
   rowBetween: {
     flexDirection: 'row',
@@ -485,46 +559,55 @@ const styles = StyleSheet.create({
   },
   keyEyebrow: {
     fontFamily: 'DMSansBold',
-    fontSize: 10.5,
-    letterSpacing: 1.2,
-    color: C.muted,
+    fontSize: 10,
+    letterSpacing: 1.1,
   },
-  passTitleSmall: {
+  passTitleSmallLight: {
     fontFamily: 'ManropeBold',
-    fontSize: 19,
-    color: C.ink,
+    fontSize: 18,
+    color: HM.bone,
   },
-  bodyMuted: {
-    fontSize: 13.5,
+  bodyDarkMuted: {
+    fontSize: 13,
     lineHeight: 19,
-    color: C.muted,
+    color: '#CBD5E1',
+  },
+  tinyDarkMeta: {
+    fontFamily: 'DMSansSemiBold',
+    fontSize: 11.5,
+    color: '#B5A69E',
   },
   tinyMeta: {
     fontFamily: 'DMSansSemiBold',
     fontSize: 11.5,
-    color: C.muted,
+    color: HM.muted,
   },
-  qrFrame: {
+  brassBezel: {
+    borderRadius: 24,
+    padding: 8,
+    backgroundColor: HM.brass,
+    borderWidth: 1.5,
+    borderColor: HM.brassBorder,
+  },
+  porcelainTile: {
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 16,
+    gap: 10,
+    paddingVertical: 18,
     paddingHorizontal: 16,
-    borderRadius: 22,
-    backgroundColor: '#F4F5F7',
-    borderWidth: 1,
-    borderColor: '#E2E5EA',
-  },
-  qrWhiteTile: {
-    padding: 14,
-    borderRadius: 20,
+    borderRadius: 17,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E5EA',
+  },
+  qrEyebrow: {
+    fontFamily: 'DMSansBold',
+    fontSize: 10.5,
+    letterSpacing: 1,
+    color: HM.carbon,
   },
   qrCaption: {
     fontFamily: 'DMSansBold',
     fontSize: 12.5,
-    color: C.ink,
+    color: HM.carbon,
+    textAlign: 'center',
   },
   qrPlaceholder: {
     alignItems: 'center',
@@ -532,33 +615,63 @@ const styles = StyleSheet.create({
     paddingVertical: 26,
     paddingHorizontal: 18,
     borderRadius: 22,
-    backgroundColor: '#F4F5F7',
+    backgroundColor: HM.basaltRaised,
     borderWidth: 1,
-    borderColor: '#E2E5EA',
+    borderColor: '#D4943A40',
   },
-  keyGroove: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 16,
+  kineticOtp1Card: {
+    borderRadius: 24,
+    padding: 18,
+    backgroundColor: HM.carbon,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF24',
+    gap: 12,
+  },
+  kineticOtp2Card: {
     borderRadius: 22,
-    backgroundColor: '#E9ECEF',
-    borderWidth: 1,
-    borderColor: '#D4D9DF',
-    gap: 4,
+    padding: 16,
+    backgroundColor: HM.bone,
+    borderWidth: 1.5,
+    borderColor: '#0B0C0E22',
+    gap: 12,
   },
-  grooveLabel: {
+  otp2Label: {
     fontFamily: 'DMSansBold',
     fontSize: 10.5,
-    letterSpacing: 1.4,
-    color: C.muted,
+    letterSpacing: 0.9,
+    color: HM.carbon,
   },
-  grooveCode: {
-    fontSize: 38,
-    lineHeight: 44,
-    letterSpacing: 2,
+  latchBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: HM.voltJade,
+  },
+  latchBadgeTxt: {
+    fontFamily: 'DMSansBold',
+    fontSize: 9.5,
+    letterSpacing: 0.8,
+    color: HM.carbon,
+  },
+  digitRow: {
+    flexDirection: 'row',
+    gap: 7,
+  },
+  digitTile: {
+    flex: 1,
+    minHeight: 54,
+    borderRadius: 12,
+    backgroundColor: HM.carbon,
+    borderWidth: 1,
+    borderColor: '#D4943A70',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  digitTxt: {
+    fontSize: 22,
+    lineHeight: 26,
     fontWeight: '800',
-    color: C.ink,
+    color: HM.bone,
   },
   alertBox: {
     flexDirection: 'row',
@@ -582,48 +695,48 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 13,
     borderRadius: 16,
-    backgroundColor: C.mint,
+    backgroundColor: HM.voltJade,
     borderWidth: 1,
-    borderColor: '#B7EED6',
+    borderColor: '#6EE7B7',
     alignItems: 'flex-start',
   },
   verifiedTxt: {
     flex: 1,
-    fontFamily: 'DMSansSemiBold',
+    fontFamily: 'DMSansBold',
     fontSize: 13,
     lineHeight: 18,
-    color: '#0C6F50',
+    color: HM.carbon,
   },
   demoNote: {
     fontSize: 12,
     lineHeight: 17,
-    color: C.muted,
+    color: '#B5A69E',
     textAlign: 'center',
   },
   centerBlock: {
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
   },
   otp1Input: {
     minHeight: 48,
-    borderRadius: 16,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    backgroundColor: '#F4F5F7',
+    backgroundColor: '#17191E',
     borderWidth: 1,
-    borderColor: C.line,
+    borderColor: '#FFFFFF28',
     fontFamily: 'DMSansBold',
     fontSize: 16,
     letterSpacing: 3,
-    color: C.ink,
+    color: HM.bone,
   },
   stripCard: {
     borderRadius: 22,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    backgroundColor: '#FFFFFFDC',
+    backgroundColor: HM.bone,
     borderWidth: 1,
-    borderColor: '#FFFFFF',
+    borderColor: '#DCD9CF',
     gap: 8,
   },
   stripRow: {
@@ -640,24 +753,24 @@ const styles = StyleSheet.create({
   stripDivider: {
     width: 1,
     height: 26,
-    backgroundColor: '#E2E5EA',
+    backgroundColor: '#D4D0C5',
   },
   stripKey: {
     fontFamily: 'DMSansBold',
     fontSize: 10,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    color: C.muted,
+    color: HM.muted,
   },
   stripVal: {
     fontFamily: 'DMSansBold',
     fontSize: 13,
-    color: C.ink,
+    color: HM.ink,
   },
   stripFoot: {
     fontSize: 11,
     lineHeight: 15,
-    color: C.muted,
+    color: HM.muted,
     textAlign: 'center',
   },
 });
