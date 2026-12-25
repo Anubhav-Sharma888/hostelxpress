@@ -100,8 +100,64 @@ export const nextDemoAction = (status: OrderStatus): {action: DemoAction; label:
   Paid: {action: 'close_lid' as const, label: 'Simulate collection & lid closed'},
   Completed: null, Failed: null,
 })[status];
+export const CLOCK_SKEW_MS = 5_000;
+const CONTROL_OR_SPACE_RE = /[\u0000-\u001f\u007f\s\\]/;
+const VALID_HOSTNAME_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/;
+
+// Strict HTTPS host allowlist for Razorpay-issued QR image URLs.
+// Allows ONLY https:// hosts rzp.io, razorpay.com, and *.razorpay.com
+// with zero userinfo, custom ports, whitespace, backslashes, or control chars.
+export function isSafeRazorpayQrUrl(value?: string | null): boolean {
+  if (typeof value !== 'string' || value.length === 0 || CONTROL_OR_SPACE_RE.test(value)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username !== '' || parsed.password !== '') return false;
+    if (parsed.port !== '') return false;
+    const hostname = parsed.hostname.toLowerCase();
+    if (!hostname || !VALID_HOSTNAME_RE.test(hostname)) return false;
+    return hostname === 'rzp.io' || hostname === 'razorpay.com' || hostname.endsWith('.razorpay.com');
+  } catch {
+    return false;
+  }
+}
+
+// Fail-closed expiry check: in real mode, null/missing/unparseable expires_at
+// MUST be treated as expired/invalid so neither QR nor OTP renders as valid.
+export function isExpiresAtExpired(expiresAt?: string | null, now = Date.now(), failClosed = true): boolean {
+  if (typeof expiresAt !== 'string' || expiresAt.trim().length === 0) {
+    return failClosed;
+  }
+  const ms = Date.parse(expiresAt);
+  if (!Number.isFinite(ms)) {
+    return failClosed;
+  }
+  return ms <= now;
+}
+
 export function isStale(lastSeen?: string | null, now = Date.now()) {
   return !lastSeen || !Number.isFinite(Date.parse(lastSeen)) || now - Date.parse(lastSeen) > 15000;
+}
+
+// Matches derivePickupState telemetry freshness semantics (including the
+// 5s phone clock-skew grace window and required telemetry_observed_at in real mode).
+export function isBotTelemetryStale(
+  bot: Pick<Bot, 'last_seen_at' | 'telemetry_observed_at'> | null | undefined,
+  mode: Session['mode'] = 'real',
+  now = Date.now(),
+): boolean {
+  if (!bot) return true;
+  const fresh = (value?: string | null) => {
+    if (!value) return false;
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) && ms <= now + CLOCK_SKEW_MS && now - ms <= 15000;
+  };
+  if (mode !== 'real') {
+    return !fresh(bot.last_seen_at);
+  }
+  return !fresh(bot.last_seen_at) || !fresh(bot.telemetry_observed_at);
 }
 
 export function freshRoverPosition(bot: Bot | null, now = Date.now()) {
@@ -118,7 +174,7 @@ export function derivePickupState(order: Pick<Order, 'status' | 'bot' | 'pickup_
   if (order.status !== 'Paid') return 'not_ready';
   const bot = order.bot;
   const fresh = (value?: string | null) => !!value && Number.isFinite(Date.parse(value)) &&
-    Date.parse(value) <= now && now - Date.parse(value) <= 15000;
+    Date.parse(value) <= now + CLOCK_SKEW_MS && now - Date.parse(value) <= 15000;
   if (mode !== 'real') {
     return bot?.status === 'UNLOCKED' && fresh(bot.last_seen_at) ? 'open' : 'otp_required';
   }

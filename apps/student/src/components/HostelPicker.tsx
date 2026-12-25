@@ -1,5 +1,5 @@
 import React from 'react';
-import {Pressable, View} from 'react-native';
+import {Pressable, useWindowDimensions, View} from 'react-native';
 import {HOSTELS} from '../campus';
 import {COLORS as C} from '../model';
 import {T} from '../ui';
@@ -19,6 +19,8 @@ export function HostelPicker({
   note?: string;
   compact?: boolean;
 }) {
+  const {width} = useWindowDimensions();
+  const singleCol = width < 340;
   const current = value ?? hostel ?? '';
   const handleSelect = (id: string) => {
     onChange?.(id);
@@ -26,7 +28,7 @@ export function HostelPicker({
   };
   return (
     <View style={{gap: 8}}>
-      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+      <View style={{flexDirection: singleCol ? 'column' : 'row', flexWrap: 'wrap', gap: 8}}>
         {HOSTELS.map(h => {
           const selected = current === h.id || current === h.name;
           return (
@@ -38,12 +40,14 @@ export function HostelPicker({
               onPress={() => handleSelect(h.id)}
               style={{
                 flexGrow: 1,
-                minWidth: compact ? '45%' : '46%',
+                flexBasis: singleCol ? '100%' : '46%',
+                minWidth: singleCol ? '100%' : '45%',
+                minHeight: 48,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 8,
-                paddingHorizontal: 13,
-                paddingVertical: compact ? 10 : 12,
+                paddingHorizontal: 12,
+                paddingVertical: compact ? 8 : 10,
                 borderRadius: 16,
                 backgroundColor: selected ? C.ink : '#FFFFFF',
                 borderWidth: 1,
@@ -54,17 +58,20 @@ export function HostelPicker({
                   width: 8,
                   height: 8,
                   borderRadius: 4,
+                  flexShrink: 0,
                   backgroundColor: selected ? C.orange : '#CFD5DC',
                 }}
               />
               <T
+                numberOfLines={2}
                 style={{
                   flex: 1,
+                  flexShrink: 1,
                   fontFamily: selected ? 'DMSansBold' : 'DMSansMedium',
-                  fontSize: 13,
+                  fontSize: compact ? 12.5 : 13,
+                  lineHeight: 16,
                   color: selected ? '#FFFFFF' : C.ink,
-                }}
-                numberOfLines={1}>
+                }}>
                 {h.name}
               </T>
             </Pressable>

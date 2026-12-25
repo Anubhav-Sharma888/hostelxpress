@@ -1,14 +1,14 @@
-import React, {ComponentProps, useContext, useEffect, useMemo, useRef, useState} from 'react';
+import React, {ComponentRef, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, Platform, Pressable, useWindowDimensions, View, ViewStyle} from 'react-native';
 import {router, Slot, usePathname} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {hostelName} from '../campus';
 import {COLORS as C, DUSK, isActive} from '../model';
+import {NATIVE_DRIVER} from '../motion';
 import {useApp} from '../state';
-import {Icon, T} from '../ui';
+import {Icon, IconName, T} from '../ui';
 
-const NATIVE_DRIVER = Platform.OS !== 'web';
 const DUSK_ROUTES = ['/afterhours', '/tuckshop', '/merchant'];
 
 const WEB_BLUR_LIGHT: ViewStyle = Platform.OS === 'web'
@@ -17,7 +17,13 @@ const WEB_BLUR_LIGHT: ViewStyle = Platform.OS === 'web'
       WebkitBackdropFilter: 'blur(22px) saturate(160%)',
       boxShadow: '0 8px 28px rgba(20, 23, 28, 0.08)',
     } as unknown as ViewStyle)
-  : {};
+  : {
+      shadowColor: '#14171C',
+      shadowOpacity: 0.08,
+      shadowRadius: 14,
+      shadowOffset: {width: 0, height: 4},
+      elevation: 3,
+    };
 
 const WEB_BLUR_DUSK: ViewStyle = Platform.OS === 'web'
   ? ({
@@ -25,7 +31,13 @@ const WEB_BLUR_DUSK: ViewStyle = Platform.OS === 'web'
       WebkitBackdropFilter: 'blur(22px) saturate(150%)',
       boxShadow: '0 10px 32px rgba(0, 0, 0, 0.42)',
     } as unknown as ViewStyle)
-  : {};
+  : {
+      shadowColor: '#000000',
+      shadowOpacity: 0.34,
+      shadowRadius: 16,
+      shadowOffset: {width: 0, height: 6},
+      elevation: 5,
+    };
 
 export const ScrollYContext = React.createContext<Animated.Value | null>(null);
 export function useScrollY() {
@@ -42,10 +54,10 @@ export function useFullBleedHero(enabled = true) {
   }, [enabled, setFullBleed]);
 }
 
-const links: {path: '/' | '/deliveries' | '/help'; label: string; icon: ComponentProps<typeof MaterialCommunityIcons>['name']}[] = [
-  {path: '/', label: 'Deliveries', icon: 'home-variant-outline'},
-  {path: '/deliveries', label: 'Active Orders', icon: 'clock-outline'},
-  {path: '/help', label: 'Help & History', icon: 'format-list-bulleted'},
+const links: {path: '/' | '/deliveries' | '/help'; label: string; icon: IconName}[] = [
+  {path: '/', label: 'Deliveries', icon: 'home-outline'},
+  {path: '/deliveries', label: 'Active Orders', icon: 'time-outline'},
+  {path: '/help', label: 'Help & History', icon: 'list-outline'},
 ];
 
 export function Wordmark({
@@ -76,10 +88,10 @@ export function Wordmark({
           alignItems: 'center',
           justifyContent: 'center',
         }}>
-        <MaterialCommunityIcons name="cube-outline" size={small ? 18 : 20} color={accent} />
+        <Ionicons name="cube-outline" size={small ? 18 : 20} color={accent} />
       </View>
       <View style={{flexShrink: 1}}>
-        <T style={{fontFamily: 'ManropeBold', fontSize: small ? 16 : 18, lineHeight: small ? 20 : 22, color: titleColor, letterSpacing: -0.4}}>
+        <T style={{fontFamily: 'SpaceGroteskBold', fontSize: small ? 16 : 18, lineHeight: small ? 20 : 22, color: titleColor, letterSpacing: -0.4}}>
           HostelXpress
         </T>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1}}>
@@ -103,11 +115,11 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
   const [childFullBleed, setChildFullBleed] = useState(false);
   const bleed = fullBleedHero || childFullBleed;
   const [scrollY] = useState(() => new Animated.Value(0));
-  const scrollRef = useRef<any>(null);
+  const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView> | null>(null);
 
   useEffect(() => {
     scrollY.setValue(0);
-    scrollRef.current?.scrollTo?.({y: 0, animated: false});
+    scrollRef.current?.scrollTo({y: 0, animated: false});
   }, [pathname, scrollY]);
 
   useEffect(() => {
@@ -145,8 +157,9 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                   : 'HostelXpress';
 
   const bg = isDusk ? DUSK.canvas : C.canvas;
-  const hudBg = isDusk ? DUSK.hudBg : '#FFFFFFD4';
+  const hudBg = isDusk ? DUSK.hudBg : '#FFFFFFF2';
   const hudBorder = isDusk ? DUSK.hairline : '#FFFFFF';
+  const headerRule = isDusk ? DUSK.line : '#DDE2E8';
   const textInk = isDusk ? DUSK.ink : C.ink;
   const textMuted = isDusk ? DUSK.muted : C.muted;
   const accent = isDusk ? DUSK.copper : C.orange;
@@ -176,13 +189,13 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
     .map(w => w[0]?.toUpperCase() ?? '')
     .join('');
 
-  const showMobileDock = !wide && pathname !== '/tuckshop' && pathname !== '/merchant' && !pathname.startsWith('/order/');
+  const showMobileDock = !wide && pathname !== '/tuckshop' && pathname !== '/merchant' && !isOrderDetail;
+  const showBack = isOrderDetail || pathname === '/tuckshop' || pathname === '/merchant';
 
   return (
     <FullBleedSetterContext.Provider value={setChildFullBleed}>
       <ScrollYContext.Provider value={scrollY}>
         <View style={{flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: bg}}>
-          {/* Desktop Sidebar (Ceramic Light on Parcel Routes, Dusk Plum on After Hours) */}
           {wide ? (
             <View
               style={{
@@ -202,15 +215,15 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                 </Pressable>
 
                 <View style={{gap: 6}}>
-                  <T style={{fontFamily: 'DMSansBold', fontSize: 10.5, letterSpacing: 1.4, color: textMuted, paddingHorizontal: 12, marginBottom: 4}}>
-                    {isDusk ? 'NIGHT WINDOW' : 'NAVIGATION'}
+                  <T style={{fontFamily: 'IBMPlexMonoBold', fontSize: 10, letterSpacing: 1.4, color: textMuted, paddingHorizontal: 12, marginBottom: 4}}>
+                    WORKSPACE
                   </T>
                   {links.map(link => {
                     const active =
                       link.path === '/'
                         ? pathname === '/'
                         : link.path === '/deliveries'
-                          ? pathname === '/deliveries' || pathname.startsWith('/order/')
+                          ? pathname === '/deliveries' || isOrderDetail
                           : pathname === '/help' || pathname === '/history';
                     return (
                       <Pressable
@@ -231,11 +244,7 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                           borderColor: active ? (isDusk ? DUSK.hairline : '#DFE3E8') : 'transparent',
                         }}>
                         <View style={{flexDirection: 'row', alignItems: 'center', gap: 11}}>
-                          <MaterialCommunityIcons
-                            name={link.icon}
-                            size={19}
-                            color={active ? accent : textMuted}
-                          />
+                          <Ionicons name={link.icon} size={19} color={active ? accent : textMuted} />
                           <T style={{fontFamily: active ? 'DMSansBold' : 'DMSansMedium', fontSize: 14.5, color: active ? textInk : textMuted}}>
                             {link.label}
                           </T>
@@ -282,7 +291,7 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Sign out"
-                                    onPress={() => {
+                  onPress={() => {
                     void signOut();
                   }}
                   style={{
@@ -303,127 +312,106 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
             </View>
           ) : null}
 
-          {/* Main Content Area */}
           <View style={{flex: 1, backgroundColor: bg}}>
-            {/* Floating Frosted HUD Header (hidden on `/` where Home renders its own clean Horizon Monolith header) */}
             {pathname === '/' ? null : (
-            <View
-              style={{
-                position: bleed ? 'absolute' : 'relative',
-                top: 0,
-                left: 0,
-                right: 0,
-                zIndex: 30,
-                paddingTop: Math.max(insets.top, 10) + (wide ? 6 : 2),
-                paddingBottom: 10,
-                paddingHorizontal: wide ? 28 : 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-                backgroundColor: bleed ? 'transparent' : bg,
-              }}>
               <View
-                style={[
-                  {
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 10,
-                    paddingLeft: isOrderDetail || pathname === '/tuckshop' || pathname === '/merchant' ? 4 : 14,
-                    paddingRight: 14,
-                    paddingVertical: isOrderDetail || pathname === '/tuckshop' || pathname === '/merchant' ? 2 : 7,
-                    borderRadius: 999,
-                    backgroundColor: hudBg,
-                    borderWidth: 1,
-                    borderColor: hudBorder,
-                    maxWidth: '72%',
-                  },
-                  glassStyle,
-                ]}>
-                {isOrderDetail || pathname === '/tuckshop' || pathname === '/merchant' ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Go back"
-                    onPress={() => {
-                      if (router.canGoBack()) router.back();
-                      else go('/');
-                    }}
-                    style={{width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center'}}>
-                    <Icon name="chevron-back" size={18} color={textInk} />
-                  </Pressable>
-                ) : (
-                  <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: activeCount > 0 ? accent : isDusk ? DUSK.emerald : C.teal}} />
-                )}
-                <T
-                  style={{fontFamily: 'ManropeBold', fontSize: 14.5, lineHeight: 18, color: textInk, letterSpacing: -0.2}}
-                  numberOfLines={1}>
-                  {routeTitle}
-                </T>
-              </View>
+                style={{
+                  position: 'relative',
+                  zIndex: 30,
+                  paddingTop: Math.max(insets.top, 10) + (wide ? 6 : 2),
+                  paddingBottom: 10,
+                  paddingHorizontal: wide ? 28 : 16,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  backgroundColor: bg,
+                  borderBottomWidth: 1,
+                  borderBottomColor: headerRule,
+                }}>
+                <View
+                  style={[
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      paddingLeft: showBack ? 4 : 14,
+                      paddingRight: 14,
+                      paddingVertical: showBack ? 2 : 7,
+                      borderRadius: 999,
+                      backgroundColor: hudBg,
+                      borderWidth: 1,
+                      borderColor: hudBorder,
+                      flexShrink: 1,
+                      maxWidth: '78%',
+                    },
+                    glassStyle,
+                  ]}>
+                  {showBack ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Go back"
+                      onPress={() => {
+                        if (router.canGoBack()) router.back();
+                        else go('/');
+                      }}
+                      style={{width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center'}}>
+                      <Icon name="chevron-back" size={18} color={textInk} />
+                    </Pressable>
+                  ) : (
+                    <View style={{width: 7, height: 7, borderRadius: 4, backgroundColor: activeCount > 0 ? accent : isDusk ? DUSK.emerald : C.teal}} />
+                  )}
+                  <T
+                    style={{fontFamily: 'SpaceGroteskBold', fontSize: 14.5, lineHeight: 18, color: textInk, letterSpacing: -0.2, flexShrink: 1}}
+                    numberOfLines={1}>
+                    {routeTitle}
+                  </T>
+                </View>
 
-              <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-                {!wide ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Open my profile"
-                    onPress={() => go('/profile')}
-                    style={[
-                      {
-                        width: 44,
-                        height: 44,
-                        borderRadius: 22,
-                        backgroundColor: hudBg,
-                        borderWidth: 1,
-                        borderColor: hudBorder,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      },
-                      glassStyle,
-                    ]}>
-                    <T style={{fontFamily: 'DMSansBold', fontSize: 12.5, color: textInk}}>{initials || 'S'}</T>
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Open my profile"
-                    onPress={() => go('/profile')}
-                    style={[
-                      {
-                        width: 44,
-                        height: 44,
-                        borderRadius: 22,
-                        backgroundColor: hudBg,
-                        borderWidth: 1,
-                        borderColor: hudBorder,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      },
-                      glassStyle,
-                    ]}>
-                    <T style={{fontFamily: 'DMSansBold', fontSize: 12.5, color: textInk}}>{initials || 'S'}</T>
-                  </Pressable>
-                )}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Open my profile"
+                  onPress={() => go('/profile')}
+                  style={[
+                    {
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      backgroundColor: hudBg,
+                      borderWidth: 1,
+                      borderColor: hudBorder,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    },
+                    glassStyle,
+                  ]}>
+                  <T style={{fontFamily: 'DMSansBold', fontSize: 12.5, color: textInk}}>{initials || 'S'}</T>
+                </Pressable>
               </View>
-            </View>
             )}
 
             <Animated.ScrollView
               ref={scrollRef}
               style={{flex: 1, backgroundColor: bg}}
               contentContainerStyle={{
-                paddingTop: bleed ? 0 : 6,
-                paddingBottom: (showMobileDock ? 102 : 28) + insets.bottom,
-                paddingHorizontal: bleed ? 0 : wide ? 28 : 16,
+                paddingTop: pathname === '/' && bleed ? 0 : isOrderDetail ? 0 : 10,
+                paddingBottom: showMobileDock
+                  ? 104 + insets.bottom
+                  : Platform.OS === 'android'
+                    ? Math.max(insets.bottom, 44)
+                    : Math.max(insets.bottom, 28),
+                paddingHorizontal: pathname === '/' && bleed ? 0 : isOrderDetail ? 0 : wide ? 28 : 16,
                 flexGrow: 1,
               }}
+              keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16}
               onScroll={Animated.event([{nativeEvent: {contentOffset: {y: scrollY}}}], {useNativeDriver: NATIVE_DRIVER})}>
-              <View style={{width: '100%', maxWidth: bleed ? undefined : 920, alignSelf: 'center', flex: 1}}>
+              <View style={{width: '100%', maxWidth: pathname === '/' && bleed ? undefined : isOrderDetail ? undefined : 920, alignSelf: 'center', flex: 1}}>
                 <Slot />
               </View>
             </Animated.ScrollView>
 
-            {/* Minimal Floating Glass Mobile Bottom Pill (hidden on detail/checkout routes!) */}
             {showMobileDock ? (
               <View
                 pointerEvents="box-none"
@@ -476,11 +464,7 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                           backgroundColor: active ? '#D4943A' : 'transparent',
                           gap: 2,
                         }}>
-                        <MaterialCommunityIcons
-                          name={link.icon}
-                          size={20}
-                          color={active ? '#0B0C0E' : '#B8C0CE'}
-                        />
+                        <Ionicons name={link.icon} size={20} color={active ? '#0B0C0E' : '#B8C0CE'} />
                         <T
                           style={{
                             fontFamily: active ? 'DMSansBold' : 'DMSansMedium',

@@ -7,8 +7,6 @@ import {
   StyleProp,
   StyleSheet,
   Text,
-  TextInput,
-  TextInputProps,
   TextProps,
   TextStyle,
   View,
@@ -17,7 +15,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {OrderStatus} from './api';
 import {COLORS as C} from './model';
-import {MONO_FONT, SPRING_CRISP, TABULAR_STYLE, hapticTick} from './motion';
+import {SPRING_CRISP, TABULAR_STYLE, hapticTick} from './motion';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -34,19 +32,27 @@ export function T({style, ...props}: TextProps) {
   );
 }
 
-export function Mono({style, ...props}: TextProps) {
+export function Mono({
+  style,
+  bold = false,
+  ...props
+}: TextProps & {bold?: boolean}) {
+  const flat = StyleSheet.flatten(style) ?? {};
+  const {fontWeight, ...restStyle} = flat;
+  const isBold = bold || fontWeight === '700' || fontWeight === 'bold';
+  const fontFamily = isBold ? 'IBMPlexMonoBold' : 'IBMPlexMonoMedium';
   return (
     <Text
       style={[
         {
-          fontFamily: MONO_FONT,
+          fontFamily,
           fontSize: 13,
           lineHeight: 18,
           color: C.ink,
           letterSpacing: 0.4,
         },
         TABULAR_STYLE,
-        style,
+        restStyle,
       ]}
       {...props}
     />
@@ -117,21 +123,27 @@ export function Button({
 }) {
   const [scale] = useState(() => new Animated.Value(1));
   const isDisabled = !!disabled || !!loading;
+  const mutedDisabled = !!disabled && !loading;
 
-  const palette: Record<ButtonVariant, {bg: string; fg: string; border: string}> = {
-    primary: {bg: C.ink, fg: '#FFFFFF', border: C.ink},
-    dark: {bg: C.ink, fg: '#FFFFFF', border: C.ink},
-    orange: {bg: C.orange, fg: '#FFFFFF', border: C.orange},
-    emerald: {bg: C.teal, fg: '#FFFFFF', border: C.teal},
-    secondary: {bg: '#FFFFFF', fg: C.ink, border: C.line},
-    outline: {bg: 'transparent', fg: C.ink, border: C.hairline},
-    ghost: {bg: 'transparent', fg: C.muted, border: 'transparent'},
-    danger: {bg: '#FEE2E2', fg: C.danger, border: '#FECACA'},
-    titanium: {bg: '#F4F5F7', fg: C.ink, border: C.line},
-    copper: {bg: '#D4943A', fg: '#0B0C0E', border: '#E8BE72'},
-    brass: {bg: '#D4943A', fg: '#0B0C0E', border: '#E8BE72'},
+  const palette: Record<ButtonVariant, {bg: string; fg: string; border: string; light: boolean}> = {
+    primary: {bg: C.ink, fg: '#FFFFFF', border: C.ink, light: false},
+    dark: {bg: C.ink, fg: '#FFFFFF', border: C.ink, light: false},
+    orange: {bg: C.orange, fg: '#FFFFFF', border: C.orange, light: false},
+    emerald: {bg: C.teal, fg: '#FFFFFF', border: C.teal, light: false},
+    secondary: {bg: '#FFFFFF', fg: C.ink, border: C.line, light: true},
+    outline: {bg: 'transparent', fg: C.ink, border: C.hairline, light: true},
+    ghost: {bg: 'transparent', fg: C.muted, border: 'transparent', light: true},
+    danger: {bg: '#FEE2E2', fg: C.danger, border: '#FECACA', light: true},
+    titanium: {bg: '#F4F5F7', fg: C.ink, border: C.line, light: true},
+    copper: {bg: '#D4943A', fg: '#0B0C0E', border: '#E8BE72', light: false},
+    brass: {bg: '#D4943A', fg: '#0B0C0E', border: '#E8BE72', light: false},
   };
-  const p = palette[variant];
+  const base = palette[variant];
+  const p = mutedDisabled
+    ? base.light
+      ? {bg: '#ECEFF3', fg: '#525866', border: '#D1D6DE'}
+      : {bg: '#3B3F46', fg: '#E5E7EB', border: '#4E545E'}
+    : {bg: base.bg, fg: base.fg, border: base.border};
 
   const onPressIn = () => {
     if (isDisabled) return;
@@ -183,7 +195,7 @@ export function Button({
           backgroundColor: p.bg,
           borderWidth: p.border === 'transparent' ? 0 : 1,
           borderColor: p.border,
-          opacity: isDisabled ? 0.5 : 1,
+          opacity: loading ? 0.85 : 1,
           ...(Platform.OS === 'web' ? ({transition: 'background-color 140ms ease, opacity 140ms ease'} as unknown as ViewStyle) : {}),
         }}>
         {loading ? (
@@ -244,20 +256,20 @@ export function Pill({
       ]}>
       {icon ? <Icon name={icon} size={13} color={map.fg} /> : dot ? <View style={{width: 6, height: 6, borderRadius: 3, backgroundColor: dot}} /> : null}
       <Text
+        numberOfLines={1}
         style={{
           fontFamily: 'DMSansBold',
           fontSize: 11.5,
           lineHeight: 15,
           color: map.fg,
           letterSpacing: 0.1,
+          flexShrink: 1,
         }}>
         {children}
       </Text>
     </View>
   );
 }
-
-export const Badge = Pill;
 
 export function StatusPill({status}: {status: OrderStatus}) {
   const tone =
@@ -334,92 +346,6 @@ export function Card({children, style}: {children: React.ReactNode; style?: Styl
   );
 }
 
-export function Divider({style}: {style?: StyleProp<ViewStyle>}) {
-  return <View style={[{height: 1, backgroundColor: '#E2E5EA'}, style]} />;
-}
-
-export function Input({style, placeholderTextColor = C.muted, ...props}: TextInputProps) {
-  return (
-    <TextInput
-      placeholderTextColor={placeholderTextColor}
-      style={[
-        {
-          minHeight: 48,
-          borderRadius: 16,
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-          backgroundColor: '#F4F5F7',
-          borderWidth: 1,
-          borderColor: C.line,
-          fontFamily: 'DMSansMedium',
-          fontSize: 15,
-          color: C.ink,
-        },
-        style,
-      ]}
-      {...props}
-    />
-  );
-}
-
-export function SectionHeader({
-  title,
-  kicker,
-  action,
-}: {
-  title: string;
-  kicker?: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <View style={{flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12}}>
-      <View style={{flex: 1, gap: 3}}>
-        {kicker ? <Label>{kicker}</Label> : null}
-        <Heading style={{fontSize: 21, lineHeight: 26}}>{title}</Heading>
-      </View>
-      {action}
-    </View>
-  );
-}
-
-export function ScreenBanner({
-  tone = 'info',
-  title,
-  description,
-  icon = 'information-circle-outline',
-}: {
-  tone?: 'info' | 'warning' | 'success' | 'danger';
-  title: string;
-  description?: string;
-  icon?: IconName;
-}) {
-  const palette = {
-    info: {bg: '#F1F5F9', bd: '#CBD5E1', fg: C.ink, ic: C.muted},
-    warning: {bg: '#FEF3E2', bd: '#F7D8A8', fg: '#9A5108', ic: C.amber},
-    success: {bg: C.mint, bd: '#B7EED6', fg: C.teal, ic: C.teal},
-    danger: {bg: '#FEE2E2', bd: '#FECACA', fg: '#B91C1C', ic: C.danger},
-  }[tone];
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        gap: 10,
-        padding: 13,
-        borderRadius: 16,
-        backgroundColor: palette.bg,
-        borderWidth: 1,
-        borderColor: palette.bd,
-        alignItems: 'flex-start',
-      }}>
-      <Icon name={icon} size={18} color={palette.ic} />
-      <View style={{flex: 1, gap: 2}}>
-        <T style={{fontFamily: 'DMSansBold', fontSize: 13.5, lineHeight: 18, color: palette.fg}}>{title}</T>
-        {description ? <T style={{fontSize: 12.5, lineHeight: 17, color: C.muted}}>{description}</T> : null}
-      </View>
-    </View>
-  );
-}
-
 export function ErrorNotice({message, retry}: {message: string; retry?: () => void}) {
   return (
     <View
@@ -481,7 +407,7 @@ export function PageTitle({
         <Text
           accessibilityRole="header"
           style={{
-            fontFamily: 'ManropeBold',
+            fontFamily: 'SpaceGroteskBold',
             fontSize: 30,
             lineHeight: 35,
             letterSpacing: -0.9,

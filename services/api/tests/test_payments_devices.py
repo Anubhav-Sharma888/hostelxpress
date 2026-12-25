@@ -26,12 +26,21 @@ class Provider:
         self.status="captured"
         self.calls=0
         self.qr_payment_matches=True
+        self.refund_status='processed'
+        self.refund_amount=1000
+        self.refund_currency='INR'
+        self.refund_payment_id='pay_test_fixture'
     def payment_and_qrs(self,payment_id,qr_id=None):
         self.calls+=1
         return {'id':payment_id,'status':self.status,'captured':self.status=='captured','amount':self.amount,'currency':self.currency},[{'id':qr_id or self.qr_id}]
 
     def payment_matches_qr(self,payment_id,qr_id):
         return self.qr_payment_matches and qr_id==self.qr_id
+
+    def get_refund(self,refund_id):
+        self.calls+=1
+        return {'id':refund_id,'payment_id':self.refund_payment_id,'status':self.refund_status,
+                'amount':self.refund_amount,'currency':self.refund_currency}
 
 
 @pytest.fixture
@@ -200,17 +209,30 @@ def test_replayed_ack_cannot_reopen_completed_order(live):
         assert conn.execute('SELECT status FROM public.bots WHERE id=%s',(live['bot'],)).fetchone()['status']=='RETURNING'
 
 
-def test_verified_payment_failure_preserves_parcel_and_requires_evidence(live):
+def test_verified_payment_failure_keeps_order_arrived_and_rover_healthy_for_retry(live):
     live['client'].app.state.provider.status='failed'
-    result=webhook(live,event_type='payment.failed')
+    result=webhook(live,payment_id='pay_attempt_1',event_type='payment.failed')
     assert result.status_code==200,result.text
-    assert result.json()['outcome']=='payment_failed_evidence_required'
+    assert result.json()['outcome']=='payment_attempt_failed_retryable'
     with live['db'].connection() as conn:
         order=conn.execute('SELECT status,compartment_released_at FROM public.orders WHERE id=%s',(live['order'],)).fetchone()
-        assert order['status']=='Failed' and order['compartment_released_at'] is None
-        assert conn.execute('SELECT status FROM public.bots WHERE id=%s',(live['bot'],)).fetchone()['status']=='FAULT_MODE'
-        assert conn.execute('SELECT clip_seconds FROM hostelxpress_private.incidents WHERE order_id=%s',(live['order'],)).fetchone()['clip_seconds']==120
+        assert order['status']=='Arrived' and order['compartment_released_at'] is None
+        assert conn.execute('SELECT status FROM public.bots WHERE id=%s',(live['bot'],)).fetchone()['status']=='AT_HOSTEL'
+        assert conn.execute('SELECT count(*) AS n FROM hostelxpress_private.incidents WHERE order_id=%s',(live['order'],)).fetchone()['n']==0
         assert conn.execute('SELECT count(*) AS n FROM hostelxpress_private.command_outbox').fetchone()['n']==0
+        tx=conn.execute('SELECT status,razorpay_payment_id FROM public.transactions WHERE order_id=%s',(live['order'],)).fetchone()
+        assert tx['status']=='Pending' and tx['razorpay_payment_id'] is None
+        events=conn.execute('SELECT status,label FROM public.order_events WHERE order_id=%s',(live['order'],)).fetchall()
+        assert len(events)==1 and events[0]['status']=='Arrived' and 'retry' in events[0]['label'].lower()
+    # Student retries UPI on the still-active single-use QR and succeeds.
+    live['client'].app.state.provider.status='captured'
+    captured=webhook(live,payment_id='pay_attempt_2',event_type='payment.captured')
+    assert captured.status_code==200,captured.text
+    assert captured.json()['outcome']=='captured_awaiting_pickup_otp'
+    with live['db'].connection() as conn:
+        assert conn.execute('SELECT status FROM public.orders WHERE id=%s',(live['order'],)).fetchone()['status']=='Paid'
+        tx=conn.execute('SELECT status,razorpay_payment_id FROM public.transactions WHERE order_id=%s',(live['order'],)).fetchone()
+        assert tx['status']=='Captured' and tx['razorpay_payment_id']=='pay_attempt_2' 
 
 
 def test_late_capture_on_failed_order_records_money_without_unlock(live):

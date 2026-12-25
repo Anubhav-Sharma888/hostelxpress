@@ -17,7 +17,7 @@ const merchantPhotos = {
 };
 
 export default function AfterHours() {
-  const {session} = useApp();
+  const {session, signOut} = useApp();
   const {width} = useWindowDimensions();
   // Preview sessions carry no credential field; an empty token keeps the
   // schedule/merchant effects from attempting any backend call.
@@ -69,16 +69,38 @@ export default function AfterHours() {
   }
   if (session.mode === 'qa-preview') {
     return (
-      <NightCard style={{padding: 22, gap: 12}}>
+      <NightCard style={{padding: 22, gap: 14}}>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
           <TelemetryOrb status="stale" size={32} />
-          <T style={{fontFamily: 'ManropeBold', fontSize: 16, flex: 1, color: NIGHT.ink}}>
+          <T style={{fontFamily: 'SpaceGroteskBold', fontSize: 17, flex: 1, color: NIGHT.ink}}>
             QA Preview · After Hours unavailable
           </T>
         </View>
-        <T style={{fontSize: 13, color: NIGHT.muted, lineHeight: 20}}>
+        <T style={{fontSize: 13.5, color: NIGHT.muted, lineHeight: 20}}>
           Merchant windows and departures come from the backend, which the offline QA preview does not reach. Exit preview and sign in to browse live After Hours data.
         </T>
+        <View style={{gap: 10, paddingTop: 4}}>
+          <Button
+            variant="brass"
+            icon="log-out-outline"
+            onPress={() => {
+              signOut();
+              router.replace('/sign-in');
+            }}
+          >
+            Exit preview &amp; sign in
+          </Button>
+          <Button
+            variant="secondary"
+            icon="arrow-back-outline"
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.replace('/');
+            }}
+          >
+            Back to Home
+          </Button>
+        </View>
       </NightCard>
     );
   }
@@ -124,7 +146,7 @@ export default function AfterHours() {
         </Svg>
         <View style={{position: 'absolute', left: 18, right: 64, bottom: 16, gap: 2}}>
           <T style={{fontFamily: 'DMSansBold', fontSize: 10, letterSpacing: 1.4, color: NIGHT.brassBright}}>
-            HORIZON MONOLITH · AFTER HOURS
+            AFTER HOURS · CAMPUS ROVER
           </T>
           <T style={{fontFamily: 'ManropeBold', fontSize: 21, color: NIGHT.ink}}>
             Night rover on standby

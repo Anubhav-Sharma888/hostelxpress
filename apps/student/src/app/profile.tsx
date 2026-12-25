@@ -74,7 +74,7 @@ export default function Profile() {
       <View style={{flexDirection: desktop ? 'row' : 'column', gap: 18, alignItems: 'flex-start'}}>
         <View style={{flex: desktop ? 1.4 : undefined, width: '100%', gap: 16}}>
           <SurfaceGradient
-            from="#171C26"
+            from="#F1F5F9"
             to={C.surface}
             radialAccent={session?.mode === 'real' ? C.teal : C.orange}
             radialOpacity={0.12}

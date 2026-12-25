@@ -116,6 +116,11 @@ class MQTTBridge:
                         continue
                     if order['status']!='Paid' or bot['status'] not in {'AT_HOSTEL','UNLOCKED'}:
                         continue
+                    if conn.execute("SELECT 1 FROM public.transactions WHERE order_id=%s AND status='Refunded'",(order['id'],)).fetchone():
+                        conn.execute("UPDATE hostelxpress_private.command_outbox "
+                                     "SET status='rejected',last_error='payment_refunded' WHERE id=%s",
+                                     (command['id'],))
+                        continue
                     if not conn.execute("SELECT 1 FROM public.transactions WHERE order_id=%s AND status='Captured' AND amount=1000 AND currency='INR' AND is_demo=false",(order['id'],)).fetchone():
                         continue
                     expected_empty=False
