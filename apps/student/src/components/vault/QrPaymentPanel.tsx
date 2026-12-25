@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Image, Linking, Platform, Pressable, Share, View} from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import {Order, Payment} from '../../api';
-import {COLORS as C, formatAmount, formatTime, HM} from '../../model';
+import {COLORS as C, formatAmount, formatTime, HM, isSafeRazorpayQrUrl} from '../../model';
 import {Button, Icon, Pill, T} from '../../ui';
 import {vaultStyles as styles} from './styles';
 
@@ -57,9 +57,8 @@ export function QrPaymentPanel({
     !isPaid &&
     !demo &&
     !qa &&
-    typeof payment?.qr_image_url === 'string' &&
-    /^https:\/\//i.test(payment.qr_image_url)
-      ? payment.qr_image_url
+    isSafeRazorpayQrUrl(payment?.qr_image_url)
+      ? payment!.qr_image_url!
       : null;
 
   const noticeKey = `${liveQrUrl ?? ''}|${payment?.status ?? ''}|${isPaid}|${blockedRetry}`;
@@ -69,7 +68,7 @@ export function QrPaymentPanel({
   };
 
   const openLiveQrLink = async () => {
-    if (!liveQrUrl || !/^https:\/\//i.test(liveQrUrl)) return;
+    if (!liveQrUrl || !isSafeRazorpayQrUrl(liveQrUrl)) return;
     setNotice(null);
     try {
       await Linking.openURL(liveQrUrl);
@@ -82,7 +81,7 @@ export function QrPaymentPanel({
   };
 
   const shareLiveQrLink = async () => {
-    if (!liveQrUrl || !/^https:\/\//i.test(liveQrUrl)) return;
+    if (!liveQrUrl || !isSafeRazorpayQrUrl(liveQrUrl)) return;
     setNotice(null);
     const amountLabel = formatAmount(order.amount);
     const message = `Pay ${amountLabel} for HostelXpress delivery: ${liveQrUrl}`;
@@ -120,7 +119,7 @@ export function QrPaymentPanel({
     } catch {
       setNotice({
         tone: 'error',
-        text: 'Could not share the QR link right now. Tap Open QR / Pay with UPI app instead.',
+        text: 'Could not share the QR link right now. Tap Open QR image in browser instead.',
       });
     }
   };
@@ -163,7 +162,7 @@ export function QrPaymentPanel({
             ) : null}
           </View>
         </View>
-      ) : safeLiveQrUrl && payment?.qr_image_url ? (
+      ) : safeLiveQrUrl && payment?.qr_image_url && isSafeRazorpayQrUrl(payment.qr_image_url) ? (
         <View style={{gap: 12}}>
           <View style={styles.brassBezel}>
             <View style={styles.porcelainTile}>
@@ -188,12 +187,12 @@ export function QrPaymentPanel({
               <View style={styles.upiActionRow}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Open QR / Pay with UPI app"
+                  accessibilityLabel="Open QR image in browser"
                   testID="payment-open-qr"
                   onPress={() => void openLiveQrLink()}
                   style={({pressed}) => [styles.upiActionBtn, pressed && {opacity: 0.85}]}>
                   <Icon name="open-outline" size={16} color={HM.brassBright} />
-                  <T style={styles.upiActionBtnText}>Open QR / Pay with UPI app</T>
+                  <T style={styles.upiActionBtnText}>Open QR image in browser</T>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -205,6 +204,10 @@ export function QrPaymentPanel({
                   <T style={styles.upiActionBtnText}>Share QR link</T>
                 </Pressable>
               </View>
+
+              <T style={styles.singlePhoneTip}>
+                On one phone? Save/screenshot QR → open GPay/PhonePe → Upload from gallery
+              </T>
 
               {notice ? (
                 <View

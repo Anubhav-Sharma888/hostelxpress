@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, ViewStyle} from 'react-native';
+import {KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View, ViewStyle} from 'react-native';
 import {router} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AUTH_MODE} from '../api';
@@ -15,7 +15,7 @@ import {Button, Card, common, ErrorNotice, Heading, Icon, Label, Mono, T} from '
 
 const WEB_BLUR_16: ViewStyle = Platform.OS === 'web'
   ? ({backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)'} as unknown as ViewStyle)
-  : {};
+  : {shadowColor: '#0D1117', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: {width: 0, height: 3}, elevation: 2};
 
 const SIGNIN = {
   border: '#D6DCE3',
@@ -214,7 +214,7 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
   }
 
   return (
-    <View style={{gap: 16}}>
+    <View style={{gap: 12}}>
       {create && (
         <View>
           <Label style={{color: HM.muted}}>Your name</Label>
@@ -326,17 +326,19 @@ function RealForm({hostel, setHostel}: {hostel: string; setHostel: (value: strin
 export default function SignIn() {
   const {enterQaPreview} = useApp();
   const insets = useSafeAreaInsets();
+  const {height, width} = useWindowDimensions();
+  const compactPhone = width < 440 || height < 880;
   const [hostel, setHostel] = useState<string>(DEFAULT_HOSTEL);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{flex: 1, backgroundColor: HM.mist}}>
+    <KeyboardAvoidingView behavior="padding" style={{flex: 1, backgroundColor: HM.mist}}>
       <SurfaceGradient from={HM.mistTop} to={HM.mist} radialAccent={HM.brass} radialOpacity={0.1} style={{flex: 1}}>
         <View
           style={[
             {
-              paddingTop: insets.top,
-              minHeight: 62 + insets.top,
-              paddingHorizontal: 18,
+              paddingTop: Math.max(insets.top, 6),
+              minHeight: (compactPhone ? 52 : 62) + Math.max(insets.top, 6),
+              paddingHorizontal: compactPhone ? 14 : 18,
               backgroundColor: SIGNIN.hudBg,
               borderBottomWidth: 1,
               borderBottomColor: SIGNIN.border,
@@ -374,16 +376,16 @@ export default function SignIn() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
-            padding: 18,
-            paddingBottom: 34 + insets.bottom,
+            padding: compactPhone ? 12 : 18,
+            paddingBottom: Platform.OS === 'android' ? Math.max(insets.bottom, 48) : 34 + insets.bottom,
             alignItems: 'center',
           }}
         >
-          <View style={{width: '100%', maxWidth: 464, gap: 16}}>
+          <View style={{width: '100%', maxWidth: 464, gap: compactPhone ? 10 : 16}}>
             <View
               style={{
                 backgroundColor: HM.porcelain,
-                borderRadius: 22,
+                borderRadius: 20,
                 borderWidth: 1,
                 borderColor: SIGNIN.border,
                 overflow: 'hidden',
@@ -391,35 +393,39 @@ export default function SignIn() {
             >
               <RoverCutaway
                 compact
+                showBayStrip={!compactPhone}
                 interactive={false}
                 stale={false}
                 stageLabel="GATE 2 HUB · STANDBY"
+                style={compactPhone ? {height: 112, borderRadius: 0, borderWidth: 0} : undefined}
               />
-              <View style={{paddingHorizontal: 20, paddingBottom: 20, paddingTop: 10, gap: 5, borderTopWidth: 1, borderTopColor: SIGNIN.border}}>
-                <Mono style={{fontSize: 10, letterSpacing: 1.3, color: HM.brassTextDark}}>
+              <View style={{paddingHorizontal: compactPhone ? 14 : 20, paddingBottom: compactPhone ? 10 : 18, paddingTop: compactPhone ? 8 : 10, gap: 2, borderTopWidth: 1, borderTopColor: SIGNIN.border}}>
+                <Mono bold style={{fontSize: 9.5, letterSpacing: 1.2, color: HM.brassTextDark}}>
                   AUTONOMOUS CAMPUS ROVER
                 </Mono>
-                <Heading style={{fontSize: 24, lineHeight: 30, color: HM.ink}}>
+                <Heading style={{fontFamily: 'SpaceGroteskBold', fontSize: compactPhone ? 20 : 24, lineHeight: compactPhone ? 24 : 30, color: HM.ink}}>
                   Gate 2 to your hostel.
                 </Heading>
-                <T style={{fontSize: 13, lineHeight: 19, color: HM.muted}}>
-                  {AUTH_MODE === 'demo'
-                    ? 'Sign in with a name or use quick demo access below.'
-                    : 'Sign in with your campus account to book and track rover deliveries.'}
-                </T>
+                {compactPhone ? null : (
+                  <T style={{fontSize: 13, lineHeight: 19, color: HM.muted}}>
+                    {AUTH_MODE === 'demo'
+                      ? 'Sign in with a name or use quick demo access below.'
+                      : 'Sign in with your campus account to book and track rover deliveries.'}
+                  </T>
+                )}
               </View>
             </View>
 
-            <Card style={{gap: 18, backgroundColor: HM.porcelain, borderColor: SIGNIN.border}}>
+            <Card style={{gap: compactPhone ? 12 : 18, padding: compactPhone ? 14 : 18, backgroundColor: HM.porcelain, borderColor: SIGNIN.border}}>
               {QA_PREVIEW && (
                 <View
                   style={{
-                    padding: 16,
-                    borderRadius: 16,
+                    padding: compactPhone ? 10 : 16,
+                    borderRadius: 14,
                     backgroundColor: SIGNIN.inputBg,
                     borderWidth: 1,
                     borderColor: SIGNIN.brassBorder,
-                    gap: 10,
+                    gap: compactPhone ? 6 : 10,
                   }}
                 >
                   <View style={[common.between, {flexWrap: 'wrap', rowGap: 4}]}>
@@ -429,9 +435,11 @@ export default function SignIn() {
                     </View>
                     <Mono numberOfLines={1} style={{fontSize: 10, color: HM.muted}}>Offline · Local only</Mono>
                   </View>
-                  <T style={{fontSize: 12, lineHeight: 17, color: HM.muted}}>
-                    Explore the app with local sample orders without signing in.
-                  </T>
+                  {compactPhone ? null : (
+                    <T style={{fontSize: 12, lineHeight: 17, color: HM.muted}}>
+                      Explore the app with local sample orders without signing in.
+                    </T>
+                  )}
                   <Button
                     variant="brass"
                     small

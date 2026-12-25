@@ -28,8 +28,9 @@ API_HEADERS={'Cache-Control':'no-store','Content-Security-Policy':"default-src '
 
 
 class SecurityHeadersMiddleware:
-    def __init__(self,app):
+    def __init__(self,app,*,is_production:bool=False):
         self.app=app
+        self.is_production=is_production
     async def __call__(self,scope,receive,send):
         if scope['type']!='http':
             await self.app(scope,receive,send)
@@ -39,6 +40,8 @@ class SecurityHeadersMiddleware:
             if message['type']=='http.response.start':
                 headers=message.setdefault('headers',[])
                 headers.extend([(b'x-content-type-options',b'nosniff'),(b'referrer-policy',b'no-referrer')])
+                if self.is_production:
+                    headers.append((b'strict-transport-security',b'max-age=31536000; includeSubDomains'))
                 if any(path.startswith(prefix) for prefix in ('/v1/','/auth/','/webhooks/')):
                     headers.extend([(k.encode(),v.encode()) for k,v in API_HEADERS.items()])
             await send(message)
@@ -97,12 +100,18 @@ def create_app(settings:Settings | None=None) -> FastAPI:
         app.state.device_throttle=throttle.FailureThrottle(limit=30)
         app.state.operator_throttle=throttle.FailureThrottle(limit=10)
         app.state.webhook_throttle=throttle.FailureThrottle(limit=30)
+        app.state.pilot_throttle=throttle.FailureThrottle(limit=20)
+        app.state.pilot_user_throttle=throttle.FailureThrottle(limit=30)
+        app.state.order_throttle=throttle.FailureThrottle(limit=20)
+        app.state.payment_throttle=throttle.FailureThrottle(limit=20)
+        app.state.otp_throttle=throttle.FailureThrottle(limit=15)
         warn_unconfigured(settings)
         async def worker():
             backoff = 1
             while True:
+                had_work = False
                 try:
-                    await asyncio.to_thread(service.tick,app.state.db)
+                    had_work = await asyncio.to_thread(service.tick,app.state.db)
                     if bridge:
                         await asyncio.to_thread(bridge.publish_pending)
                     backoff = 1
@@ -119,7 +128,7 @@ def create_app(settings:Settings | None=None) -> FastAPI:
                     backoff = min(backoff * 2, 30)
                     await asyncio.sleep(delay)
                     continue
-                await asyncio.sleep(1)
+                await asyncio.sleep(1 if had_work else 5)
         task=asyncio.create_task(worker()) if settings.worker_enabled else None
         try:
             yield
@@ -130,11 +139,22 @@ def create_app(settings:Settings | None=None) -> FastAPI:
                     await task
             if bridge:
                 bridge.stop()
+            close_provider = getattr(app.state.provider, "close", None)
+            if callable(close_provider):
+                close_provider()
             app.state.db.close()
 
-    app=FastAPI(title='Hostelxpress application API',version='1.0.0',lifespan=lifespan)
+    is_prod=settings.app_env=='production'
+    app=FastAPI(
+        title='Hostelxpress application API',
+        version='1.0.0',
+        lifespan=lifespan,
+        docs_url=None if is_prod else '/docs',
+        redoc_url=None if is_prod else '/redoc',
+        openapi_url=None if is_prod else '/openapi.json',
+    )
     app.state.settings=settings
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware,is_production=is_prod)
     app.add_middleware(TrustedHostMiddleware,allowed_hosts=[h.strip() for h in settings.trusted_hosts.split(',') if h.strip()])
     app.add_middleware(CORSMiddleware,allow_origins=[o.strip() for o in settings.cors_origins.split(',') if o.strip()],
                        allow_credentials=False,allow_methods=['GET','POST','PATCH'],
@@ -192,13 +212,14 @@ def create_app(settings:Settings | None=None) -> FastAPI:
     def orders(request:Request,user:Principal=Depends(current_user)):
         with request.app.state.db.connection() as conn:
             rows=conn.execute('SELECT * FROM public.orders WHERE user_id=%s ORDER BY created_at DESC,id DESC LIMIT 100',(user.id,)).fetchall()
-            return {'items':[service.serialize_order(conn,row) for row in rows]}
+            return {'items':service.serialize_orders(conn,rows)}
 
     @app.post('/v1/orders',status_code=201)
     def book(body:Booking,request:Request,idempotency_key:UUID=Header(alias='Idempotency-Key'),user:Principal=Depends(current_user)):
         staging_user = settings.staging_booking_user_id
         if staging_user and user.id != staging_user:
             raise HTTPException(403,'Staging booking is available only to the test account')
+        request.app.state.order_throttle.check(f'user:{user.id}')
         with request.app.state.db.connection() as conn:
             return service.book(conn,user.id,body,idempotency_key,user.is_demo,staging=staging_user is not None)
 
@@ -233,6 +254,7 @@ def create_app(settings:Settings | None=None) -> FastAPI:
     def payment(order_id:UUID,request:Request,user:Principal=Depends(current_user)):
         if not user.is_demo and not settings.razorpay_configured:
             raise HTTPException(503,'Payments are not configured yet. Contact HostelXpress support.')
+        request.app.state.payment_throttle.check(f'user:{user.id}')
         return payments.create_payment(request.app.state.db,request.app.state.provider,order_id,user.id,user.is_demo)
 
     @app.post('/v1/operator/orders/{order_id}/loading-open')
@@ -241,8 +263,10 @@ def create_app(settings:Settings | None=None) -> FastAPI:
         # Authenticated staff action, independent from OTP1 and OTP2.
         if not settings.gate_operator_enabled:
             raise HTTPException(404,'Gate staff authorization is disabled')
+        ip=request.client.host if request.client else ''
+        request.app.state.operator_throttle.ensure_allowed(ip)
         if not operator_token or not hmac.compare_digest(operator_token,settings.gate_operator_token):
-            request.app.state.operator_throttle.check(request.client.host if request.client else '')
+            request.app.state.operator_throttle.check(ip)
             raise HTTPException(401,'Gate operator authentication is required')
         with request.app.state.db.connection() as conn:
             return pickup_otp_store.authorize_outer_loading(conn,order_id)
@@ -268,6 +292,7 @@ def create_app(settings:Settings | None=None) -> FastAPI:
     def issue_pickup_otp(order_id:UUID,request:Request,user:Principal=Depends(current_user)):
         if not settings.pickup_otp_enabled or user.is_demo:
             raise HTTPException(404,'Pickup OTP2 is unavailable')
+        request.app.state.otp_throttle.check(f'user:{user.id}')
         with request.app.state.db.connection() as conn:
             return pickup_otp_store.issue_pickup_code(
                 conn,order_id,user.id,settings.pickup_otp_secret.encode())
@@ -280,16 +305,18 @@ def create_app(settings:Settings | None=None) -> FastAPI:
 
     @app.post('/webhooks/razorpay')
     async def webhook(request:Request):
+        if settings.is_demo:
+            raise HTTPException(404,'Real payment webhooks are disabled in demo mode')
+        ip=request.client.host if request.client else ''
+        request.app.state.webhook_throttle.ensure_allowed(ip)
         raw=await request.body()
         if len(raw)>65536:
             raise HTTPException(413,'Webhook payload is too large')
-        if settings.is_demo:
-            raise HTTPException(404,'Real payment webhooks are disabled in demo mode')
         try:
             payments.verify_signature(raw,request.headers.get('X-Razorpay-Signature'),settings.razorpay_webhook_secret)
         except HTTPException as exc:
             if exc.status_code==401:
-                request.app.state.webhook_throttle.check(request.client.host if request.client else '')
+                request.app.state.webhook_throttle.check(ip)
             raise
         return await asyncio.to_thread(payments.process_webhook,request.app.state.db,request.app.state.provider,raw,request.headers.get('X-Razorpay-Event-Id'))
 

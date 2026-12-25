@@ -30,21 +30,21 @@ export const vaultStyles = StyleSheet.create({
     gap: 12,
   },
   vaultEyebrow: {
-    fontFamily: 'DMSansBold',
+    fontFamily: 'IBMPlexMonoBold',
     fontSize: 10.5,
-    letterSpacing: 1.3,
+    letterSpacing: 1.1,
     color: HM.brassBright,
   },
   vaultTitle: {
-    fontFamily: 'ManropeBold',
-    fontSize: 25,
-    lineHeight: 29,
-    letterSpacing: -0.7,
+    fontFamily: 'InstrumentSerif',
+    fontSize: 32,
+    lineHeight: 36,
+    letterSpacing: 0.2,
     color: HM.bone,
   },
   vaultDest: {
-    fontFamily: 'DMSansMedium',
-    fontSize: 13,
+    fontFamily: 'SpaceGroteskMedium',
+    fontSize: 13.5,
     color: '#B5A69E',
   },
   amountStamp: {
@@ -58,14 +58,14 @@ export const vaultStyles = StyleSheet.create({
     minWidth: 78,
   },
   amountTxt: {
-    fontFamily: 'ManropeBold',
-    fontSize: 15,
+    fontFamily: 'SpaceGroteskBold',
+    fontSize: 15.5,
     color: HM.brassBright,
   },
   amountSub: {
-    fontFamily: 'DMSansBold',
+    fontFamily: 'IBMPlexMonoBold',
     fontSize: 9.5,
-    letterSpacing: 0.9,
+    letterSpacing: 0.7,
     color: '#B5A69E',
   },
   bayStrip: {
@@ -80,6 +80,7 @@ export const vaultStyles = StyleSheet.create({
   bayCell: {
     flex: 1,
     minHeight: 36,
+    paddingHorizontal: 4,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
@@ -96,9 +97,9 @@ export const vaultStyles = StyleSheet.create({
     borderColor: '#86EFAC',
   },
   bayCellTxt: {
-    fontFamily: 'DMSansBold',
+    fontFamily: 'IBMPlexMonoBold',
     fontSize: 11,
-    letterSpacing: 0.7,
+    letterSpacing: 0.35,
     color: '#94A3B8',
   },
   vaultDivider: {
@@ -112,12 +113,12 @@ export const vaultStyles = StyleSheet.create({
     gap: 10,
   },
   keyEyebrow: {
-    fontFamily: 'DMSansBold',
+    fontFamily: 'IBMPlexMonoBold',
     fontSize: 10,
-    letterSpacing: 1.1,
+    letterSpacing: 0.9,
   },
   passTitleSmallLight: {
-    fontFamily: 'ManropeBold',
+    fontFamily: 'SpaceGroteskBold',
     fontSize: 18,
     color: HM.bone,
   },
@@ -152,9 +153,9 @@ export const vaultStyles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   qrEyebrow: {
-    fontFamily: 'DMSansBold',
-    fontSize: 10.5,
-    letterSpacing: 1,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 10,
+    letterSpacing: 0.8,
     color: HM.carbon,
   },
   qrCaption: {
@@ -228,6 +229,14 @@ export const vaultStyles = StyleSheet.create({
   actionFeedbackWarnTxt: {
     color: '#FECACA',
   },
+  singlePhoneTip: {
+    fontFamily: 'DMSansMedium',
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: '#CBD5E1',
+    textAlign: 'center',
+    paddingHorizontal: 4,
+  },
   kineticOtp1Card: {
     borderRadius: 24,
     padding: 18,
@@ -245,9 +254,9 @@ export const vaultStyles = StyleSheet.create({
     gap: 12,
   },
   otp2Label: {
-    fontFamily: 'DMSansBold',
-    fontSize: 10.5,
-    letterSpacing: 0.9,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 10,
+    letterSpacing: 0.7,
     color: HM.carbon,
   },
   latchBadge: {
@@ -257,9 +266,9 @@ export const vaultStyles = StyleSheet.create({
     backgroundColor: HM.voltJade,
   },
   latchBadgeTxt: {
-    fontFamily: 'DMSansBold',
+    fontFamily: 'IBMPlexMonoBold',
     fontSize: 9.5,
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
     color: HM.carbon,
   },
   digitRow: {
@@ -277,9 +286,9 @@ export const vaultStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   digitTxt: {
+    fontFamily: 'IBMPlexMonoBold',
     fontSize: 22,
     lineHeight: 26,
-    fontWeight: '800',
     color: HM.bone,
   },
   alertBox: {
@@ -365,9 +374,9 @@ export const vaultStyles = StyleSheet.create({
     backgroundColor: '#D4D0C5',
   },
   stripKey: {
-    fontFamily: 'DMSansBold',
-    fontSize: 10,
-    letterSpacing: 0.8,
+    fontFamily: 'IBMPlexMonoBold',
+    fontSize: 9.5,
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: HM.muted,
   },

@@ -34,7 +34,7 @@ export const NIGHT = {
 
 export function NightLabel({children, style}: React.ComponentProps<typeof CeramicLabel>) {
   return (
-    <CeramicLabel style={[{color: NIGHT.muted}, style]}>
+    <CeramicLabel style={[{fontFamily: 'IBMPlexMonoBold', color: NIGHT.muted}, style]}>
       {children}
     </CeramicLabel>
   );
@@ -42,7 +42,7 @@ export function NightLabel({children, style}: React.ComponentProps<typeof Cerami
 
 export function NightHeading({children, style}: React.ComponentProps<typeof CeramicHeading>) {
   return (
-    <CeramicHeading style={[{color: NIGHT.ink}, style]}>
+    <CeramicHeading style={[{fontFamily: 'SpaceGroteskBold', color: NIGHT.ink}, style]}>
       {children}
     </CeramicHeading>
   );

@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import {createClient, SupabaseClient} from '@supabase/supabase-js';
+import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 
 export type OrderStatus = 'Pending' | 'Loaded' | 'Transit' | 'Arrived' | 'Paid' | 'Completed' | 'Failed';
 export type User = { id: string; name: string; hostel_block: string | null };
@@ -31,17 +31,44 @@ export function supabase(): SupabaseClient {
   return supabaseClient;
 }
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) { super(message); this.name = 'ApiError'; }
+  readonly status: number;
+  constructor(message: string, status: number) { super(message); this.name = 'ApiError'; this.status = status; }
 }
 
-export type RequestOptions = {method?: string; body?: unknown; idempotencyKey?: string; headers?: Record<string, string>; timeoutMs?: number};
+// Raised from 12s to 35s to absorb Render Free cold starts (19.9-23s).
+export const DEFAULT_TIMEOUT_MS = 35_000;
+export const MAX_GET_RETRIES = 2;
+const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504]);
 
-export async function request<T>(path: string, token?: string, options: RequestOptions = {}): Promise<T> {
+export type RequestOptions = {
+  method?: string;
+  body?: unknown;
+  idempotencyKey?: string;
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+  retries?: number;
+  retryBaseDelayMs?: number;
+};
+
+function isRetryableStatus(status: number): boolean {
+  return status === 0 || RETRYABLE_HTTP_STATUSES.has(status);
+}
+
+function jitteredBackoffMs(attempt: number, baseDelayMs: number): number {
+  const jitter = Math.floor(Math.random() * Math.max(1, Math.round(baseDelayMs * 0.5)));
+  return Math.round(baseDelayMs * (attempt + 1)) + jitter;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function performRequest<T>(path: string, token: string | undefined, options: RequestOptions, method: string): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 12_000);
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   try {
     const response = await fetch(API_URL + path, {
-      method: options.method || 'GET',
+      method,
       headers: {
         Accept: 'application/json',
         ...(options.body !== undefined ? {'Content-Type': 'application/json'} : {}),
@@ -71,4 +98,30 @@ export async function request<T>(path: string, token?: string, options: RequestO
     throw new ApiError('Cannot reach the server. Check your connection and try again.', 0);
   } finally { clearTimeout(timeout); }
 }
+
+export async function request<T>(path: string, token?: string, options: RequestOptions = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  // Only idempotent GET requests are ever retried automatically.
+  // Non-idempotent mutations (POST/PATCH/PUT/DELETE) must never be retried blindly.
+  const maxRetries = method === 'GET' ? Math.max(0, Math.min(options.retries ?? MAX_GET_RETRIES, MAX_GET_RETRIES)) : 0;
+  const baseDelayMs = Math.max(0, options.retryBaseDelayMs ?? 500);
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await performRequest<T>(path, token, options, method);
+    } catch (error) {
+      lastError = error;
+      const status = error instanceof ApiError ? error.status : 0;
+      if (attempt >= maxRetries || !isRetryableStatus(status)) {
+        throw error;
+      }
+      if (baseDelayMs > 0) {
+        await sleep(jitteredBackoffMs(attempt, baseDelayMs));
+      }
+    }
+  }
+  throw lastError;
+}
+
 export const newRequestId = () => Crypto.randomUUID();

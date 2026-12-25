@@ -1,10 +1,8 @@
 {
   "name": "@hostelxpress/student",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/dm-sans": "^0.4.2",
-    "@expo-google-fonts/manrope": "^0.4.2",
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",
     "@supabase/supabase-js": "^2.0.0",
@@ -26,9 +24,9 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3",
     "eslint": "^9.39.5",
-    "eslint-config-expo": "~58.0.4"
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",

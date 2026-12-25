@@ -56,10 +56,14 @@ def schedule_state(conn):
 def _merchant_by_token(conn,token: str | None):
     if not token:
         raise HTTPException(401,'Merchant staff token required')
-    row=conn.execute('SELECT * FROM public.pilot_merchants WHERE staff_token=%s',(token,)).fetchone()
-    if not row:
+    rows=conn.execute('SELECT * FROM public.pilot_merchants').fetchall()
+    matched=None
+    for row in rows:
+        if hmac.compare_digest(row['staff_token'],token):
+            matched=row
+    if not matched:
         raise HTTPException(401,'Unknown merchant staff token')
-    return row
+    return matched
 
 
 def _departure_open(conn,departure_id: str,merchant_id: str):
@@ -145,13 +149,15 @@ def _own_order(conn,order_id,user_id):
 
 
 def _merchant_order(conn,merchant_id,order_id):
-    row=conn.execute('SELECT * FROM public.pilot_orders WHERE id=%s AND merchant_id=%s',(order_id,merchant_id)).fetchone()
+    row=conn.execute('SELECT * FROM public.pilot_orders WHERE id=%s AND merchant_id=%s FOR UPDATE',(order_id,merchant_id)).fetchone()
     if not row:
         raise HTTPException(404,'No such order for this merchant')
     return row
 
 
-def pay_order(conn,user_id,order_id):
+def pay_order(conn,user_id,order_id,*,is_demo=False):
+    if not is_demo:
+        raise HTTPException(403,'Simulated pilot payments are disabled outside demo/test mode')
     row=_own_order(conn,order_id,user_id)
     if row['payment_status']=='SimPaid':
         raise HTTPException(409,'This order is already paid')
@@ -165,9 +171,12 @@ def merchant_transition(conn,merchant_id,order_id,action):
         if row['status']!='Placed':
             raise HTTPException(409,'Only a Placed order can be accepted')
         conn.execute("UPDATE public.pilot_orders SET status='Accepted' WHERE id=%s",(row['id'],))
-        merchant=conn.execute('SELECT * FROM public.pilot_merchants WHERE id=%s',(merchant_id,)).fetchone()
-        if merchant['kind']=='hot_food' and not merchant['insulated_bay']:
-            free=not conn.execute("SELECT 1 FROM public.pilot_merchants WHERE kind='hot_food' AND insulated_bay IS NOT NULL AND id<>%s",(merchant_id,)).fetchone()
+        # Lock hot-food merchant rows in deterministic ID order so concurrent
+        # accepts can never race to assign the single insulated bay twice.
+        hot_merchants=conn.execute("SELECT id,insulated_bay FROM public.pilot_merchants WHERE kind='hot_food' ORDER BY id FOR UPDATE").fetchall()
+        current_hot=next((m for m in hot_merchants if m['id']==merchant_id),None)
+        if current_hot and not current_hot['insulated_bay']:
+            free=not any(m['insulated_bay'] is not None and m['id']!=merchant_id for m in hot_merchants)
             if free:
                 conn.execute("UPDATE public.pilot_merchants SET insulated_bay='Bay 01' WHERE id=%s",(merchant_id,))
                 conn.execute("UPDATE public.pilot_orders SET insulated_bay='Bay 01' WHERE id=%s",(row['id'],))
@@ -232,11 +241,13 @@ def install_routes(app):
 
     @app.post('/v1/pilot/quotes')
     def pilot_quote(body:QuoteRequest,request:Request,user=Depends(current_user)):
+        request.app.state.pilot_user_throttle.check(f'user:{user.id}')
         with request.app.state.db.connection() as conn:
             return create_quote(conn,user.id,body.merchant_id,body.departure_id,body.items)
 
     @app.post('/v1/pilot/orders',status_code=201)
     def pilot_order(body:OrderRequest,request:Request,user=Depends(current_user)):
+        request.app.state.pilot_user_throttle.check(f'user:{user.id}')
         with request.app.state.db.connection() as conn:
             return place_order(conn,user.id,body.quote_id)
 
@@ -248,19 +259,36 @@ def install_routes(app):
 
     @app.post('/v1/pilot/orders/{order_id}/pay')
     def pilot_pay(order_id:str,request:Request,user=Depends(current_user)):
+        if not request.app.state.settings.is_demo:
+            raise HTTPException(403,'Simulated pilot payments are disabled outside demo/test mode')
+        request.app.state.pilot_user_throttle.check(f'user:{user.id}')
         with request.app.state.db.connection() as conn:
-            return pay_order(conn,user.id,order_id)
+            return pay_order(conn,user.id,order_id,is_demo=True)
 
     @app.get('/v1/pilot/merchant/orders')
     def merchant_orders(request:Request):
+        ip=request.client.host if request.client else ''
+        request.app.state.pilot_throttle.ensure_allowed(ip)
         with request.app.state.db.connection() as conn:
-            merchant=_merchant_by_token(conn,request.headers.get('X-Pilot-Token'))
+            try:
+                merchant=_merchant_by_token(conn,request.headers.get('X-Pilot-Token'))
+            except HTTPException as exc:
+                if exc.status_code==401:
+                    request.app.state.pilot_throttle.check(ip)
+                raise
             rows=conn.execute('SELECT * FROM public.pilot_orders WHERE merchant_id=%s ORDER BY created_at DESC LIMIT 100',
                               (merchant['id'],)).fetchall()
             return {'orders':[serialize_order(r) for r in rows]}
 
     @app.post('/v1/pilot/merchant/orders/{order_id}/{action}')
     def merchant_action(order_id:str,action:str,request:Request):
+        ip=request.client.host if request.client else ''
+        request.app.state.pilot_throttle.ensure_allowed(ip)
         with request.app.state.db.connection() as conn:
-            merchant=_merchant_by_token(conn,request.headers.get('X-Pilot-Token'))
+            try:
+                merchant=_merchant_by_token(conn,request.headers.get('X-Pilot-Token'))
+            except HTTPException as exc:
+                if exc.status_code==401:
+                    request.app.state.pilot_throttle.check(ip)
+                raise
             return merchant_transition(conn,merchant['id'],order_id,action)

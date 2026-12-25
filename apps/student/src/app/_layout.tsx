@@ -20,7 +20,6 @@ export default function RootLayout() {
     DMSans: require('../../assets/fonts/PlusJakartaSans-Regular.ttf'),
     DMSansMedium: require('../../assets/fonts/PlusJakartaSans-Medium.ttf'),
     DMSansSemiBold: require('../../assets/fonts/PlusJakartaSans-Bold.ttf'),
-    JakartaExtraBold: require('../../assets/fonts/PlusJakartaSans-ExtraBold.ttf'),
     DMSansBold: require('../../assets/fonts/PlusJakartaSans-Bold.ttf'),
     ManropeBold: require('../../assets/fonts/PlusJakartaSans-ExtraBold.ttf'),
     SpaceGroteskMedium: require('../../assets/fonts/SpaceGrotesk-Medium.ttf'),

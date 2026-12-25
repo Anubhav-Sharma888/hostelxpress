@@ -25,7 +25,7 @@ export function Otp2KeypadPanel({
   qa,
   onCreatePickupOtp,
 }: Otp2KeypadPanelProps) {
-  const otpDigits = pickupOtp?.code ? pickupOtp.code.split('') : null;
+  const otpDigits = !otpExpired && pickupOtp?.code ? pickupOtp.code.split('') : null;
 
   return (
     <View style={{gap: 14}}>

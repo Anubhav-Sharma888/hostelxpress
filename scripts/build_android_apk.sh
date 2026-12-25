@@ -8,11 +8,14 @@ usage() {
 Usage: bash scripts/build_android_apk.sh [debug|release] [--local-qa] [--app-dir <dir>] [--prep-only]
 
 Optional environment variables:
-  ANDROID_ABIS   Comma-separated ABI filter passed as -PreactNativeArchitectures=...
-                 Valid values: arm64-v8a, armeabi-v7a, x86, x86_64.
-                 Tip: ANDROID_ABIS=arm64-v8a builds a phone APK of ~25-35 MB instead
-                 of the ~104 MB 4-ABI universal APK. Leave unset to keep the default
-                 all-ABI build (useful for x86_64 emulators).
+  ANDROID_ABIS           Comma-separated ABI filter passed as -PreactNativeArchitectures=...
+                         Valid values: arm64-v8a, armeabi-v7a, x86, x86_64.
+                         Tip: ANDROID_ABIS=arm64-v8a builds a phone APK of ~25-35 MB instead
+                         of the ~104 MB 4-ABI universal APK. Leave unset to keep the default
+                         all-ABI build (useful for x86_64 emulators).
+  EXPO_SIDELOAD_COMPRESS Set to 1 to enable sideload APK compression via
+                         withSideloadOptimization.cjs (~35 MB -> ~16.5 MB for arm64-v8a),
+                         or 0 to keep clean defaults (e.g. Play Store AAB builds).
 USAGE
 }
 VARIANT=debug
@@ -47,6 +50,16 @@ if [[ -n $ANDROID_ABIS ]]; then
   done
   unset _abi_list _abi
 fi
+
+# Validate and pass through optional EXPO_SIDELOAD_COMPRESS before any builds.
+EXPO_SIDELOAD_COMPRESS=${EXPO_SIDELOAD_COMPRESS:-}
+case "$EXPO_SIDELOAD_COMPRESS" in
+  ''|0|1) export EXPO_SIDELOAD_COMPRESS;;
+  *)
+    printf 'Invalid EXPO_SIDELOAD_COMPRESS=%q. Allowed: 0, 1, or unset.\n' "$EXPO_SIDELOAD_COMPRESS" >&2
+    exit 2
+    ;;
+esac
 
 REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd -- "$REPO_ROOT"
@@ -143,7 +156,7 @@ systemProp.https.protocols=TLSv1.2
 PIN
 fi
 if [[ $PREP_ONLY -eq 1 ]]; then
-  printf 'PREP_OK variant=%s local_qa=%s abis=%s app_dir=%s\n' "$VARIANT" "$LOCAL_QA" "${ANDROID_ABIS:-default}" "$APP_ROOT"
+  printf 'PREP_OK variant=%s local_qa=%s abis=%s sideload_compress=%s app_dir=%s\n' "$VARIANT" "$LOCAL_QA" "${ANDROID_ABIS:-default}" "${EXPO_SIDELOAD_COMPRESS:-0}" "$APP_ROOT"
   exit 0
 fi
 TASK="assemble${VARIANT^}"
@@ -157,14 +170,14 @@ BUNDLE_PROPS=(
   "-PEXPO_PUBLIC_SUPPORT_PHONE=${EXPO_PUBLIC_SUPPORT_PHONE:-}"
 )
 if [[ -n $ANDROID_ABIS ]]; then
-  # Filter native libs (e.g. ANDROID_ABIS=arm64-v8a for ~25-35 MB phone APKs vs ~104 MB universal).
+  # Filter native libs (e.g. ANDROID_ABIS=arm64-v8a for ~16.5-20 MB compressed phone APKs vs ~104 MB universal).
   BUNDLE_PROPS+=("-PreactNativeArchitectures=$ANDROID_ABIS")
 fi
-# Resource-capped builds: two workers, no parallel projects, background priority.
-(cd "$APP_ROOT/android" && nice -n 10 ./gradlew "$TASK" --no-daemon --max-workers=2 --no-parallel "${BUNDLE_PROPS[@]}" -q </dev/null)
+# Resource-capped builds: two workers, Gradle build cache, no parallel projects, background priority.
+(cd "$APP_ROOT/android" && nice -n 10 ./gradlew "$TASK" --no-daemon --build-cache --max-workers=2 --no-parallel "${BUNDLE_PROPS[@]}" -q </dev/null)
 APK="$APP_ROOT/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
 [[ -f "$APK" ]] || { printf 'Build finished but no APK at %s\n' "$APK" >&2; exit 1; }
-printf '\nAPK: %s\nvariant: %s; local_qa: %s; abis: %s\n' "$APK" "$VARIANT" "$LOCAL_QA" "${ANDROID_ABIS:-default}"
+printf '\nAPK: %s\nvariant: %s; local_qa: %s; abis: %s; sideload_compress: %s\n' "$APK" "$VARIANT" "$LOCAL_QA" "${ANDROID_ABIS:-default}" "${EXPO_SIDELOAD_COMPRESS:-0}"
 stat -c 'size: %s bytes' "$APK"
 sha256sum "$APK"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"

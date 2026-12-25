@@ -22,7 +22,7 @@
 --
 -- Access Matrix Source:
 --   AST-audited read-only against `services/api/app/*.py` and
---   `supabase/sql/init.sql` + `supabase/migrations/0001..0005`.
+--   `supabase/init.sql` + `supabase/migrations/0001..0005`.
 --   - Total application tables: 21 (11 public, 10 hostelxpress_private)
 --   - Sequences defined: NONE (all PKs are UUID, boolean, text, or composite)
 --   - Views defined: NONE
@@ -108,7 +108,8 @@ grant select, insert         on table public.order_events to hostelxpress_api;  
 
 -- After Hours pilot (0003_after_hours_pilot.sql)
 grant select                 on table public.pilot_schedule to hostelxpress_api;
-grant select, update         on table public.pilot_merchants to hostelxpress_api; -- insulated_bay update
+grant select                 on table public.pilot_merchants to hostelxpress_api;
+grant update (insulated_bay) on table public.pilot_merchants to hostelxpress_api; -- column-scoped (supports FOR UPDATE)
 grant select                 on table public.pilot_items to hostelxpress_api;
 grant select, update         on table public.pilot_departures to hostelxpress_api; -- SELECT ... FOR UPDATE
 grant select, insert, update on table public.pilot_quotes to hostelxpress_api;     -- SELECT ... FOR UPDATE
@@ -232,6 +233,20 @@ create policy hostelxpress_api_insert on hostelxpress_private.courier_code_messa
 create policy hostelxpress_api_update on hostelxpress_private.courier_code_messages for update to hostelxpress_api using (true) with check (true);
 
 -- -----------------------------------------------------------------------------
+-- -----------------------------------------------------------------------------
+-- 4b. Narrow Supabase PostgREST (`authenticated` / `anon`) grants
+--     FastAPI owns all student reads and enforces qr_image_url expiry/status
+--     guards, payment state hiding, and redaction of idempotency keys.
+-- -----------------------------------------------------------------------------
+revoke select on table public.transactions from public, anon, authenticated;
+drop policy if exists transactions_select_own on public.transactions;
+-- Column-safe note for public.orders: FastAPI (`GET /v1/orders`) strips
+-- `idempotency_key` and `request_fingerprint`. Revoke broad SELECT so direct
+-- PostgREST queries cannot read internal request metadata either.
+revoke select on table public.orders from public, anon, authenticated;
+drop policy if exists orders_select_own on public.orders;
+
+-- -----------------------------------------------------------------------------
 -- 5. Keep `hostelxpress_health` strictly read-only (SELECT only for /health)
 --    If this role exists on the target DB, strip all write/DDL privileges.
 --    STAGING NOTE: Skip or re-apply `supabase/staging/booking_permissions.sql`
@@ -290,7 +305,10 @@ select
   has_table_privilege('hostelxpress_api', 'hostelxpress_private.device_credentials', 'UPDATE') as dev_cred_update,
   has_table_privilege('hostelxpress_api', 'hostelxpress_private.incidents', 'SELECT') as incidents_select,
   has_table_privilege('hostelxpress_api', 'hostelxpress_private.webhook_inbox', 'UPDATE') as webhook_update,
-  has_table_privilege('hostelxpress_api', 'hostelxpress_private.schema_migrations', 'INSERT') as mig_insert;
+  has_table_privilege('hostelxpress_api', 'hostelxpress_private.schema_migrations', 'INSERT') as mig_insert,
+  has_column_privilege('hostelxpress_api', 'public.pilot_merchants', 'staff_token', 'UPDATE') as pm_token_update,
+  has_table_privilege('authenticated', 'public.transactions', 'SELECT') as auth_tx_select,
+  has_table_privilege('authenticated', 'public.orders', 'SELECT') as auth_orders_select;
 
 -- Check RLS policies attached to hostelxpress_api:
 select schemaname, tablename, policyname, cmd

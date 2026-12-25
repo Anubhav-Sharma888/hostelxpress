@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hostelxpress",
     "slug": "hostelxpress-student",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "orientation": "portrait",
     "icon": "./assets/brand-icon.png",
     "userInterfaceStyle": "light",
@@ -16,7 +16,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.hostelxpressstudent",
-      "versionCode": 17
+      "versionCode": 18
     },
     "web": {
       "bundler": "metro",
@@ -28,7 +28,8 @@
       "expo-router",
       "expo-font",
       "./plugins/withAndroidNetwork.cjs",
-      "./plugins/withAndroidBundleEnv.cjs"
+      "./plugins/withAndroidBundleEnv.cjs",
+      "./plugins/withSideloadOptimization.cjs"
     ],
     "experiments": {
       "typedRoutes": true
