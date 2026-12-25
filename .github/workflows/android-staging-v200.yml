@@ -1,0 +1,119 @@
+name: HostelXpress v2.0.0 Android Staging
+on:
+  push:
+    branches: [qa-release/v2.0.0]
+concurrency: hostelxpress-qa-v2.0.0
+env:
+  RELEASE_COMMIT: ${{ github.sha }}
+  EXPO_PUBLIC_API_URL: https://hostelxpress-api-staging.onrender.com
+  EXPO_PUBLIC_SUPABASE_URL: https://lbyayvpaiewkaptxotkq.supabase.co
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_hGuBj4OSgucXFm_A1nCQHg_xJzBhz4V
+  EXPO_PUBLIC_SUPPORT_PHONE: ${{ vars.EXPO_PUBLIC_SUPPORT_PHONE }}
+  APK_NAME: HostelXpress-v2.0.0-Staging.apk
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check app
+        working-directory: apps/student
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+      - name: Build standalone staging APK
+        working-directory: apps/student
+        env:
+          EXPO_PUBLIC_QA_PREVIEW: '1'
+        shell: bash
+        run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ]; then
+            sdkmanager "platforms;android-37.0"
+          fi
+          export NODE_ENV=production
+          ./node_modules/.bin/expo prebuild --platform android --no-install
+          cd android
+          ./gradlew assembleRelease --no-daemon --max-workers=2 --no-parallel
+      - name: Verify signing, version, and bundled staging configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          release_dir="$RUNNER_TEMP/hostelxpress-v200"
+          mkdir -p "$release_dir"
+          cp apps/student/android/app/build/outputs/apk/release/app-release.apk "$release_dir/$APK_NAME"
+          gh release download v1.5.1 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'HostelXpress-v1.5.1-Staging.apk' --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' '2b5fac6765769852e9b92e5540b24fd918430e98db65d26ebd376667a6924fc4' \
+            "$RUNNER_TEMP/HostelXpress-v1.5.1-Staging.apk" | sha256sum -c
+          cd "$release_dir"
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          signer() {
+            "$build_tools/apksigner" verify --print-certs "$1" | awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}'
+          }
+          old_cert=$(signer "$RUNNER_TEMP/HostelXpress-v1.5.1-Staging.apk")
+          new_cert=$(signer "$APK_NAME")
+          [[ -n "$new_cert" && "$new_cert" == "$old_cert" ]]
+          package=$("$build_tools/aapt" dump badging "$APK_NAME" | awk '/^package: / {print}')
+          [[ "$package" == *"name='com.anonymous.hostelxpressstudent'"* ]]
+          [[ "$package" == *"versionCode='16'"* && "$package" == *"versionName='2.0.0'"* ]]
+          python3 - <<'PY'
+          import os
+          import zipfile
+          with zipfile.ZipFile(os.environ["APK_NAME"]) as apk:
+              bundle = apk.read("assets/index.android.bundle")
+          assert b"9876543210" not in bundle
+          assert b"2022-CS-084" not in bundle
+          assert b"Skip sign-in for testing" in bundle
+          assert b"Preview payment screen" in bundle
+          assert b"Delivery history" in bundle
+          assert b"Test booking saved" in bundle
+          assert b"Payment QR supplied by the payment provider" in bundle
+          assert b"HORIZON MONOLITH" in bundle
+          assert b"DISPATCH" in bundle
+          for name in ("EXPO_PUBLIC_API_URL", "EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"):
+              assert os.environ[name].encode() in bundle
+          assert b"https://api.hostelxpress.invalid" not in bundle
+          PY
+          sha256sum "$APK_NAME" > "$APK_NAME.sha256"
+          jq -n --arg commit "$RELEASE_COMMIT" --arg certificate_sha256 "$new_cert" \
+            '{version:"2.0.0",versionCode:16,commit:$commit,certificateSha256:$certificate_sha256,qaPreview:true,stagingBackend:true,phoneTested:false}' \
+            > HostelXpress-v2.0.0-Staging-build.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-v2.0.0-android-staging
+          path: ${{ runner.temp }}/hostelxpress-v200/*
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-v2.0.0-android-staging
+      - name: Publish the verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          sha256sum -c "$APK_NAME.sha256"
+          gh release create v2.0.0 --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" \
+            --title "HostelXpress v2.0.0 — Horizon Monolith Hybrid 3D UI (Android Staging)" --prerelease \
+            --notes "Major UI redesign: Horizon Monolith v2.0.0 fusing Stranding Horizon sunlit morning mist, Arrakis Monolith basalt/Solar Brass Pickup Vault & live Razorpay UPI QR bezel, redesigned satin-obsidian & brushed champagne-titanium 3-compartment flagship rover, and Kinetic Prism isometric 3D campus map + high-contrast segmented OTP 1/OTP 2 blocks. Zero new npm dependencies; all OTP1/OTP2, 15s staleness, Razorpay HTTPS QR, and fail-closed safety invariants intact. Existing releases remain unchanged." \
+            "$APK_NAME" "$APK_NAME.sha256" HostelXpress-v2.0.0-Staging-build.json
