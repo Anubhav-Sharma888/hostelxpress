@@ -3,7 +3,7 @@ import type {Bot, DemoAction, Order, OrderStatus, PickupState, Session} from './
 // HostelXpress v3 Dual-World: Daylight Ceramic Spatial (parcels) + Chromatic Dusk Glass (After Hours).
 export const COLORS = {
   // Core semantic tokens (all existing keys preserved — Daylight Ceramic Spatial)
-  ink: '#14171C',
+  ink: '#0D1117',
   muted: '#646B75',
   forest: '#0F9D6F',
   dark: '#14171C',
@@ -14,12 +14,12 @@ export const COLORS = {
   lavender: '#E5E8EC',
   orange: '#EA4E24',
   peach: '#FDECE6',
-  canvas: '#ECEEF0',
+  canvas: '#EDF1F5',
   white: '#FFFFFF',
   line: '#D8DCE2',
   danger: '#DC2626',
   pale: '#F4F5F7',
-  teal: '#0F9D6F',
+  teal: '#059669',
   stone: '#E6E9ED',
   // Additive Ceramic Spatial tokens
   surface: '#FFFFFF',
@@ -34,20 +34,43 @@ export const COLORS = {
 };
 
 // Chromatic Dusk Glass palette (Concept B — After Hours, Tuck Shop, Merchant Queue)
+// Horizon Monolith v2.0 Hybrid palette
+// (Stranding Horizon mist + Arrakis Monolith basalt/brass + Kinetic Prism bone/carbon/vermilion)
+export const HM = {
+  mist: '#EDF1F5',
+  mistTop: '#EEF2F6',
+  bone: '#F5F4EF',
+  porcelain: '#FFFFFF',
+  basalt: '#11100E',
+  basaltRaised: '#1B1A17',
+  basaltLine: '#2E2B25',
+  carbon: '#0B0C0E',
+  ink: '#0D1117',
+  muted: '#475569',
+  brass: '#D4943A',
+  brassBright: '#E5B45D',
+  brassBorder: '#E8BE72',
+  brassInk: '#0B0C0E',
+  brassTextDark: '#8A5612',
+  vermilion: '#FF3B1F',
+  voltJade: '#00C896',
+  jadeDark: '#059669',
+};
+
 export const DUSK = {
-  canvas: '#120D13',
-  surface: '#1F1720',
-  surfaceRaised: '#2A202B',
+  canvas: '#11100E',
+  surface: '#1B1A17',
+  surfaceRaised: '#262420',
   surfaceDeep: '#0B080C',
   glass: '#211920D9',
-  line: '#3A2C34',
+  line: '#2E2B25',
   hairline: '#D8925C38',
   ink: '#F7F3EE',
   muted: '#B5A69E',
-  copper: '#D8925C',
-  copperBright: '#F0B078',
+  copper: '#D4943A',
+  copperBright: '#E5B45D',
   copperSoft: '#D8925C24',
-  emerald: '#34D399',
+  emerald: '#00C896',
   emeraldSoft: '#0F2E24',
   amber: '#F5B041',
   danger: '#F87171',

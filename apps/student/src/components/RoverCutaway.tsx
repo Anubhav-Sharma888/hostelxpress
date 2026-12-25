@@ -4,7 +4,7 @@ import {OrderStatus, PickupState} from '../api';
 import {COLORS as C, shortId} from '../model';
 import {Pill, T} from '../ui';
 
-const CERAMIC_CLOSED = require('../../assets/rover-ceramic/ceramic-rover-day.jpg');
+const CERAMIC_CLOSED = require('../../assets/horizon-monolith/rover-mist-hero.jpg');
 const CERAMIC_OPEN = require('../../assets/rover-studio/rover-open-parcel.png');
 
 export type RoverCutawayProps = {
@@ -86,7 +86,7 @@ export function RoverCutaway({
                 <T
                   style={[
                     styles.bayTxt,
-                    mine && (isOpen ? {color: C.teal} : {color: '#FFFFFF'}),
+                    mine && (isOpen ? {color: '#065F46'} : {color: '#0B0C0E'}),
                   ]}>
                   {`Bay 0${bay}`}
                 </T>
@@ -176,8 +176,8 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   bayChipMine: {
-    backgroundColor: C.ink,
-    borderColor: C.ink,
+    backgroundColor: '#D4943A',
+    borderColor: '#E8BE72',
   },
   bayChipOpen: {
     backgroundColor: C.mint,

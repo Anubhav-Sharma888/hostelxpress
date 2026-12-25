@@ -72,7 +72,7 @@ export function Wordmark({
           borderRadius: 12,
           backgroundColor: light ? '#2A202B' : '#FFFFFF',
           borderWidth: 1,
-          borderColor: light ? '#D8925C55' : '#D8DCE2',
+          borderColor: light ? '#D4943A66' : '#D4943A55',
           alignItems: 'center',
           justifyContent: 'center',
         }}>
@@ -190,7 +190,7 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                 paddingTop: Math.max(insets.top, 24),
                 paddingBottom: 24,
                 paddingHorizontal: 18,
-                backgroundColor: isDusk ? '#171118' : '#F6F7F8',
+                backgroundColor: isDusk ? '#11100E' : '#F5F4EF',
                 borderRightWidth: 1,
                 borderRightColor: isDusk ? DUSK.line : '#DFE3E8',
                 justifyContent: 'space-between',
@@ -305,7 +305,8 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
 
           {/* Main Content Area */}
           <View style={{flex: 1, backgroundColor: bg}}>
-            {/* Floating Frosted HUD Header (compact on mobile, clean on desktop) */}
+            {/* Floating Frosted HUD Header (hidden on `/` where Home renders its own clean Horizon Monolith header) */}
+            {pathname === '/' ? null : (
             <View
               style={{
                 position: bleed ? 'absolute' : 'relative',
@@ -404,6 +405,7 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                 )}
               </View>
             </View>
+            )}
 
             <Animated.ScrollView
               ref={scrollRef}
@@ -444,9 +446,9 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                       paddingVertical: 8,
                       paddingHorizontal: 10,
                       borderRadius: 999,
-                      backgroundColor: isDusk ? '#1F1720E8' : '#FFFFFFE0',
+                      backgroundColor: '#0B0C0EF0',
                       borderWidth: 1,
-                      borderColor: isDusk ? DUSK.hairline : '#FFFFFF',
+                      borderColor: '#D4943A40',
                     },
                     glassStyle,
                   ]}>
@@ -470,20 +472,21 @@ export function AppShell({fullBleedHero = false}: {fullBleedHero?: boolean}) {
                           justifyContent: 'center',
                           paddingVertical: 6,
                           borderRadius: 999,
-                          backgroundColor: active ? (isDusk ? '#D8925C22' : '#14171C0D') : 'transparent',
+                          minHeight: 44,
+                          backgroundColor: active ? '#D4943A' : 'transparent',
                           gap: 2,
                         }}>
                         <MaterialCommunityIcons
                           name={link.icon}
                           size={20}
-                          color={active ? (isDusk ? DUSK.copperBright : C.ink) : textMuted}
+                          color={active ? '#0B0C0E' : '#B8C0CE'}
                         />
                         <T
                           style={{
                             fontFamily: active ? 'DMSansBold' : 'DMSansMedium',
                             fontSize: 10.5,
                             lineHeight: 13,
-                            color: active ? (isDusk ? DUSK.copperBright : C.ink) : textMuted,
+                            color: active ? '#0B0C0E' : '#B8C0CE',
                           }}
                           numberOfLines={1}>
                           {link.label === 'Active Orders' ? 'Orders' : link.label === 'Help & History' ? 'Help' : 'Home'}

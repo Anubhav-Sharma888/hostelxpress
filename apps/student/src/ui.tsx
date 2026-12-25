@@ -90,7 +90,7 @@ export function Label({children, style}: {children: React.ReactNode; style?: Sty
   );
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'orange' | 'dark' | 'outline' | 'ghost' | 'danger' | 'emerald' | 'titanium' | 'copper';
+type ButtonVariant = 'primary' | 'secondary' | 'orange' | 'dark' | 'outline' | 'ghost' | 'danger' | 'emerald' | 'titanium' | 'copper' | 'brass';
 
 export function Button({
   children,
@@ -128,7 +128,8 @@ export function Button({
     ghost: {bg: 'transparent', fg: C.muted, border: 'transparent'},
     danger: {bg: '#FEE2E2', fg: C.danger, border: '#FECACA'},
     titanium: {bg: '#F4F5F7', fg: C.ink, border: C.line},
-    copper: {bg: '#D8925C', fg: '#160E09', border: '#E4A36E'},
+    copper: {bg: '#D4943A', fg: '#0B0C0E', border: '#E8BE72'},
+    brass: {bg: '#D4943A', fg: '#0B0C0E', border: '#E8BE72'},
   };
   const p = palette[variant];
 
