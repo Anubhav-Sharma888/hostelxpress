@@ -82,8 +82,8 @@ jobs:
           assert b"Delivery history" in bundle
           assert b"Test booking saved" in bundle
           assert b"Payment QR supplied by the payment provider" in bundle
-          assert b"HORIZON MONOLITH" in bundle
-          assert b"DISPATCH" in bundle
+          assert b"HORIZON MONOLITH" in bundle or "HORIZON MONOLITH".encode("utf-16-le") in bundle
+          assert b"DISPATCH" in bundle or "DISPATCH".encode("utf-16-le") in bundle
           for name in ("EXPO_PUBLIC_API_URL", "EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"):
               assert os.environ[name].encode() in bundle
           assert b"https://api.hostelxpress.invalid" not in bundle
